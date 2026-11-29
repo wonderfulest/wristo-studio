@@ -22,7 +22,7 @@
     />
     <InteractionField v-if="supportsElementInteraction(activeConfig ?? activeElement)" :config="activeConfig" :element="activeElement" :apply-patch="applyConfigPatch" />
     <VisibilityExpressionField
-      v-if="activeElement?.eleType !== 'dynamicImage'"
+      v-if="!['dynamicImage', 'imageSequence'].includes(activeElement?.eleType || '')"
       :config="activeConfig"
       :apply-patch="applyConfigPatch"
     />

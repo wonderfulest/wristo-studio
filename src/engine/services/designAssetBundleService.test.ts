@@ -441,6 +441,28 @@ describe('self-contained WRT v2', () => {
     expect(config.elements[0].imageUrl).toBe(source)
   })
 
+  it('roundtrips every sequence frame and playback through WRT v3 and rejects missing/invalid assets', async () => {
+    setActivePinia(createPinia())
+    const service = await import('./designAssetBundleService')
+    const { DEFAULT_SEQUENCE_PLAYBACK } = await import('@/elements/decoration/imageSequence/imageSequence.model')
+    const pixel = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY9sAAAAASUVORK5CYII='
+    const config: any = { elements: [{ id: 'sequence', eleType: 'imageSequence', width: 20, height: 20,
+      playback: { ...DEFAULT_SEQUENCE_PLAYBACK, ambientFrameIndex: 1 }, items: [{ id: 'a', imageUrl: pixel, assetId: 1 }, { id: 'b', imageUrl: pixel, assetId: 2 }] }] }
+    const file = await service.buildWrtDesignPackage(config)
+    const zip = await JSZip.loadAsync(await file.arrayBuffer())
+    const manifest = JSON.parse(await zip.file('manifest.json')!.async('string'))
+    expect(manifest).toMatchObject({ version: 3, requiredFeatures: expect.arrayContaining(['image-sequence-v1']) })
+    const portable = JSON.parse(await zip.file('design.json')!.async('string'))
+    expect(portable.elements[0].items).toHaveLength(2)
+    expect(portable.elements[0].items.every((item: any) => item.imageUrl.startsWith('bundle://') && item.assetId === undefined)).toBe(true)
+    const restored = await service.readWrtDesignPackage(file)
+    expect((restored.config.elements[0] as any).playback).toEqual(config.elements[0].playback)
+    expect((restored.config.elements[0] as any).items.map((item: any) => item.id)).toEqual(['a', 'b'])
+    expect((restored.config.elements[0] as any).items.every((item: any) => item.imageUrl.startsWith('blob:'))).toBe(true)
+    await expect(service.buildWrtDesignPackage({ elements: [{ ...config.elements[0], items: [] }] } as any)).rejects.toThrow('at least one')
+    await expect(service.buildWrtDesignPackage({ elements: [{ ...config.elements[0], items: [{ id: 'a', imageUrl: 'data:image/svg+xml,%3Csvg/%3E' }] }] } as any)).rejects.toThrow()
+  })
+
   it('removes dynamic image preview IDs while embedding every item', async () => {
     setActivePinia(createPinia())
     const service = await import('./designAssetBundleService')

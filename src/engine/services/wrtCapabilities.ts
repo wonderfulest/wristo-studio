@@ -1,3 +1,5 @@
+export const IMAGE_SEQUENCE_FEATURE = 'image-sequence-v1'
+export function hasImageSequence(config: { elements?: readonly any[] }): boolean { return Boolean(config.elements?.some(element => element.eleType === 'imageSequence')) }
 import { usesGoalProgress } from '@/elements/decoration/dynamicImage/dynamicImage.goal'
 
 export const VISUAL_THEME_DYNAMIC_IMAGES_FEATURE = 'visual-theme-dynamic-images-v1'
@@ -17,9 +19,10 @@ export function hasGoalProgressImages(config: { elements?: readonly any[] }): bo
 export function validateWrtCapabilities(manifest: { version: number; requiredFeatures?: unknown }, config: { elements?: readonly any[]; visualThemes?: { themes?: readonly any[] } }): string[] {
   const errors: string[] = []
   const features = manifest.requiredFeatures ?? []
-  if (!Array.isArray(features) || features.some(feature => ![GOAL_PROGRESS_IMAGES_FEATURE, BITMAP_DATA_FEATURE, VISUAL_THEME_DYNAMIC_IMAGES_FEATURE].includes(feature))) errors.push('This WRT requires unsupported features. Update Wristo Studio.')
+  if (!Array.isArray(features) || features.some(feature => ![IMAGE_SEQUENCE_FEATURE, GOAL_PROGRESS_IMAGES_FEATURE, BITMAP_DATA_FEATURE, VISUAL_THEME_DYNAMIC_IMAGES_FEATURE].includes(feature))) errors.push('This WRT requires unsupported features. Update Wristo Studio.')
   if (hasGoalProgressImages(config) && (manifest.version < 3 || !Array.isArray(features) || !features.includes(GOAL_PROGRESS_IMAGES_FEATURE))) errors.push('Goal progress images require WRT v3 and goal-progress-images-v1 support.')
   if (hasBitmapData(config) && (manifest.version < 3 || !Array.isArray(features) || !features.includes(BITMAP_DATA_FEATURE))) errors.push('Bitmap data requires WRT v3 and bitmap-data-v1 support.')
   if (hasVisualThemeDynamicImages(config) && (manifest.version < 3 || !Array.isArray(features) || !features.includes(VISUAL_THEME_DYNAMIC_IMAGES_FEATURE))) errors.push("Theme frame images require WRT v3 and visual-theme-dynamic-images-v1 support.")
+  if (hasImageSequence(config) && (manifest.version < 3 || !Array.isArray(features) || !features.includes(IMAGE_SEQUENCE_FEATURE))) errors.push('Image sequences require WRT v3 and image-sequence-v1 support.')
   return errors
 }

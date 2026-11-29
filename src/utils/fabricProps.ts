@@ -51,6 +51,7 @@ const DEFAULT_FABRIC_PROPS = [
   'assetType',
   // Undo/redo and clone restore Fabric objects directly, without the dynamic-image decoder.
   'items',
+  'playback',
   'selectionMode',
   'progress',
   'frameWidth',

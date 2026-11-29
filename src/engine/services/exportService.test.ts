@@ -94,6 +94,20 @@ describe('visual theme export persistence', () => {
     })
   })
 
+  it('preserves empty sequence drafts but rejects build export', async () => {
+    const { generateConfig, validateRuntimeConfigForExport } = await import('./exportService')
+    const { registerElement } = await import('@/engine/registry/elementRegistry')
+    const { encodeImageSequence } = await import('@/elements/decoration/imageSequence/imageSequence.encoder')
+    const { DEFAULT_SEQUENCE_PLAYBACK } = await import('@/elements/decoration/imageSequence/imageSequence.model')
+    registerElement('imageSequence', { add: vi.fn() as any, encode: encodeImageSequence })
+    const options = { canvas: { getObjects: () => [{ id: 'sequence', eleType: 'imageSequence', width: 100, height: 100, items: [], playback: DEFAULT_SEQUENCE_PLAYBACK }] } as any,
+      properties: {}, designId: 'draft', watchFaceName: 'Draft', textCase: 0, bitmapMode: false }
+    const draft = generateConfig(options)
+    expect(draft?.elements[0]).toMatchObject({ eleType: 'imageSequence', items: [], playback: DEFAULT_SEQUENCE_PLAYBACK })
+    expect(generateConfig({ ...options, validateBindings: true })).toBeNull()
+    expect(await validateRuntimeConfigForExport(draft!)).toBe(false)
+  })
+
   it('preserves an empty dynamic image draft but rejects it for export', async () => {
     const { generateConfig, validateRuntimeConfigForExport } = await import('./exportService')
     const { registerElement } = await import('@/engine/registry/elementRegistry')

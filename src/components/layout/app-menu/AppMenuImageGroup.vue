@@ -25,6 +25,10 @@
         <el-icon><Icon icon="mdi:image-sync" /></el-icon>
         <span>{{ t('dynamicImage.title') }}</span>
       </el-menu-item>
+      <el-menu-item index="image/image-sequence" @click="onAddElement('decoration', 'imageSequence')">
+        <el-icon><Icon icon="mdi:filmstrip" /></el-icon>
+        <span>{{ t('imageSequence.title') }}</span>
+      </el-menu-item>
     </div>
   </el-sub-menu>
 </template>

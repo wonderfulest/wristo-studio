@@ -1,3 +1,6 @@
+import { validateImageSequence } from '@/elements/decoration/imageSequence/imageSequence.model'
+import { validateImageSequenceAssets } from '@/elements/decoration/imageSequence/imageSequence.assets'
+import { IMAGE_SEQUENCE_FEATURE, hasImageSequence } from './wrtCapabilities'
 import { clearJsonProjectFiles, isJsonProject, restoreJsonProject, hydrateJsonProjectFiles } from './jsonProject'
 import { hasBitmapFontColon } from './bitmapFontValidation'
 import { createPackageAssetReads, hashPackageBlob } from './packageAssetReads'
@@ -903,7 +906,7 @@ const buildDesignAssetArchive = async (
   const slug = slugifyDesignName(config.name, designUid || 'watchface')
   const manifest: DesignAssetManifest = {
     version: packageOptions.version || 2,
-    requiredFeatures: [...(hasVisualThemeDynamicImages(config) ? [VISUAL_THEME_DYNAMIC_IMAGES_FEATURE] : []), ...(hasGoalProgressImages(config) ? [GOAL_PROGRESS_IMAGES_FEATURE] : []), ...(hasBitmapData(config) ? [BITMAP_DATA_FEATURE] : [])],
+    requiredFeatures: [...(hasImageSequence(config) ? [IMAGE_SEQUENCE_FEATURE] : []), ...(hasVisualThemeDynamicImages(config) ? [VISUAL_THEME_DYNAMIC_IMAGES_FEATURE] : []), ...(hasGoalProgressImages(config) ? [GOAL_PROGRESS_IMAGES_FEATURE] : []), ...(hasBitmapData(config) ? [BITMAP_DATA_FEATURE] : [])],
     selfContained: packageOptions.format === WRT_FORMAT ? true : undefined,
     format: packageOptions.format,
     generatedAt: new Date().toISOString(),
@@ -986,6 +989,7 @@ const buildDesignAssetArchive = async (
   options.onProgress?.(0)
   options.onStage?.('assets')
   const reads = createPackageAssetReads(fetchBlob)
+  await validateImageSequenceAssets(config.elements || [], reads.read)
   const refsToRead = [...elementRefs, ...themeRefs, ...configRefs]
   // Fetch a bounded window concurrently, then mutate archive paths in their original order.
   for (let offset = 0; offset < refsToRead.length; offset += 4) {
@@ -1159,7 +1163,7 @@ const buildDesignAssetArchive = async (
       if (!value || typeof value !== 'object') return
       // Dynamic images resolve their runtime assets from items. The renderer can
       // leave the selected preview's IDs on the parent after its URL is omitted.
-      if (value.eleType === 'dynamicImage') {
+      if (['dynamicImage', 'imageSequence'].includes(value.eleType)) {
         delete value.assetId
         delete value.imageId
       }
@@ -1221,6 +1225,10 @@ export async function buildDesignAssetBundle(
   config: RuntimeDesignConfig,
   options: BuildDesignAssetBundleOptions = {},
 ): Promise<File | null> {
+  for (const element of config.elements || []) if (element.eleType === 'imageSequence') {
+    const errors = validateImageSequence(element, true)
+    if (errors.length) throw new Error(errors.join(' '))
+  }
   return buildDesignAssetArchive(config, options, {
     fileNameSuffix: '-assets.zip',
     mimeType: 'application/zip',
@@ -1242,9 +1250,13 @@ export async function buildWrtDesignPackage(
     const errors = validateDynamicImage(element as any, config.properties)
     if (errors.length) throw new Error(errors.join(' '))
   }
+  for (const element of config.elements || []) if (element.eleType === 'imageSequence') {
+    const errors = validateImageSequence(element)
+    if (errors.length) throw new Error(errors.join(' '))
+  }
   return buildDesignAssetArchive(config, options, {
     format: WRT_FORMAT,
-    version: (hasGoalProgressImages(config) || hasBitmapData(config) || hasVisualThemeDynamicImages(config)) ? 3 : WRT_VERSION,
+    version: (hasImageSequence(config) || hasGoalProgressImages(config) || hasBitmapData(config) || hasVisualThemeDynamicImages(config)) ? 3 : WRT_VERSION,
     fileNameSuffix: '.wrt',
     mimeType: 'application/vnd.wristo.design-package+zip',
   })
@@ -1530,6 +1542,15 @@ export async function readWrtDesignPackage(file: File, onProgress?: (progress: W
     const errors = validateDynamicImage(element as any, config.properties)
     if (errors.length) throw new WrtDesignPackageError('invalid-design', errors.join(' '))
   }
+  for (const element of config.elements) if (element.eleType === 'imageSequence') {
+    const errors = validateImageSequence(element)
+    if (errors.length) throw new WrtDesignPackageError('invalid-design', errors.join(' '))
+  }
+  await validateImageSequenceAssets(config.elements, async source => {
+    const entry = source.startsWith('bundle://') ? zip.file(source.slice(9)) : null
+    if (!entry) throw new WrtDesignPackageError('invalid-design', 'Image sequence frame is missing from the archive')
+    return new Blob([await entry.async('arraybuffer')])
+  })
   onProgress?.({ stage: 'verifying', percentage: 10 })
   if (manifest.version >= 2) {
     if (!manifest.selfContained || manifest.failures?.length) throw new WrtDesignPackageError('invalid-manifest', 'WRT v2 must be complete and self-contained')

@@ -1,3 +1,5 @@
+export type { ImageSequenceElementConfig, ImageSequenceItem, ImageSequencePlayback } from './imageSequence'
+import type { ImageSequenceElementConfig as _ImageSequence } from './imageSequence'
 /**
  * 元素配置类型聚合入口 - 按元素类型拆分后在此统一导出
  */
@@ -85,6 +87,7 @@ export type AnyElementConfig =
   | _WindDirection
   | _Background
   | _Image
+  | _ImageSequence
   | _DynamicImage
   | _Indicator
   | _Hand
@@ -127,6 +130,7 @@ export interface ElementConfigMap {
   'windDirection': _WindDirection
   'background': _Background
   'image': _Image
+  'imageSequence': _ImageSequence
   'dynamicImage': _DynamicImage
   'indicator': _Indicator
   'bluetooth': _Indicator

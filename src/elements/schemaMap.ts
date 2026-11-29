@@ -1,3 +1,4 @@
+import { imageSequenceSchema } from './decoration/imageSequence/imageSequence.schema'
 import type { AnyElementConfig } from '@/types/elements'
 import type { EDITOR_ELEMENT } from '@/types/editorElement'
 
@@ -93,6 +94,7 @@ export const elementConfigs: ElementConfigs = {
   decoration: {
     background: buildConfigFromSchema(backgroundSchema as AnySchema),
     image: buildConfigFromSchema(imageSchema as AnySchema),
+    imageSequence: buildConfigFromSchema(imageSequenceSchema as AnySchema),
     dynamicImage: buildConfigFromSchema(dynamicImageSchema as AnySchema),
   },
   time: {

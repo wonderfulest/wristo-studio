@@ -18,7 +18,7 @@ const EMPTY_IMAGE_PLACEHOLDER =
   'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 
 type ImageRenderConfig = Omit<ImageElementConfig, 'eleType'> & {
-  eleType: 'image' | 'dynamicImage'
+  eleType: 'image' | 'dynamicImage' | 'imageSequence'
 }
 
 function loadHtmlImage(url: string): Promise<HTMLImageElement> {

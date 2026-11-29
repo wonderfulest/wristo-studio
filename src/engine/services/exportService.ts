@@ -1,3 +1,4 @@
+import { validateImageSequence } from '@/elements/decoration/imageSequence/imageSequence.model'
 import { resolveWatchfaceIconImage } from '@/features/watchface-icons/watchfaceIcons'
 import { resolveMetricIconUnicode } from '@/utils/metricIcon'
 import { validateComplicationConfig } from '@/elements/complication/complication.catalog'
@@ -290,7 +291,7 @@ function restoreVisualThemeBaseFields(
   if (!base) return encoded
   const output = encoded as unknown as Record<string, any>
   const eleType = String(output.eleType ?? base.eleType ?? '')
-  if (eleType === 'dynamicImage' && Array.isArray(base.items)) output.items = JSON.parse(JSON.stringify(base.items))
+  if (['dynamicImage', 'imageSequence'].includes(eleType) && Array.isArray(base.items)) output.items = JSON.parse(JSON.stringify(base.items))
   const assetSlot = (Object.entries(VISUAL_THEME_ASSET_ELEMENT_TYPES)
     .find(([, assetElementType]) => assetElementType === eleType)?.[0]) as VisualThemeAssetSlot | undefined
   if (assetSlot) {
@@ -328,6 +329,7 @@ export async function validateRuntimeConfigForExport(config: RuntimeDesignConfig
   )
   const errors = [...dateErrors, ...visualThemeErrors, ...validateComplicationConfig(config.properties, config.elements, config.dataOptions || {})]
   for (const element of config.elements) if (element.eleType === 'dynamicImage') errors.push(...validateDynamicImage(element as any, config.properties))
+  for (const element of config.elements) if (element.eleType === 'imageSequence') errors.push(...validateImageSequence(element))
   errors.push(...validateLayoutConfig(config.properties, config.elements))
   if (errors.length > 0) {
     if (typeof document !== 'undefined') {
@@ -522,6 +524,14 @@ export function generateConfig(options: GenerateConfigOptions): RuntimeDesignCon
         }
       }
 
+      if (eleType === 'imageSequence') {
+        const errors = validateImageSequence(encodeConfig, !validateBindings)
+        if (errors.length) {
+          if (typeof document !== 'undefined') ElMessage.error(errors.join(' '))
+          return null
+        }
+      }
+
       const sunEventsError = validateSunEventsElement(encodeConfig as unknown as Record<string, any>)
       if (sunEventsError) {
         ElMessage.error(sunEventsError)
@@ -536,7 +546,7 @@ export function generateConfig(options: GenerateConfigOptions): RuntimeDesignCon
       if ((element as any).eleType === 'image' || (element as any).eleType === 'dynamicImage') {
         idCarrier.imageId = imageId++
       }
-      if ((element as any).eleType === 'dynamicImage') {
+      if (['dynamicImage', 'imageSequence'].includes((element as any).eleType)) {
         const dynamic = encodeConfig as any
         dynamic.items = dynamic.items.map((item: any) => ({ ...item, imageId: imageId++ }))
       }

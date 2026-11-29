@@ -1,3 +1,4 @@
+import { refreshImageSequencePreview } from '@/elements/decoration/imageSequence/imageSequence.preview'
 import { defineStore } from 'pinia'
 import { useBaseStore } from './baseStore'
 import { markRaw } from 'vue'
@@ -67,6 +68,7 @@ export const useLayerStore = defineStore('layerStore', {
           } else {
             ;(layer.element as any).visible = layer.visible
           }
+          if (String(layer.eleType ?? '') === 'imageSequence') refreshImageSequencePreview(layer.element)
           if (String(layer.eleType ?? '') === 'dynamicImage') {
             void import('@/elements/decoration/dynamicImage/dynamicImage.renderer')
               .then(({ refreshDynamicImage }) => refreshDynamicImage(layer.element as any))
