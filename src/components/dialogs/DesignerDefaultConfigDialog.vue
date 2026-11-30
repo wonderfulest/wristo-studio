@@ -25,9 +25,11 @@
       </el-form-item>
       <el-form-item :label="t('designerSettings.descriptionTemplate')">
         <div class="template-payment-tip">{{ t('designerSettings.templatePaymentTip') }}</div>
+        <DescriptionLanguageTabs v-model="templateLanguage" :languages="templateLanguages" :fixed-languages="templateLanguages" :disabled="saving" @add="addTemplateLanguage" />
         <TemplateTextEditor
-          :model-value="getDescriptionTemplate(form, templatePaymentMethod, 'en')"
-          @update:model-value="setDescriptionTemplate(form, templatePaymentMethod, 'en', $event)"
+          :key="`${templatePaymentMethod}:${templateLanguage}`"
+          :model-value="getDescriptionTemplate(form, templatePaymentMethod, templateLanguage)"
+          @update:model-value="setDescriptionTemplate(form, templatePaymentMethod, templateLanguage, $event)"
           :user-id="userStore.userInfo?.id || 0"
           :product-id="previewProductId"
           :placeholder="t('designerSettings.descriptionPlaceholder')"
@@ -56,6 +58,13 @@ import { designerDefaultConfigApi } from '@/api/wristo/designerDefaultConfig'
 import type { DesignerDefaultConfigVO, DesignerDefaultConfigUpdateDTO, DesignerDefaultConfigCreateDTO } from '@/types/api/designer-default-config'
 import { useI18n } from '@/i18n'
 import { getDescriptionTemplate, setDescriptionTemplate } from '@/utils/descriptionTemplateLanguage'
+
+import DescriptionLanguageTabs from '@/components/common/DescriptionLanguageTabs.vue'
+
+const templateLanguage = ref('en')
+const addedTemplateLanguages = ref<string[]>([])
+const templateLanguages = computed(() => [...new Set(['en', 'zh', ...Object.keys(form.descriptionTemplates || {}), ...addedTemplateLanguages.value])])
+const addTemplateLanguage = (language: string) => { addedTemplateLanguages.value.push(language) }
 
 const TemplateTextEditor = defineAsyncComponent(() => import('@/components/inputs/TemplateTextEditor.vue'))
 
@@ -189,6 +198,8 @@ const handleSave = async () => {
 
 const previewProductId = ref<number>()
 const show = async (productId?: number, paymentMethod?: string) => {
+  templateLanguage.value = 'en'
+  addedTemplateLanguages.value = []
   previewProductId.value = productId
   await load()
   if (paymentMethod != null) {

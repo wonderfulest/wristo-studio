@@ -689,7 +689,7 @@ it('cancels paid text generation without dispatch and lets tags be retried', asy
 })
 
 
-describe('English-only descriptions', () => {
+describe('localized descriptions', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.getAiCapabilities.mockResolvedValue({ code: 0, data: { TAGS: false, DESCRIPTION: true, BANNER: false } })
@@ -708,7 +708,28 @@ describe('English-only descriptions', () => {
   })
 
 
-  it('only edits and generates English while preserving historical translations', async () => {
+  it('generates Chinese from its template and saves it separately from English', async () => {
+    const wrapper = mountDialog()
+    await showDialog(wrapper)
+    const tabs = wrapper.findComponent({ name: 'DescriptionLanguageTabs' })
+    expect(tabs.props('languages')).toEqual(expect.arrayContaining(['en', 'zh']))
+    tabs.vm.$emit('update:modelValue', 'zh')
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'DescriptionExplanation' }).exists()).toBe(false)
+    mocks.generateDescription.mockResolvedValue({ code: 0, data: '生成的中文描述' })
+    await wrapper.findAll('button').find(button => button.text() === 'goLive.generateDescription')!.trigger('click')
+    await flushPromises()
+    expect(mocks.generateDescription).toHaveBeenCalledWith({ userId: 10, productId: 20, language: 'zh', paymentMethod: 'wpay' })
+    expect(wrapper.get<HTMLInputElement>('.product-description-input input').element.value).toBe('生成的中文描述')
+    await wrapper.get('[data-testid="save-details"]').trigger('click')
+    await flushPromises()
+    expect(mocks.saveDetails).toHaveBeenCalledWith(expect.objectContaining({ description: expect.stringContaining('Description'), descriptions: expect.objectContaining({ zh: '生成的中文描述' }) }))
+    tabs.vm.$emit('update:modelValue', 'en')
+    await flushPromises()
+    expect(wrapper.get<HTMLInputElement>('.product-description-input input').element.value).toContain('Description')
+  })
+
+  it('defaults to English and preserves historical translations when generating English', async () => {
     const wrapper = mountDialog()
     ;(wrapper.vm as any).show({ ...design, configJson: { localization: { appLanguage: 'zhs' } }, product: { ...design.product, names: { fr: 'Nom' }, descriptions: { fr: 'Bonjour', zh: '中文' } } })
     await flushPromises()

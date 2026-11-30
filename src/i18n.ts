@@ -3235,7 +3235,7 @@ const zh: Messages = {
   'font.conflictInvalid': '请输入 1–64 个字符的名称。',
   'font.conflictCancel': '取消',
 
-  'descriptionLanguages.add': 'Add',
+  'descriptionLanguages.add': '添加语言',
   'descriptionLanguages.select': '选择语言',
   'descriptionLanguages.hasDescription': '已有描述',
   'descriptionLanguages.emptyDescription': '未填写',

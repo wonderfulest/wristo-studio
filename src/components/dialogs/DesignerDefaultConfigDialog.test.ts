@@ -44,7 +44,7 @@ const stubs = {
 }
 
 describe('DesignerDefaultConfigDialog localized templates', () => {
-  it('edits only English templates for each payment method and preserves historical translations', async () => {
+  it('edits English and Chinese templates independently for each payment method', async () => {
     apiMocks.getByUserId.mockResolvedValue({
       data: {
         id: 10,
@@ -70,7 +70,7 @@ describe('DesignerDefaultConfigDialog localized templates', () => {
 
     expect(wrapper.find('.price-row').exists()).toBe(true)
     const panes = wrapper.findAll('.tab-pane')
-    expect(panes.map((pane) => pane.attributes('data-name'))).toEqual([])
+    expect(panes.map((pane) => pane.attributes('data-name'))).toEqual(['en', 'zh'])
     expect(wrapper.findAll('.template-editor-stub').map((editor) => editor.text())).toEqual([
       'English template',
     ])
@@ -82,6 +82,13 @@ describe('DesignerDefaultConfigDialog localized templates', () => {
     expect(wrapper.findAll('.template-editor-stub').map((editor) => editor.text())).toEqual([
       'Garmin template',
     ])
+    wrapper.findComponent({ name: 'DescriptionLanguageTabs' }).vm.$emit('update:modelValue', 'zh')
+    await flushPromises()
+    expect(wrapper.find('.template-editor-stub').text()).toBe('佳明模板')
+    wrapper.findComponent(stubs.TemplateTextEditor).vm.$emit('update:modelValue', '修改后的佳明中文模板')
+    await flushPromises()
+    wrapper.findComponent({ name: 'DescriptionLanguageTabs' }).vm.$emit('update:modelValue', 'en')
+    await flushPromises()
     const editors = wrapper.findAllComponents(stubs.TemplateTextEditor)
     editors[0].vm.$emit('update:modelValue', 'Edited Garmin')
     await flushPromises()
@@ -109,7 +116,7 @@ describe('DesignerDefaultConfigDialog localized templates', () => {
       descriptionTemplate: 'English template',
       descriptionTemplateZh: '中文模板',
       descriptionTemplateGarmin: 'Edited Garmin',
-      descriptionTemplateGarminZh: '佳明模板',
+      descriptionTemplateGarminZh: '修改后的佳明中文模板',
       descriptionTemplateFree: 'Free template',
       descriptionTemplateFreeZh: '免费模板',
     }))

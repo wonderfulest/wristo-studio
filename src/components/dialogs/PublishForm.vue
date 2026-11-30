@@ -8,6 +8,7 @@
     <p v-show="!activeSection || activeSection === 'listing'" v-if="aiPrices && (aiCapabilities.TAGS || aiCapabilities.DESCRIPTION || aiCapabilities.BANNER)" class="ai-credit-hint">{{ t('credits.aiCost', { tags: aiPrices.TAGS, description: aiPrices.DESCRIPTION, banner: aiPrices.BANNER }) }}</p>
     <el-form ref="formRef" :model="form" :rules="rules" label-width="120px" class="go-live-form">
       <section v-show="!activeSection || activeSection === 'listing'" class="publish-content-group" data-publish-section="listing">
+      <DescriptionLanguageTabs v-model="descriptionLanguage" :languages="descriptionLanguages" :fixed-languages="['en', 'zh']" :disabled="loading || generatingDescription" @add="addDescriptionLanguage" @remove="removeDescriptionLanguage" />
       <el-form-item :label="t('submitDesign.designName')" prop="name">
         <el-input class="product-name-input" :model-value="readName(descriptionLanguage)" @update:model-value="writeName(descriptionLanguage, $event)" :disabled="loading" maxlength="255" :aria-label="descriptionLanguageLabel(descriptionLanguage)" dir="auto">
           <template #append>
@@ -47,7 +48,7 @@
           <CopyGarminDescriptionButton :text="activeDescription" />
           <el-button v-if="canGenerateDescription" size="small" type="primary" :loading="generatingDescription" @click="refreshDescription">{{ t('goLive.generateDescription') }}</el-button>
         </div>
-        <DescriptionExplanation :key="currentDesign?.designUid" :product-id="currentDesign?.product?.id" :text="activeDescription" :enabled="!!aiCapabilities.DESCRIPTION && !loading" />
+        <DescriptionExplanation v-if="descriptionLanguage === 'en'" :key="currentDesign?.designUid" :product-id="currentDesign?.product?.id" :text="activeDescription" :enabled="!!aiCapabilities.DESCRIPTION && !loading" />
         <div v-if="descriptionConfigLoaded && !hasDescriptionTemplate" class="form-tip" role="status">{{ t('descriptionLanguages.missingTemplate') }}</div>
         <div class="form-tip">
           {{ t('goLive.descriptionConsistencyTip') }}
@@ -312,6 +313,7 @@
 </template>
 
 <script setup lang="ts">
+import DescriptionLanguageTabs from '@/components/common/DescriptionLanguageTabs.vue'
 import PaymentSettings from './PaymentSettings.vue'
 import type { PaymentConfig } from '@/api/wristo/paymentConfig'
 const paymentSettings = ref<InstanceType<typeof PaymentSettings>>()
@@ -544,15 +546,25 @@ const writeName = (language: string, value: string) => {
   else form.names[language] = value
 }
 const descriptionLanguage = ref('en')
+const addDescriptionLanguage = (language: string) => {
+  if (!(language in form.descriptions)) form.descriptions[language] = ''
+}
+const removeDescriptionLanguage = (language: string) => {
+  if (language === 'en' || language === 'zh') return
+  descriptionRevisions[language] = (descriptionRevisions[language] || 0) + 1
+  delete form.descriptions[language]
+  delete form.names[language]
+  if (descriptionLanguage.value === language) descriptionLanguage.value = 'en'
+}
 const descriptionRevisions: Record<string, number> = {}
-const descriptionLanguages = computed(() => ['en', ...Object.keys(form.descriptions)])
+const descriptionLanguages = computed(() => [...new Set(['en', 'zh', ...Object.keys(form.descriptions), ...Object.keys(form.names)])])
 const readDescription = (language: string): string => language === 'en' ? form.description : form.descriptions[language] || ''
 const writeDescription = (language: string, value: string) => {
   descriptionRevisions[language] = (descriptionRevisions[language] || 0) + 1
   if (language === 'en') form.description = value
   else form.descriptions[language] = value
 }
-const activeDescription = computed(() => form.description)
+const activeDescription = computed(() => readDescription(descriptionLanguage.value))
 const hasDescriptionTemplate = computed(() => !!getDescriptionTemplate(descriptionConfig.value || {}, form.paymentMethod, descriptionLanguage.value).trim())
 const selectedTemplateUsesAi = computed(() => descriptionTemplateUsesAi(descriptionConfig.value || {}, form.paymentMethod, descriptionLanguage.value as DescriptionTemplateLanguage))
 const canGenerateDescription = computed(() => descriptionConfigLoaded.value && hasDescriptionTemplate.value && (!selectedTemplateUsesAi.value || aiCapabilities.value.DESCRIPTION))
