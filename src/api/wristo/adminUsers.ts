@@ -10,7 +10,7 @@ export interface AdminUserOption {
   id: number
   username: string
   email?: string | null
-  roles?: AdminRoleOption[]
+  roles?: AdminRoleOption[] | null
 }
 
 export const getAdminRoles = (): Promise<ApiResponse<AdminRoleOption[]>> => {

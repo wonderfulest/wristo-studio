@@ -17,18 +17,19 @@ beforeEach(() => {
   vi.mocked(getAdminRoles).mockResolvedValue({ data: [designer] } as any)
 })
 describe('DesignerSelect', () => {
-  it('excludes ordinary users and accounts without confirmed roles', async () => {
+  it('keeps role-filtered results without role details and excludes explicit mismatches', async () => {
     vi.mocked(searchAdminUsers).mockResolvedValue({ data: [
       { id: 1, username: 'Designer', roles: [designer] },
       { id: 2, username: 'User', roles: [{ id: 4, roleCode: 'ROLE_USER' }] },
       { id: 3, username: 'Empty roles', roles: [] },
       { id: 4, username: 'Missing roles' },
+      { id: 8, username: 'Vista', roles: null },
       { id: 5, username: 'Multiple roles', roles: [designer, { id: 4, roleCode: 'ROLE_USER' }] },
     ] } as any)
     const wrapper = setup()
     await wrapper.findComponent({ name: 'ElSelect' }).props('remoteMethod')(' Av ')
     expect(searchAdminUsers).toHaveBeenCalledWith('Av', 20, designer.id)
-    expect(wrapper.findAllComponents({ name: 'ElOption' }).map(option => option.props('value'))).toEqual([1, 5])
+    expect(wrapper.findAllComponents({ name: 'ElOption' }).map(option => option.props('value'))).toEqual([1, 3, 4, 8, 5])
     wrapper.unmount()
   })
   it('does not search all accounts when the designer role is unavailable', async () => {
@@ -53,5 +54,24 @@ it('searches merchant role 3 and excludes designer-only accounts for the merchan
   await wrapper.findComponent({ name: 'ElSelect' }).props('remoteMethod')('fit')
   expect(searchAdminUsers).toHaveBeenCalledWith('fit', 20, 3)
   expect(wrapper.findAllComponents({ name: 'ElOption' }).map(option => option.props('value'))).toEqual([10])
+  wrapper.unmount()
+})
+
+it('displays and selects Vista when the merchant search omits role details', async () => {
+  vi.mocked(getAdminRoles).mockResolvedValue({ data: [{ id: 3, roleCode: 'ROLE_MERCHANT' }] } as any)
+  vi.mocked(searchAdminUsers).mockResolvedValue({ data: [
+    { id: 8, username: 'Vista', email: 'wonder@wristo.io', roles: null },
+  ] } as any)
+  const wrapper = setup('ROLE_MERCHANT')
+  const select = wrapper.findComponent({ name: 'ElSelect' })
+  await select.props('remoteMethod')('Vista')
+  expect(searchAdminUsers).toHaveBeenCalledWith('Vista', 20, 3)
+  const option = wrapper.findComponent({ name: 'ElOption' })
+  expect(option.props('value')).toBe(8)
+  expect(option.attributes('label')).toContain('Vista')
+  select.vm.$emit('update:model-value', 8)
+  expect(wrapper.emitted('update:modelValue')).toEqual([[8]])
+  select.vm.$emit('update:model-value', undefined)
+  expect(wrapper.emitted('update:modelValue')).toEqual([[8], [undefined]])
   wrapper.unmount()
 })

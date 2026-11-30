@@ -53,7 +53,8 @@ const resolveDesignerRoleId = async () => {
 }
 
 const isDesigner = (user: AdminUserOption) => {
-  if (!Array.isArray(user.roles) || user.roles.length === 0) return false
+  // The search endpoint already filters by roleId and may omit role details.
+  if (!Array.isArray(user.roles) || user.roles.length === 0) return true
   return user.roles.some((role) => (
     role.roleCode === props.roleCode ||
     (designerRoleId !== undefined && role.id === designerRoleId)
