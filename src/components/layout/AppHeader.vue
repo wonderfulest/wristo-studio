@@ -28,11 +28,8 @@
       </label>
     </div>
     <div class="studio-tools">
-      <DeviceDisplay ref="deviceDisplay" />
+      <DeviceDisplay />
       <button type="button" data-onboarding="save" class="save-button" :disabled="busy || !editorReady" @click="confirmOpenDesignsList">{{ t('common.save') }}</button>
-      <button type="button" class="build-button" :disabled="busy || !editorReady" @click="buildDesign">
-        <Icon icon="material-symbols:build-outline" /> {{ t('studioMenu.build') }}
-      </button>
       <div class="preferences"><ThemeSwitcher /><LanguageSwitcher /></div>
       <UserMenu />
     </div>
@@ -56,19 +53,16 @@
       </div>
     </template>
   </el-dialog>
-  <SubmitDesignDialog ref="submitDesignDialog" @success="openBuilds" />
 </template>
 
 <script setup>
 import { isGuidedDesign, savedOnboardingDesign } from '@/features/onboarding/progress'
-import { computed, defineAsyncComponent, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useBaseStore } from '@/stores/baseStore'
 import { useExportStore } from '@/stores/exportStore'
 import { useHistoryStore } from '@/stores/historyStore'
-import { useUserStore } from '@/stores/user'
-import { useStudioMembershipGate } from '@/composables/useStudioMembershipGate'
 import { showErrorOnce } from '@/utils/errorMessage'
 import { useI18n } from '@/i18n'
 import AppMenu from './AppMenu.vue'
@@ -77,20 +71,15 @@ import ThemeSwitcher from '@/components/ThemeSwitcher.vue'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 import UserMenu from './UserMenu.vue'
 
-const SubmitDesignDialog = defineAsyncComponent(() => import('@/components/dialogs/SubmitDesignDialog.vue'))
 const router = useRouter()
 const route = useRoute()
 const baseStore = useBaseStore()
 const exportStore = useExportStore()
 const historyStore = useHistoryStore()
-const userStore = useUserStore()
-const membershipGate = useStudioMembershipGate()
 const { t } = useI18n()
 const designerDialogVisible = ref(false)
 const designsListDialogVisible = ref(false)
 const busy = ref(false)
-const deviceDisplay = ref(null)
-const submitDesignDialog = ref(null)
 const editorReady = computed(() => Boolean(baseStore.id && baseStore.canvas && !baseStore.designLoading
   && baseStore.id === (route.query.id || route.query.designId || route.query.from)))
 const watchFaceName = computed({
@@ -136,27 +125,6 @@ const saveDesign = async () => {
     busy.value = false
   }
 }
-const buildDesign = async () => {
-  if (busy.value || !editorReady.value) return
-  if (!userStore.isStudioConsumer && !membershipGate.requireExport()) return
-  const deviceId = userStore.editorDevice?.deviceId
-  if (!deviceId) {
-    deviceDisplay.value?.openSelector()
-    return
-  }
-  if (!await saveDesign()) return
-  if (userStore.isStudioConsumer) {
-    try {
-      const response = await designUnlocksApi.status(String(baseStore.id))
-      if (!response.data?.canInstall) {
-        await router.push(`/design-unlocks/${encodeURIComponent(String(baseStore.id))}`)
-        return
-      }
-    } catch (error) { showErrorOnce(error, 'Unable to check design access'); return }
-  }
-  await submitDesignDialog.value?.show({ designUid: baseStore.id }, { mode: 'prg-build', deviceId })
-}
-const openBuilds = () => router.push('/designs')
 const openPrgInstallerGuide = () => {
   window.open(router.resolve({ name: 'PrgInstallerGuide' }).href, '_blank', 'noopener')
 }
@@ -178,11 +146,8 @@ const openPrgInstallerGuide = () => {
 .document-name:focus-within { border-color: var(--studio-primary); }
 .document-name svg { width: 13px; height: 13px; color: var(--studio-text-subtle); flex-shrink: 0; }
 .studio-tools { gap: 8px; flex-shrink: 0; }
-.save-button, .build-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 5px; padding: 0 12px; height: 34px; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.save-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 5px; padding: 0 12px; height: 34px; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; white-space: nowrap; }
 .save-button { color: var(--studio-text); background: transparent; border: 1px solid var(--studio-border); }
-.build-button { background: var(--studio-primary); border: 1px solid var(--studio-primary); color: #fff; }
-.build-button svg { width: 15px; height: 15px; }
-.build-button:hover:not(:disabled) { background: var(--studio-primary-hover); }
 button:disabled { opacity: 0.4; cursor: not-allowed; }
 button:focus-visible { outline: 2px solid var(--studio-primary); outline-offset: 2px; }
 .preferences { gap: 2px; }
