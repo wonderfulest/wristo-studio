@@ -10,7 +10,7 @@ describe('My Designs administrator designer filter', () => {
     expect(pageSource).toContain('<DesignerSelect')
     expect(pageSource).toContain('v-if="isAdminUser"')
     expect(pageSource).toContain(':model-value="selectedCreatorUserId"')
-    expect(pageSource).toContain(':placeholder="t(\'project.searchDesigner\')"')
+    expect(pageSource).toContain(':placeholder="t(\'project.searchMerchant\')"')
     expect(pageSource).toContain('@update:model-value="handleCreatorChange"')
   })
 
@@ -32,8 +32,8 @@ describe('My Designs administrator designer filter', () => {
   })
 
   it('provides English and Chinese designer search copy', () => {
-    expect(i18nSource.match(/'project\.searchDesigner'/g)).toHaveLength(2)
-    expect(i18nSource).toContain("'project.searchDesigner': 'Search Designer'")
-    expect(i18nSource).toContain("'project.searchDesigner': '搜索设计师'")
+    expect(i18nSource.match(/'project\.searchMerchant'/g)).toHaveLength(2)
+    expect(i18nSource).toContain("'project.searchMerchant': 'Search Merchant'")
+    expect(i18nSource).toContain("'project.searchMerchant': '搜索商家'")
   })
 })

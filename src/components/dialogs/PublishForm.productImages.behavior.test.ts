@@ -73,6 +73,7 @@ vi.mock('element-plus', () => ({
 import PublishForm from './PublishForm.vue'
 
 const design = {
+  designUid: 'image-test-design',
   product: {
     id: 20,
     appId: 200,
@@ -132,7 +133,7 @@ const ElDropdownStub = defineComponent({
 
 const stubs = {
   DescriptionExplanation: true,
-  PaymentSettings: true,
+  PaymentSettings: defineComponent({ setup(_, { expose }) { expose({ saveIfChanged: async () => true }); return () => h('div') } }),
   CompanionAppLinks: true,
   ElSelect: { template: '<div><slot/></div>' },
   ElOption: true,

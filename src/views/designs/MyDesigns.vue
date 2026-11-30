@@ -122,11 +122,12 @@
           <span v-if="versionInvalid" class="filter-error" role="alert">{{ t('project.invalidVersion') }}</span>
         </div>
         <div class="filter-field" v-if="isAdminUser">
-          <span class="filter-label">{{ t('project.searchDesigner') }}</span>
+          <span class="filter-label">{{ t('project.searchMerchant') }}</span>
           <div class="designer-filter">
             <DesignerSelect
+              role-code="ROLE_MERCHANT"
               :model-value="selectedCreatorUserId"
-              :placeholder="t('project.searchDesigner')"
+              :placeholder="t('project.searchMerchant')"
               @update:model-value="handleCreatorChange"
             />
           </div>

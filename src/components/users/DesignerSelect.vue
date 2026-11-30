@@ -27,16 +27,16 @@ import {
   type AdminUserOption,
 } from '@/api/wristo/adminUsers'
 
-defineProps<{
+const props = withDefaults(defineProps<{
   modelValue?: number
   placeholder: string
-}>()
+  roleCode?: string
+}>(), { roleCode: 'ROLE_DESIGNER' })
 
 const emit = defineEmits<{
   (event: 'update:modelValue', value?: number): void
 }>()
 
-const DESIGNER_ROLE_CODE = 'ROLE_DESIGNER'
 const options = ref<AdminUserOption[]>([])
 const loading = ref(false)
 let designerRoleId: number | undefined
@@ -47,7 +47,7 @@ const resolveDesignerRoleId = async () => {
   if (roleResolved) return designerRoleId
 
   const response = await getAdminRoles()
-  designerRoleId = response.data?.find((role) => role.roleCode === DESIGNER_ROLE_CODE)?.id
+  designerRoleId = response.data?.find((role) => role.roleCode === props.roleCode)?.id
   roleResolved = true
   return designerRoleId
 }
@@ -55,7 +55,7 @@ const resolveDesignerRoleId = async () => {
 const isDesigner = (user: AdminUserOption) => {
   if (!Array.isArray(user.roles) || user.roles.length === 0) return false
   return user.roles.some((role) => (
-    role.roleCode === DESIGNER_ROLE_CODE ||
+    role.roleCode === props.roleCode ||
     (designerRoleId !== undefined && role.id === designerRoleId)
   ))
 }

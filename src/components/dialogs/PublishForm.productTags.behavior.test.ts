@@ -8,6 +8,8 @@ import type { ProductTag } from '@/types/api/productTag'
 
 const mocks = vi.hoisted(() => ({
   isAdmin: false,
+  getPayment: vi.fn(),
+  savePayment: vi.fn(),
   getPointsRedemption: vi.fn(),
   updateAppUuid: vi.fn(),
   unpublish: vi.fn(),
@@ -30,6 +32,8 @@ const mocks = vi.hoisted(() => ({
   messageSuccess: vi.fn(),
   messageWarning: vi.fn()
 }))
+
+vi.mock('@/api/wristo/paymentConfig', () => ({ paymentConfigApi: { get: mocks.getPayment, save: mocks.savePayment } }))
 
 vi.mock('@/composables/useStudioMembershipGate', () => ({ useStudioMembershipGate: () => ({ requirePublish: () => true }) }))
 vi.mock('@/api/wristo/design', () => ({ designApi: { getDesignByUid: mocks.getDesignByUid } }))
@@ -135,7 +139,7 @@ const ProductTagSelectorStub = defineComponent({
 
 const stubs = {
   DescriptionExplanation: true,
-  PaymentSettings: true,
+  PaymentSettings: defineComponent({ setup(_, { expose }) { expose({ saveIfChanged: async () => true }); return () => h('div') } }),
   ElDropdown: { name: 'ElDropdown', emits: ['command'], template: '<div class="language-menu"><slot/><slot name="dropdown"/></div>' },
   ElDropdownMenu: { template: '<div><slot/></div>' },
   ElDropdownItem: { template: '<div><slot/></div>' },
@@ -864,5 +868,51 @@ describe('PublishForm points redemption', () => {
     resolveOld({ code: 0, data: { enabled: true, points: 100, effectivePoints: 100, itemId: 1 } })
     await flushPromises()
     expect(wrapper.find('[data-testid="redemption-points"]').exists()).toBe(false)
+  })
+})
+
+
+describe('saving details with real payment settings', () => {
+  const free = { paymentMethod: 'free', price: 0, trialLasts: 0.25, version: 2, designVersion: 8 }
+  const paid = { paymentMethod: 'garmin', price: 2.39, trialLasts: 0, version: 3, designVersion: 9 }
+  async function setupPayment() {
+    mocks.getPayment.mockResolvedValue({ code: 0, data: free })
+    mocks.savePayment.mockResolvedValue({ code: 0, data: paid })
+    const wrapper = mount(PublishForm, { global: { stubs: { ...stubs, PaymentSettings: false,
+      ElSelect: { props: ['modelValue'], emits: ['update:modelValue', 'change'], template: `<select :value="modelValue" @change="$emit('update:modelValue', $event.target.value); $emit('change')"><slot/></select>` },
+      ElOption: { props: ['value'], template: '<option :value="value">{{value}}</option>' },
+    } } })
+    await showDialog(wrapper)
+    return wrapper
+  }
+  it('persists Garmin payment before details and reloads the persisted method', async () => {
+    const wrapper = await setupPayment()
+    await wrapper.get('.payment-settings select').setValue('garmin')
+    await wrapper.get('[data-testid="save-details"]').trigger('click'); await flushPromises()
+    expect(mocks.savePayment).toHaveBeenCalledWith('test-design', { paymentMethod: 'garmin', price: 2.39, trialLasts: 0, expectedVersion: 2, expectedDesignVersion: 8 })
+    expect(mocks.savePayment.mock.invocationCallOrder[0]).toBeLessThan(mocks.saveDetails.mock.invocationCallOrder[0])
+    expect(wrapper.emitted('success')).toHaveLength(1)
+    expect(mocks.messageSuccess).toHaveBeenCalledTimes(1)
+    await wrapper.get('[data-testid="save-details"]').trigger('click'); await flushPromises()
+    expect(mocks.savePayment).toHaveBeenCalledTimes(1)
+    mocks.getPayment.mockResolvedValue({ code: 0, data: paid })
+    await (wrapper.getComponent({ name: 'PaymentSettings' }).vm as any).load()
+    expect((wrapper.get('.payment-settings select').element as HTMLSelectElement).value).toBe('garmin')
+  })
+  it('does not repeat payment writes when settings are unchanged', async () => {
+    const wrapper = await setupPayment()
+    await wrapper.get('[data-testid="save-details"]').trigger('click'); await flushPromises()
+    expect(mocks.savePayment).not.toHaveBeenCalled()
+    expect(mocks.saveDetails).toHaveBeenCalledTimes(1)
+  })
+  it('stops details saving and success notification on payment conflict', async () => {
+    const wrapper = await setupPayment()
+    mocks.savePayment.mockResolvedValue({ code: 409, msg: 'Payment settings changed' })
+    await wrapper.get('.payment-settings select').setValue('garmin')
+    await wrapper.get('[data-testid="save-details"]').trigger('click'); await flushPromises()
+    expect(mocks.saveDetails).not.toHaveBeenCalled()
+    expect(wrapper.emitted('success')).toBeUndefined()
+    expect(mocks.messageSuccess).not.toHaveBeenCalled()
+    expect(wrapper.get('.payment-settings [role="alert"]').text()).toContain('Payment settings changed')
   })
 })

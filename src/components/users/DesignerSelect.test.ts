@@ -5,8 +5,8 @@ import DesignerSelect from './DesignerSelect.vue'
 import { getAdminRoles, searchAdminUsers } from '@/api/wristo/adminUsers'
 vi.mock('@/api/wristo/adminUsers', () => ({ getAdminRoles: vi.fn(), searchAdminUsers: vi.fn() }))
 const designer = { id: 3, roleCode: 'ROLE_DESIGNER' }
-const setup = () => mount(DesignerSelect, {
-  props: { placeholder: 'Search Designer' },
+const setup = (roleCode = 'ROLE_DESIGNER') => mount(DesignerSelect, {
+  props: { placeholder: 'Search Designer', roleCode },
   global: { stubs: {
     ElSelect: { name: 'ElSelect', props: ['remoteMethod'], template: '<div><slot /></div>' },
     ElOption: { name: 'ElOption', props: ['value'], template: '<span />' },
@@ -39,4 +39,19 @@ describe('DesignerSelect', () => {
     expect(wrapper.findAllComponents({ name: 'ElOption' })).toHaveLength(0)
     wrapper.unmount()
   })
+})
+
+it('searches merchant role 3 and excludes designer-only accounts for the merchant filter', async () => {
+  const merchant = { id: 3, roleCode: 'ROLE_MERCHANT' }
+  const designerRole = { id: 4, roleCode: 'ROLE_DESIGNER' }
+  vi.mocked(getAdminRoles).mockResolvedValue({ data: [merchant, designerRole] } as any)
+  vi.mocked(searchAdminUsers).mockResolvedValue({ data: [
+    { id: 10, username: 'Merchant', roles: [merchant] },
+    { id: 11, username: 'Designer', roles: [designerRole] },
+  ] } as any)
+  const wrapper = setup('ROLE_MERCHANT')
+  await wrapper.findComponent({ name: 'ElSelect' }).props('remoteMethod')('fit')
+  expect(searchAdminUsers).toHaveBeenCalledWith('fit', 20, 3)
+  expect(wrapper.findAllComponents({ name: 'ElOption' }).map(option => option.props('value'))).toEqual([10])
+  wrapper.unmount()
 })

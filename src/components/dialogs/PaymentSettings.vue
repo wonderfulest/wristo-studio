@@ -1,6 +1,6 @@
 <template>
   <section class="payment-settings" :aria-busy="busy">
-    <p>{{ t('payment.independentHint') }}</p>
+    <p>{{ t(unifiedSave ? 'payment.unifiedSaveHint' : 'payment.independentHint') }}</p>
     <p v-if="error" role="alert">{{ error }} <el-button @click="load">{{ t('common.retry') }}</el-button></p>
     <template v-if="saved">
       <el-form-item :label="t('submitDesign.paymentMethod')">
@@ -18,7 +18,7 @@
       <el-form-item v-if="draft.paymentMethod !== 'garmin'" :label="t(draft.paymentMethod === 'free' ? 'payment.codeDelayHours' : 'submitDesign.trialDuration')">
         <el-input-number v-model="draft.trialLasts" :disabled="busy" :min="-1" :max="720" :step="0.25" />
       </el-form-item>
-      <el-button data-testid="save-payment" :disabled="busy || (!dirty && saved.version > 0) || !!error" @click="save">{{ t('payment.saveSettings') }}</el-button>
+      <el-button data-testid="save-payment" :disabled="busy || (!dirty && saved.version > 0) || !!error" @click="save()">{{ t('payment.saveSettings') }}</el-button>
       <span v-if="dirty"> {{ t('payment.unsavedSettings') }}</span>
     </template>
   </section>
@@ -29,7 +29,7 @@ import { paymentConfigApi, type PaymentConfig } from '@/api/wristo/paymentConfig
 import { useI18n } from '@/i18n'
 import { useUserStore } from '@/stores/user'
 import { useMessageStore } from '@/stores/message'
-const props = defineProps<{ designUid: string; designVersion?: number; lastGoLive?: string | number | null }>()
+const props = defineProps<{ designUid: string; designVersion?: number; lastGoLive?: string | number | null; unifiedSave?: boolean }>()
 const emit = defineEmits<{ (event: 'loaded', config: PaymentConfig): void; (event: 'saved', config: PaymentConfig): void }>()
 const { t } = useI18n()
 const user = useUserStore()
@@ -63,8 +63,8 @@ async function load() {
   } catch (e) { if (token === generation) error.value = e instanceof Error ? e.message : t('common.loadFailed') }
   finally { if (token === generation) busy.value = false }
 }
-async function save() {
-  if (!saved.value || busy.value || error.value) return
+async function save(notify = true): Promise<boolean> {
+  if (!saved.value || busy.value || error.value) return false
   const token = generation
   const uid = props.designUid
   busy.value = true
@@ -72,18 +72,30 @@ async function save() {
     const expectedDesignVersion = props.designVersion ?? saved.value.designVersion
     if (expectedDesignVersion == null) throw new Error(t('payment.saveBeforeSubmit'))
     const response = await paymentConfigApi.save(uid, { ...draft, expectedVersion: saved.value.version, expectedDesignVersion })
-    if (token !== generation) return
+    if (token !== generation) return false
     if (response.code !== 0 || !response.data) throw new Error(response.msg || t('common.saveFailed'))
-    apply(response.data); emit('saved', response.data); messages.success(t('common.savedSuccessfully'))
-  } catch (e) { if (token === generation) error.value = e instanceof Error ? e.message : t('common.saveFailed') }
+    apply(response.data); emit('saved', response.data)
+    if (notify) messages.success(t('common.savedSuccessfully'))
+    return true
+  } catch (e) {
+    if (token === generation) error.value = e instanceof Error ? e.message : t('common.saveFailed')
+    return false
+  }
   finally { if (token === generation) busy.value = false }
+}
+async function saveIfChanged(): Promise<boolean> {
+  if (busy.value || error.value || !saved.value) {
+    messages.error(t('payment.saveBeforeSubmit'))
+    return false
+  }
+  return dirty.value ? save(false) : true
 }
 function assertSaved() {
   if (busy.value || error.value || !saved.value || saved.value.version === 0 || dirty.value) { messages.error(t('payment.saveBeforeSubmit')); return false }
   return true
 }
 watch(() => props.designUid, load, { immediate: true })
-defineExpose({ assertSaved, version: computed(() => saved.value?.version), load })
+defineExpose({ saveIfChanged, assertSaved, version: computed(() => saved.value?.version), load })
 </script>
 <style scoped>
 .payment-settings { padding: 16px; margin: 16px 0; border: 1px solid var(--studio-border); border-radius: 8px; }

@@ -245,7 +245,7 @@
         :bundles="availableBundles"
         :loadingBundles="loadingBundles"
       />
-      <PaymentSettings v-if="currentDesign?.designUid" :key="currentDesign.designUid"
+      <PaymentSettings v-if="currentDesign?.designUid" :key="currentDesign.designUid" ref="paymentSettings" unified-save
         :design-uid="currentDesign.designUid" :design-version="currentDesign.version" :last-go-live="currentDesign.product?.lastGoLive"
         @loaded="applyPaymentConfig" @saved="applyPaymentVersion" />
       <el-form-item :label="t('payment.pointsRedemption')">
@@ -314,6 +314,7 @@
 <script setup lang="ts">
 import PaymentSettings from './PaymentSettings.vue'
 import type { PaymentConfig } from '@/api/wristo/paymentConfig'
+const paymentSettings = ref<InstanceType<typeof PaymentSettings>>()
 function applyPaymentVersion(config: PaymentConfig) {
   if (currentDesign.value && config.designVersion != null) currentDesign.value.version = config.designVersion
 }
@@ -818,6 +819,10 @@ const handleConfirm = async (publish = true) => {
   }
   try {
     loading.value = true
+    if (!publish && !await paymentSettings.value?.saveIfChanged()) {
+      emit('section-change', 'distribution')
+      return
+    }
     if (shouldSaveUuid) {
       try {
         await productsApi.updateAppUuid(currentDesign.value.designUid, uuid)
