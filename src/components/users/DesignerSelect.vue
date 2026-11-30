@@ -53,9 +53,10 @@ const resolveDesignerRoleId = async () => {
 }
 
 const isDesigner = (user: AdminUserOption) => {
-  if (!Array.isArray(user.roles) || user.roles.length === 0) return true
+  if (!Array.isArray(user.roles) || user.roles.length === 0) return false
   return user.roles.some((role) => (
-    role.roleCode === DESIGNER_ROLE_CODE || role.id === designerRoleId
+    role.roleCode === DESIGNER_ROLE_CODE ||
+    (designerRoleId !== undefined && role.id === designerRoleId)
   ))
 }
 
@@ -70,6 +71,11 @@ const searchDesigners = async (query: string) => {
   loading.value = true
   try {
     const roleId = await resolveDesignerRoleId()
+    if (sequence !== requestSequence) return
+    if (roleId === undefined) {
+      options.value = []
+      return
+    }
     const response = await searchAdminUsers(keyword, 20, roleId)
     if (sequence !== requestSequence) return
     options.value = (response.data || [])
