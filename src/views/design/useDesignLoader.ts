@@ -403,7 +403,7 @@ export function useDesignLoader(options: UseDesignLoaderOptions) {
     const scaledElements = scaleElementsFromStoredSize(runtimeElements as any)
     if (!(await loadElements(scaledElements, generation)) || !isCurrentDesignLoad(generation)) return false
     restoreVisualThemeBaseFieldsForPersistence(
-      scaledElements,
+      scaledElements.filter(element => elementDataStore.getElementConfig(element.id)),
       config.elements,
     ).forEach(element => elementDataStore.upsertElement(element))
     layoutGroupStore.clear()
@@ -652,19 +652,22 @@ export function useDesignLoader(options: UseDesignLoaderOptions) {
     const elementDataStore = useElementDataStore()
     for (const element of elements) {
       if (!isCurrentDesignLoad(generation)) return false
-      const decodedElement = decodeElementConfig(element)
-      if (!decodedElement) {
-        console.warn(`Unknown element type: ${element.eleType}`)
-        messageStore.warning(`未知的元素类型:${element.eleType}`)
-        continue
-      }
-
+      let loadingElementId = element.id
       try {
+        const decodedElement = decodeElementConfig(element)
+        if (!decodedElement) {
+          console.warn(`Unknown element type: ${element.eleType}`)
+          messageStore.warning(`已跳过未知的元素类型:${element.eleType}`)
+          continue
+        }
+
         // 确保 id 存在，满足 BaseElementConfig 的类型要求
         const config = {
           ...decodedElement,
           id: decodedElement.id ?? element.id ?? crypto.randomUUID()
         } as BaseElementConfig
+
+        loadingElementId = config.id
 
         // 将业务配置写入 ElementDataStore，作为权威数据源之一
         elementDataStore.upsertElement(config as any)
@@ -680,13 +683,15 @@ export function useDesignLoader(options: UseDesignLoaderOptions) {
         }
       } catch (error) {
         if (!isCurrentDesignLoad(generation)) return false
-        console.error('加载元素失败:', element, error)
+        if (loadingElementId != null) {
+          elementDataStore.removeElement(loadingElementId)
+          const canvas = baseStore.canvas
+          const partialElements = canvas?.getObjects?.().filter(object => String((object as any).id) === String(loadingElementId)) || []
+          partialElements.forEach(object => canvas?.remove(object))
+        }
+        console.error('已跳过加载失败的元素:', element, error)
         const name = (element as any)?.name || element.eleType || '未知元素'
-        await ElMessageBox.alert(`元素「${name}」加载失败: ` + ((error as any)?.message || ''), '加载元素失败', {
-          confirmButtonText: '确定',
-          type: 'error'
-        })
-        if (!isCurrentDesignLoad(generation)) return false
+        messageStore.warning(`已跳过加载失败的元素「${name}」`)
       }
     }
     return true

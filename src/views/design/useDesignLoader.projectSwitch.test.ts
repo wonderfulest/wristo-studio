@@ -69,3 +69,34 @@ it('does not authorize a restored local draft with the freshly fetched server ve
   expect(onLoaded).toHaveBeenCalledWith('draft-project')
   expect(getDesignSaveVersion('draft-project')).toBeUndefined()
 })
+
+vi.mock('@/engine/registry/elementRegistry', () => ({
+  decodeElementConfig: vi.fn((element) => {
+    if (element.id === 'decode-error') throw new Error('Invalid element')
+    if (element.eleType === 'unknown') return null
+    return element
+  }),
+}))
+vi.mock('element-plus', () => ({ ElMessage: vi.fn(), ElMessageBox: { alert: vi.fn(async () => {}) } }))
+import { addElement } from '@/engine/managers/elementManager'
+import { ElMessageBox } from 'element-plus'
+import { useElementDataStore } from '@/stores/elementDataStore'
+
+it('skips unrecognized and failed elements without blocking the remaining design', async () => {
+  setActivePinia(createPinia())
+  vi.mocked(addElement).mockReset().mockImplementation(async (_type, config) => {
+    if (config.id === 'bad-metric') throw new Error('data type option 30: canonical definition is missing')
+    return undefined as any
+  })
+  const loader = useDesignLoader({ canvasRef: { value: null } as any, waitCanvasReady: async () => {},
+    translate: key => key, redirectToDesigns: vi.fn() })
+  await expect(loader.loadElements([
+    { id: 'bad-metric', eleType: 'data' },
+    { id: 'decode-error', eleType: 'text' },
+    { id: 'unknown', eleType: 'unknown' },
+    { id: 'valid', eleType: 'text' },
+  ] as any, 0)).resolves.toBe(true)
+  expect(useElementDataStore().elements.map(element => element.id)).toEqual(['valid'])
+  expect(addElement).toHaveBeenLastCalledWith('text', expect.objectContaining({ id: 'valid' }))
+  expect(ElMessageBox.alert).not.toHaveBeenCalled()
+})
