@@ -2108,6 +2108,7 @@ const en = {
   'payment.saveSettings': 'Save payment settings',
   'payment.unsavedSettings': 'Payment changes are not saved.',
   'payment.saveBeforeSubmit': 'Load and save payment settings before submitting.',
+  'payment.batchConfigHint': 'Unchanged fields keep each app’s saved settings. Edited fields apply to all selected apps and are saved before packaging.',
   'payment.batchUsesSaved': 'Each app uses its saved payment settings. Change them individually before submitting.',
 
   'payment.garminOfficial': 'Garmin Official Payment',
@@ -5147,6 +5148,7 @@ const zh: Messages = {
   'payment.saveSettings': '保存支付配置',
   'payment.unsavedSettings': '支付配置有未保存的修改。',
   'payment.saveBeforeSubmit': '请先加载并保存支付配置，再提交打包。',
+  'payment.batchConfigHint': '未修改的字段保留各应用原配置；修改的字段统一应用于所选应用，并在打包前保存。',
   'payment.batchUsesSaved': '每个应用使用各自已保存的支付配置。需要修改时，请先单独保存。',
 
   'payment.garminOfficial': '佳明官方支付',

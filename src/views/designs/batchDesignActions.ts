@@ -60,18 +60,36 @@ export async function prepareBatchAction(item: DesignListItem, action: BatchActi
       if (config.targetDeviceIds && targetDeviceIds.some((id: string) => !devices.devices?.some((device: { deviceId: string }) => device.deviceId === id))) return skip('batchActions.unsupportedDevices')
       if (!targetDeviceIds?.length) return skip('submitDesign.selectDeviceRequired')
       const payment = await checked(paymentConfigApi.get(d.designUid))
-      // Trial duration belongs to the product, not its payment record.
-      const trialLasts = payment.trialLasts
-      if (!payment?.paymentMethod || !d.name?.trim()) return skip('batchActions.missingConfig')
-      const method = payment.paymentMethod
-      if (isPaymentMethodLocked(product?.lastGoLive, options.isAdmin) && method !== product?.payment?.paymentMethod) return skip('payment.methodLockedAfterPublish')
+      const changesPayment = ['paymentMethod', 'price', 'trialLasts'].some(key => key in config)
+      const nextPayment = {
+        paymentMethod: config.paymentMethod ?? payment.paymentMethod,
+        price: config.price ?? payment.price,
+        trialLasts: config.trialLasts ?? payment.trialLasts,
+      }
+      if (changesPayment) {
+        if (nextPayment.paymentMethod === 'free') nextPayment.price = 0
+        if (nextPayment.paymentMethod === 'garmin') nextPayment.trialLasts = 0
+      }
+      const trialLasts = nextPayment.trialLasts
+      if (!nextPayment.paymentMethod || !d.name?.trim()) return skip('batchActions.missingConfig')
+      const method = nextPayment.paymentMethod
+      if (isPaymentMethodLocked(product?.lastGoLive, options.isAdmin) && method !== payment.paymentMethod) return skip('payment.methodLockedAfterPublish')
       if (!['free', 'wpay', 'garmin', 'kpay'].includes(method)) return skip('batchActions.missingConfig')
-      if (method !== 'free' && (!Number.isFinite(payment.price) || payment.price < 1.99 || payment.price > 5.99)) return skip('submitDesign.priceRange')
+      if (method !== 'free' && (!Number.isFinite(nextPayment.price) || nextPayment.price < 1.99 || nextPayment.price > 5.99)) return skip('submitDesign.priceRange')
       if (method !== 'garmin' && (!Number.isFinite(trialLasts) || (trialLasts < 0 && trialLasts !== -1) || trialLasts > 720)) return skip('batchActions.missingConfig')
       if (d.originalType === 'non_original' && (!d.sourcePlatform || !d.sourceId)) return skip('batchActions.missingConfig')
       if (d.sourcePlatform && d.sourceId && await checked(designApi.checkSourceDuplicate({ designUid: d.designUid, sourcePlatform: d.sourcePlatform, sourceId: d.sourceId }))) return skip('designSource.duplicate')
       const payload: DesignSubmitDTO = { designUid: d.designUid, expectedVersion: d.version, name: d.name, originalType: d.originalType || 'original', sourcePlatform: d.sourcePlatform || undefined, sourceId: d.sourceId || undefined, expectedPaymentVersion: payment.version, targetDeviceIds: [...targetDeviceIds] }
-      run = () => checked(designApi.submitDesign(payload)); break
+      run = async () => {
+        if (changesPayment) {
+          const saved = await checked(paymentConfigApi.save(d.designUid, {
+            ...nextPayment, expectedVersion: payment.version, expectedDesignVersion: d.version,
+          }))
+          payload.expectedPaymentVersion = saved.version
+          payload.expectedVersion = saved.designVersion ?? d.version
+        }
+        return checked(designApi.submitDesign(payload))
+      }; break
     }
   }
   return { design: item, run }

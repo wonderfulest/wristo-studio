@@ -58,13 +58,16 @@ it.each([undefined, null, -2, -0.5, 721])('does not invent missing or invalid sa
  expect(api.submitDesign).not.toHaveBeenCalled()
 })
 
-it('legacy payment overrides cannot change payment during a batch build', async () => {
+it('saves payment overrides only at execution and submits returned revisions', async () => {
+ paymentApi.save.mockResolvedValue({ code: 0, data: { version: 8, designVersion: 13 } })
  const ready = await prepareBatchAction(item, 'submit', { device: '', enabled: false, weight: 0, submitConfig: { paymentMethod: 'free', price: 4.99, trialLasts: 1 } }, k => k)
+ expect(paymentApi.save).not.toHaveBeenCalled()
  await ready.run!()
  const payload = api.submitDesign.mock.calls[0][0]
- expect(payload.expectedPaymentVersion).toBe(7)
+ expect(payload.expectedPaymentVersion).toBe(8)
+ expect(payload.expectedVersion).toBe(13)
  for (const key of ['paymentMethod', 'price', 'trialLasts']) expect(payload).not.toHaveProperty(key)
- expect(paymentApi.save).not.toHaveBeenCalled()
+ expect(paymentApi.save).toHaveBeenCalledWith('one', { paymentMethod: 'free', price: 0, trialLasts: 1, expectedVersion: 7, expectedDesignVersion: 12 })
 })
 it('validates empty and unsupported shared devices', async () => {
  for (const targetDeviceIds of [[], ['unknown']]) {
@@ -83,4 +86,17 @@ it.each([-2, -0.5, 721, NaN])('rejects invalid free code delay %s', async (trial
  detail.product.payment = { paymentMethod: 'free', price: 0 }
  detail.product.trialLasts = trialLasts
  expect((await prepare('submit')).run).toBeUndefined()
+})
+
+it('never submits when saving payment fails or conflicts', async () => {
+ paymentApi.save.mockResolvedValue({ code: 409, msg: 'Payment changed' })
+ const ready = await prepareBatchAction(item, 'submit', { device: '', enabled: false, weight: 0, submitConfig: { price: 2.99 } }, k => k)
+ await expect(ready.run!()).rejects.toThrow('Payment changed')
+ expect(api.submitDesign).not.toHaveBeenCalled()
+})
+it('skips changing published payment methods for non-admins', async () => {
+ detail.product.lastGoLive = 1
+ const ready = await prepareBatchAction(item, 'submit', { device: '', enabled: false, weight: 0, submitConfig: { paymentMethod: 'free' } }, k => k)
+ expect(ready.reason).toBe('payment.methodLockedAfterPublish')
+ expect(paymentApi.save).not.toHaveBeenCalled()
 })

@@ -2,12 +2,15 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, afterEach, expect, it, vi } from 'vitest'
 const api = vi.hoisted(() => ({ getDesignByUid: vi.fn(), getPackagingDevices: vi.fn() }))
+const paymentApi = vi.hoisted(() => ({ get: vi.fn() }))
+vi.mock('@/api/wristo/paymentConfig', () => ({ paymentConfigApi: paymentApi }))
 vi.mock('@/api/wristo/design', () => ({ designApi: api }))
 vi.mock('@/i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 import BatchSubmitConfig from './BatchSubmitConfig.vue'
 let wrapper: ReturnType<typeof mount>
 beforeEach(() => {
  vi.resetAllMocks()
+ paymentApi.get.mockImplementation(async (uid: string) => ({ code: 0, data: { paymentMethod: 'wpay', price: uid === 'a' ? 2.39 : 3.99, trialLasts: 0.25, version: 1 } }))
  api.getDesignByUid.mockImplementation(async (designUid: string) => ({ code: 0, data: { designUid, product: { payment: { paymentMethod: 'wpay', price: designUid === 'a' ? 2.39 : 3.99 }, trialLasts: 0.25 } } }))
  api.getPackagingDevices.mockResolvedValue({ code: 0, data: { devices: [{ deviceId: 'venu3', displayName: 'Venu 3' }], selectedDeviceIds: ['venu3'] } })
 })
@@ -19,13 +22,13 @@ function setup(onReady = vi.fn()) {
  } })
  return wrapper.vm as any
 }
-it('only offers device overrides; payment is saved independently', async () => {
+it('shows saved payment values without overriding mixed prices', async () => {
  setup(); await flushPromises()
  expect(wrapper.emitted('ready')).toEqual([[false], [true]])
  expect(wrapper.emitted('update')?.at(-1)).toEqual([{}])
- expect(wrapper.text()).toContain('payment.batchUsesSaved')
- expect(wrapper.findAllComponents({ name: 'ElInputNumber' })).toHaveLength(0)
- expect(wrapper.findAllComponents({ name: 'ElSelect' })).toHaveLength(1)
+ expect(wrapper.text()).toContain('payment.batchConfigHint')
+ expect(wrapper.findAllComponents({ name: 'ElInputNumber' })).toHaveLength(2)
+ expect(wrapper.findAllComponents({ name: 'ElSelect' })).toHaveLength(2)
 })
 it('select-all edits devices once and clearing is an explicit empty selection', async () => {
  setup(); await flushPromises()
@@ -50,4 +53,16 @@ it('ignores a response after the form is unmounted', async () => {
  setup(onReady); wrapper.unmount()
  resolve({ code: 0, data: { product: {} } }); await flushPromises()
  expect(onReady.mock.calls).toEqual([[false]])
+})
+
+it('normalizes free and Garmin overrides and can reset them', async () => {
+ setup(); await flushPromises()
+ const select = wrapper.findAllComponents({ name: 'ElSelect' })[0]
+ select.vm.$emit('update:modelValue', 'free'); await flushPromises()
+ expect(wrapper.emitted('update')?.at(-1)).toEqual([{ paymentMethod: 'free', price: 0 }])
+ select.vm.$emit('update:modelValue', 'garmin'); await flushPromises()
+ expect(wrapper.emitted('update')?.at(-1)).toEqual([{ paymentMethod: 'garmin', price: 2.39, trialLasts: 0 }])
+ expect(wrapper.findAllComponents({ name: 'ElInputNumber' })).toHaveLength(1)
+ await wrapper.findAll('button').at(-1)!.trigger('click')
+ expect(wrapper.emitted('update')?.at(-1)).toEqual([{}])
 })

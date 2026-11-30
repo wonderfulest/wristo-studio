@@ -5,7 +5,21 @@
     <el-alert v-if="error" :title="error" type="error" :closable="false" />
     <el-button v-if="error" :disabled="disabled" @click="load">{{ t('batchTransfer.retry') }}</el-button>
     <el-form v-else label-position="top" :disabled="disabled || loading">
-      <p>{{ t('payment.batchUsesSaved') }}</p>
+      <p>{{ t('payment.batchConfigHint') }}</p>
+      <el-form-item :label="label('paymentMethod', 'submitDesign.paymentMethod')">
+        <el-select :model-value="values.paymentMethod" :placeholder="placeholder('paymentMethod')" @update:model-value="changeMethod">
+          <el-option value="free" :label="t('payment.free')" />
+          <el-option value="wpay" label="WPay" />
+          <el-option value="garmin" :label="t('payment.garminOfficial')" />
+          <el-option v-if="values.paymentMethod === 'kpay'" value="kpay" label="KPay" />
+        </el-select>
+      </el-form-item>
+      <el-form-item v-if="values.paymentMethod && values.paymentMethod !== 'free'" :label="label('price', 'submitDesign.price')">
+        <el-input-number :model-value="values.price" :min="1.99" :max="5.99" :precision="2" :placeholder="placeholder('price')" @update:model-value="edit('price', $event)" />
+      </el-form-item>
+      <el-form-item v-if="values.paymentMethod && values.paymentMethod !== 'garmin'" :label="label('trialLasts', values.paymentMethod === 'free' ? 'payment.codeDelayHours' : 'submitDesign.trialDuration')">
+        <el-input-number :model-value="values.trialLasts" :min="-1" :max="720" :step="0.25" :placeholder="placeholder('trialLasts')" @update:model-value="edit('trialLasts', $event)" />
+      </el-form-item>
       <el-form-item :label="label('targetDeviceIds', 'submitDesign.devices')">
         <el-select :model-value="values.targetDeviceIds || []" multiple filterable clearable collapse-tags collapse-tags-tooltip :placeholder="placeholder('targetDeviceIds')" @update:model-value="edit('targetDeviceIds', $event)">
           <el-option v-for="device in devices" :key="device.deviceId" :value="device.deviceId" :label="`${device.displayName} (${device.deviceId})`" />
@@ -19,6 +33,7 @@
 </template>
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
+import { paymentConfigApi } from '@/api/wristo/paymentConfig'
 import { designApi } from '@/api/wristo/design'
 import { useI18n } from '@/i18n'
 import type { DesignListItem } from '@/types/api/design'
@@ -42,6 +57,13 @@ function edit<K extends SubmitField>(field: K, value: BatchSubmitConfig[K]) {
   overrides.value = { ...overrides.value, [field]: value }
   emit('update', { ...overrides.value })
 }
+function changeMethod(method: string) {
+  edit('paymentMethod', method)
+  if (method === 'free') edit('price', 0)
+  else if (values.value.price == null || values.value.price < 1.99) edit('price', 2.39)
+  if (method === 'garmin') edit('trialLasts', 0)
+  else if (values.value.trialLasts == null) edit('trialLasts', 0.25)
+}
 function reset() {
   values.value = { ...initial, targetDeviceIds: initial.targetDeviceIds ? [...initial.targetDeviceIds] : undefined }
   overrides.value = {}
@@ -52,13 +74,15 @@ async function load() {
   loading.value = true; error.value = ''; emit('ready', false); emit('update', {})
   try {
     const snapshots = await Promise.all(props.designs.map(async item => {
-      const [detail, packaging] = await Promise.all([
+      const [detail, packaging, payment] = await Promise.all([
         designApi.getDesignByUid(item.designUid, props.deviceId ? { device: props.deviceId } : undefined),
         designApi.getPackagingDevices(item.designUid),
+        paymentConfigApi.get(item.designUid),
       ])
       if (detail.code !== 0 || !detail.data) throw new Error(detail.msg || t('submitDesign.loadDetailsFailed'))
       if (packaging.code !== 0 || !packaging.data) throw new Error(packaging.msg || t('submitDesign.loadDetailsFailed'))
-      return { design: detail.data, devices: packaging.data }
+      if (payment.code !== 0 || !payment.data) throw new Error(payment.msg || t('submitDesign.loadDetailsFailed'))
+      return { design: detail.data, payment: payment.data, devices: packaging.data }
     }))
     if (current !== request) return
     const summary = summarizeSubmitConfig(snapshots)

@@ -1,3 +1,4 @@
+import type { PaymentConfig } from '@/api/wristo/paymentConfig'
 import type { Design } from '@/types/api/design'
 
 export interface BatchSubmitConfig {
@@ -8,6 +9,7 @@ export interface BatchSubmitConfig {
 }
 export interface BatchSubmitSnapshot {
   design: Design
+  payment?: PaymentConfig
   devices: { devices: { deviceId: string; displayName: string }[]; selectedDeviceIds: string[] }
 }
 export const submitFields = ['paymentMethod', 'price', 'trialLasts', 'targetDeviceIds'] as const
@@ -15,10 +17,10 @@ export type SubmitField = typeof submitFields[number]
 
 // Display common values, but only explicitly edited fields become submission overrides.
 export function summarizeSubmitConfig(snapshots: BatchSubmitSnapshot[]) {
-  const configs = snapshots.map(({ design, devices }) => ({
-    paymentMethod: design.product?.payment?.paymentMethod,
-    price: design.product?.payment?.price,
-    trialLasts: design.product?.trialLasts,
+  const configs = snapshots.map(({ design, devices, payment }) => ({
+    paymentMethod: payment ? payment.paymentMethod : design.product?.payment?.paymentMethod,
+    price: payment ? payment.price : design.product?.payment?.price,
+    trialLasts: payment ? payment.trialLasts : design.product?.trialLasts,
     targetDeviceIds: [...devices.selectedDeviceIds].sort(),
   }))
   const values: BatchSubmitConfig = {}
