@@ -131,6 +131,8 @@ const ElDropdownStub = defineComponent({
 })
 
 const stubs = {
+  DescriptionExplanation: true,
+  PaymentSettings: true,
   CompanionAppLinks: true,
   ElSelect: { template: '<div><slot/></div>' },
   ElOption: true,
@@ -216,9 +218,8 @@ describe('PublishForm product image behavior', () => {
     } as unknown as Design)
     await wrapper.findAll('button').find(button => button.text() === 'goLive.publishAction')!.trigger('click')
     await flushPromises()
-    expect(mocks.publish).toHaveBeenCalledWith(expect.objectContaining({
-      payment: { paymentMethod: 'free', price: 0, trialLasts: 0 },
-    }))
+    expect(mocks.publish).toHaveBeenCalledOnce()
+    expect(mocks.publish.mock.calls[0][0]).not.toHaveProperty('payment')
     wrapper.unmount()
   })
 

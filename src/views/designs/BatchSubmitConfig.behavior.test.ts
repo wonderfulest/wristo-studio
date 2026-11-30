@@ -19,18 +19,13 @@ function setup(onReady = vi.fn()) {
  } })
  return wrapper.vm as any
 }
-it('loads common values without applying them, and emits only edited fields', async () => {
+it('only offers device overrides; payment is saved independently', async () => {
  setup(); await flushPromises()
  expect(wrapper.emitted('ready')).toEqual([[false], [true]])
  expect(wrapper.emitted('update')?.at(-1)).toEqual([{}])
- expect(wrapper.text()).toContain('batchActions.mixed')
- const inputs = wrapper.findAllComponents({ name: 'ElInputNumber' })
- inputs[0].vm.$emit('update:modelValue', 4.99)
- await flushPromises()
- expect(wrapper.emitted('update')?.at(-1)).toEqual([{ price: 4.99 }])
- expect(wrapper.text()).toContain('batchActions.applyAll')
- await wrapper.findAll('button').at(-1)!.trigger('click')
- expect(wrapper.emitted('update')?.at(-1)).toEqual([{}])
+ expect(wrapper.text()).toContain('payment.batchUsesSaved')
+ expect(wrapper.findAllComponents({ name: 'ElInputNumber' })).toHaveLength(0)
+ expect(wrapper.findAllComponents({ name: 'ElSelect' })).toHaveLength(1)
 })
 it('select-all edits devices once and clearing is an explicit empty selection', async () => {
  setup(); await flushPromises()
@@ -55,15 +50,4 @@ it('ignores a response after the form is unmounted', async () => {
  setup(onReady); wrapper.unmount()
  resolve({ code: 0, data: { product: {} } }); await flushPromises()
  expect(onReady.mock.calls).toEqual([[false]])
-})
-
-it('shows and edits the code delay for free apps', async () => {
- api.getDesignByUid.mockImplementation(async () => ({ code: 0, data: { product: { payment: { paymentMethod: 'free', price: 0 }, trialLasts: 0.5 } } }))
- setup(); await flushPromises()
- expect(wrapper.text()).toContain('payment.codeDelayHours')
- const inputs = wrapper.findAllComponents({ name: 'ElInputNumber' })
- expect(inputs).toHaveLength(1)
- expect(inputs[0].props('modelValue')).toBe(0.5)
- inputs[0].vm.$emit('update:modelValue', 0)
- expect(wrapper.emitted('update')?.at(-1)).toEqual([{ trialLasts: 0 }])
 })

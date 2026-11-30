@@ -101,6 +101,10 @@ const StyleTagSelectorStub = defineComponent({
 })
 
 const stubs = {
+  PaymentSettings: defineComponent({ setup(_, { expose }) {
+    expose({ assertSaved: () => true, version: 3 })
+    return () => h('div', { 'data-testid': 'independent-payment' })
+  } }),
   ElDialog: {
     props: ['modelValue'],
     template: '<div v-if="modelValue" class="dialog"><slot/><slot name="footer"/></div>',
@@ -228,50 +232,13 @@ describe('SubmitDesignDialog style tag behavior', () => {
     expect(request.mock.calls[0][0]).not.toHaveProperty('description')
   })
 
-  it.each([
-    [undefined, 2.39],
-    [1.99, 1.99],
-    [1.98, null],
-    [5.99, 5.99],
-    [6, null],
-  ])('enforces paid pricing for input %s', async (price, expectedPrice) => {
-    mocks.getPackagingDevices.mockResolvedValue({ code: 0, data: {
-      devices: [{ deviceId: 'venu2', displayName: 'Venu 2', memoryBytes: 131072 }, { deviceId: 'venu3', displayName: 'Venu 3', memoryBytes: 524288 }],
-      selectedDeviceIds: ['venu2', 'venu3'],
-    } })
-    mocks.getDesignByUid.mockResolvedValueOnce({
-      code: 0,
-      data: {
-        ...designDetail,
-        product: {
-          ...designDetail.product,
-          payment: { paymentMethod: 'wpay', price, trialLasts: 0.25 },
-        },
-      },
-    })
+  it('submits only the saved payment revision, without payment values', async () => {
     const wrapper = mountDialog()
     await showDialog(wrapper)
     await confirm(wrapper)
-
-    if (expectedPrice === null) {
-      expect(mocks.submitDesign).not.toHaveBeenCalled()
-      expect(mocks.messageError).toHaveBeenCalledWith('submitDesign.priceRange')
-    } else {
-      expect(mocks.submitDesign.mock.calls[0][0].price).toBe(expectedPrice)
-    }
-  })
-
-  it.each([-1, 0, 0.25, 12])('submits the saved free code delay %s', async (trialLasts) => {
-    mocks.getDesignByUid.mockResolvedValueOnce({ code: 0, data: {
-      ...designDetail,
-      product: { ...designDetail.product, trialLasts, payment: { paymentMethod: 'free', price: 0 } },
-    } })
-    const wrapper = mountDialog()
-    await showDialog(wrapper)
-    expect(wrapper.find('[label="payment.codeDelayHours"]').exists()).toBe(true)
-    await confirm(wrapper)
-    expect(mocks.submitDesign).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: 'free', trialLasts }))
-    wrapper.unmount()
+    const payload = mocks.submitDesign.mock.calls[0][0]
+    expect(payload.expectedPaymentVersion).toBe(3)
+    for (const key of ['paymentMethod', 'price', 'trialLasts', 'kpayId']) expect(payload).not.toHaveProperty(key)
   })
 
   it('identifies ordinary submissions separately from PRG builds', async () => {

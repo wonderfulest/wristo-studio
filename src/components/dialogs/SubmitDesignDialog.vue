@@ -43,53 +43,9 @@
         </el-form-item>
       </template>
       
-      <el-form-item :label="t('submitDesign.paymentMethod')" prop="paymentMethod">
-        <el-radio-group v-model="form.paymentMethod" :disabled="paymentMethodLocked" @change="handlePaymentMethodChange">
-          <el-radio label="free">{{ t('payment.free') }}</el-radio>
-          <el-radio label="wpay" :disabled="!canPublishPaid">WPay</el-radio>
-          <el-radio v-if="userStore.isAdminUser" label="garmin">{{ t('payment.garminOfficial') }}</el-radio>
-        </el-radio-group>
-        <span v-if="paymentMethodLocked" class="merchant-required-tip">
-          {{ t('payment.methodLockedAfterPublish') }}
-        </span>
-        <span v-if="!canPublishPaid" class="merchant-required-tip">
-          {{ t('submitDesign.paidMerchantOnly') }}
-        </span>
-      </el-form-item>
-      
-      <el-form-item 
-        :label="t('submitDesign.price')" 
-        prop="price"
-        v-if="form.paymentMethod === 'wpay'"
-      >
-        <el-input-number 
-          v-model="form.price" 
-          :min="1.99"
-          :max="5.99"
-          :precision="3"
-          :step="0.2"
-          :placeholder="t('submitDesign.enterPrice')"
-          style="width: 100%"
-        />
-        <div class="form-tip">{{ t('submitDesign.priceTip') }}</div>
-      </el-form-item>
-      
-      <el-form-item 
-        :label="t(form.paymentMethod === 'free' ? 'payment.codeDelayHours' : 'submitDesign.trialDuration')"
-        prop="trialLasts"
-        v-if="form.paymentMethod === 'wpay' || form.paymentMethod === 'free'"
-      >
-        <el-input-number 
-          v-model="form.trialLasts" 
-          :min="-1"
-          :max="720" 
-          :precision="2"
-          :step="0.25"
-          :placeholder="t('submitDesign.enterTrialHours')"
-          style="width: 100%"
-        />
-        <div class="form-tip">{{ t(form.paymentMethod === 'free' ? 'payment.codeDelayTip' : 'submitDesign.trialTip') }}</div>
-      </el-form-item>
+      <PaymentSettings v-if="currentDesign?.designUid" :key="currentDesign.designUid" ref="paymentSettings"
+        :design-uid="currentDesign.designUid" :design-version="currentDesign.version" :last-go-live="currentDesign.product?.lastGoLive"
+        @loaded="applyPaymentConfig" @saved="applyPaymentVersion" />
       <el-form-item v-if="dialogMode === 'submit'" :label="t('submitDesign.devices')">
         <div class="packaging-devices">
           <label class="device-select-all">
@@ -128,6 +84,16 @@
 </template>
 
 <script setup lang="ts">
+import PaymentSettings from './PaymentSettings.vue'
+import type { PaymentConfig } from '@/api/wristo/paymentConfig'
+const paymentSettings = ref<InstanceType<typeof PaymentSettings>>()
+function applyPaymentVersion(config: PaymentConfig) {
+  if (currentDesign.value && config.designVersion != null) currentDesign.value.version = config.designVersion
+}
+function applyPaymentConfig(config: PaymentConfig) {
+  form.paymentMethod = config.paymentMethod; form.price = config.price; form.trialLasts = config.trialLasts
+}
+
 import { submittedOnboardingBuild } from '@/features/onboarding/progress'
 import { comparePackagingDevices } from '@/utils/packagingDevices'
 import { showErrorOnce } from '@/utils/errorMessage'
@@ -139,7 +105,7 @@ import type { Design, DesignSubmitDTO } from '@/types/api/design'
 import type { ApiResponse } from '@/types/api/api'
 import { useUserStore } from '@/stores/user'
 import { useI18n } from '@/i18n'
-import { isGarminPayment, isPaymentMethodLocked, normalizeTrialLasts } from '@/utils/paymentMethod'
+import { normalizeTrialLasts } from '@/utils/paymentMethod'
 import { DESIGN_SOURCE_PLATFORM_OPTIONS, requiresDesignSourceId, type DesignOriginalType, type DesignSourcePlatform } from '@/domain/designSource'
 
 const dialogVisible = ref(false)
@@ -160,7 +126,6 @@ const userStore = useUserStore()
 const { t } = useI18n()
 const canPublishPaid = computed(() => userStore.isMerchantUser)
 const canSelectDesignSource = computed(() => userStore.isMerchantUser || userStore.isAdminUser)
-const paymentMethodLocked = computed(() => isPaymentMethodLocked(currentDesign.value?.product?.lastGoLive, userStore.isAdminUser))
 const dialogTitle = computed(() => dialogMode.value === 'prg-build' ? t('card.buildPrg') : t('submitDesign.title'))
 const confirmText = computed(() => dialogMode.value === 'prg-build' ? t('card.buildPrg') : t('common.submit'))
 
@@ -246,22 +211,7 @@ const emit = defineEmits<{
 }>()
 
 // Handle payment method change
-const handlePaymentMethodChange = (value: string) => {
-  if (value !== 'free' && !canPublishPaid.value) {
-    form.paymentMethod = 'free'
-    form.price = 0
-    return
-  }
-  if (value === 'free') {
-    form.price = 0
-  } else if (isGarminPayment(value)) {
-    form.price = form.price || 2.39
-    form.trialLasts = 0
-  } else if (value === 'kpay' || value === 'wpay') {
-    form.price = form.price || 2.39
-    form.trialLasts = form.trialLasts ?? 0.25
-  }
-}
+
 
 // Show dialog
 const show = async (design: Pick<Design, 'designUid'>, options?: { mode?: 'submit' | 'prg-build'; deviceId?: string }) => {
@@ -363,19 +313,7 @@ const handleConfirm = async () => {
       messageStore.error(t('submitDesign.selectDeviceRequired'))
       return
     }
-    if (!isGarminPayment(form.paymentMethod) && (!Number.isFinite(form.trialLasts) || (form.trialLasts < 0 && form.trialLasts !== -1) || form.trialLasts > 720)) {
-      messageStore.error(t('submitDesign.trialRange'))
-      return
-    }
-    if (form.paymentMethod !== 'free' && (!Number.isFinite(form.price) || form.price < 1.99 || form.price > 5.99)) {
-      messageStore.error(t('submitDesign.priceRange'))
-      return
-    }
-    if (form.paymentMethod !== 'free' && !canPublishPaid.value) {
-      messageStore.warning(t('submitDesign.paidMerchantOnly'))
-      return
-    }
-    
+    if (!paymentSettings.value?.assertSaved()) return
     loading.value = true
     
     const resolvedOriginalType = canSelectDesignSource.value ? form.originalType : 'original'
@@ -383,8 +321,7 @@ const handleConfirm = async () => {
       designUid: form.designUid,
       expectedVersion: currentDesign.value?.version,
       ...(dialogMode.value === 'submit' ? { targetDeviceIds: [...selectedDeviceIds.value] } : {}),
-      paymentMethod: form.paymentMethod,
-      trialLasts: normalizeTrialLasts(form.paymentMethod, form.trialLasts),
+      expectedPaymentVersion: paymentSettings.value?.version,
       originalType: resolvedOriginalType,
       sourcePlatform: resolvedOriginalType === 'non_original' ? form.sourcePlatform || undefined : undefined,
       sourceId: resolvedOriginalType === 'non_original' ? form.sourceId.trim() || undefined : undefined,
@@ -407,16 +344,6 @@ const handleConfirm = async () => {
       }
     }
     
-    // Add parameters based on payment method
-    if (form.paymentMethod === 'kpay') {
-      submitData.kpayId = form.kpayId
-      submitData.price = form.price
-      submitData.trialLasts = form.trialLasts
-    } else if (form.paymentMethod !== 'free') {
-      submitData.price = form.price
-      submitData.trialLasts = normalizeTrialLasts(form.paymentMethod, form.trialLasts)
-    }
-    // Free mode does not require extra parameters
     const completedMode = dialogMode.value
     const response = await designApi.submitDesign(submitData)
     

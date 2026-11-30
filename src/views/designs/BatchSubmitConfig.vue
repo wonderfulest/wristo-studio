@@ -5,23 +5,7 @@
     <el-alert v-if="error" :title="error" type="error" :closable="false" />
     <el-button v-if="error" :disabled="disabled" @click="load">{{ t('batchTransfer.retry') }}</el-button>
     <el-form v-else label-position="top" :disabled="disabled || loading">
-      <el-form-item :label="label('paymentMethod', 'submitDesign.paymentMethod')">
-        <el-select :model-value="values.paymentMethod" :placeholder="placeholder('paymentMethod')" @update:model-value="edit('paymentMethod', $event)">
-          <el-option value="free" :label="t('payment.free')" />
-          <el-option value="wpay" label="WPay" />
-          <el-option value="garmin" :label="t('payment.garminOfficial')" />
-          <el-option v-if="values.paymentMethod === 'kpay'" value="kpay" label="KPay" />
-        </el-select>
-      </el-form-item>
-      <template v-if="values.paymentMethod !== 'free'">
-        <el-form-item :label="label('price', 'submitDesign.price')">
-          <el-input-number :model-value="values.price" :min="1.99" :max="5.99" :precision="3" :step="0.2" :placeholder="placeholder('price')" @update:model-value="edit('price', $event ?? NaN)" />
-        </el-form-item>
-      </template>
-      <el-form-item v-if="values.paymentMethod !== 'garmin'" :label="label('trialLasts', values.paymentMethod === 'free' ? 'payment.codeDelayHours' : 'submitDesign.trialDuration')">
-        <el-input-number :model-value="values.trialLasts" :min="-1" :max="720" :precision="2" :step="0.25" :placeholder="placeholder('trialLasts')" @update:model-value="edit('trialLasts', $event ?? NaN)" />
-        <p class="config-hint">{{ t(values.paymentMethod === 'free' ? 'payment.codeDelayTip' : 'submitDesign.trialTip') }}</p>
-      </el-form-item>
+      <p>{{ t('payment.batchUsesSaved') }}</p>
       <el-form-item :label="label('targetDeviceIds', 'submitDesign.devices')">
         <el-select :model-value="values.targetDeviceIds || []" multiple filterable clearable collapse-tags collapse-tags-tooltip :placeholder="placeholder('targetDeviceIds')" @update:model-value="edit('targetDeviceIds', $event)">
           <el-option v-for="device in devices" :key="device.deviceId" :value="device.deviceId" :label="`${device.displayName} (${device.deviceId})`" />

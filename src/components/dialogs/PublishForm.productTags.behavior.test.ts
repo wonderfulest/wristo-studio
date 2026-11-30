@@ -134,6 +134,8 @@ const ProductTagSelectorStub = defineComponent({
 })
 
 const stubs = {
+  DescriptionExplanation: true,
+  PaymentSettings: true,
   ElDropdown: { name: 'ElDropdown', emits: ['command'], template: '<div class="language-menu"><slot/><slot name="dropdown"/></div>' },
   ElDropdownMenu: { template: '<div><slot/></div>' },
   ElDropdownItem: { template: '<div><slot/></div>' },
@@ -765,7 +767,7 @@ it('points validation errors to the information section containing the invalid f
   wrapper.unmount()
 })
 
-it('resolves another author’s selected bundle and saves edited published payment information', async () => {
+it('preserves bundles but never sends stale payment settings when publishing', async () => {
   vi.clearAllMocks()
   mocks.getProductTagsPage.mockResolvedValue({ code: 0, data: { list: apiTags } })
   mocks.getBundles.mockResolvedValue({ code: 0, data: [] })
@@ -776,21 +778,18 @@ it('resolves another author’s selected bundle and saves edited published payme
   ;(wrapper.vm as any).show({ ...existing, product: { ...existing.product, lastGoLive: '2026-10-24', bundles: [bundle] } })
   await flushPromises()
   expect(wrapper.findComponent({ name: 'BundleSelector' }).props('bundles')).toEqual([bundle])
-  expect(wrapper.get('.payment-radio-group').attributes('aria-disabled')).toBe('true')
-  expect(wrapper.get('.payment-method-lock-reason').text()).toBe('payment.methodLockedAfterPublish')
-  expect(wrapper.find('el-input-number-stub[disabled="true"]').exists()).toBe(false)
   const model = wrapper.getComponent(ElFormStub).props('model')
   model.price = 3.99
   model.trialLasts = 2
   await confirm(wrapper)
   expect(mocks.publish).toHaveBeenCalledWith(expect.objectContaining({
-    payment: expect.objectContaining({ paymentMethod: 'wpay', price: 3.99, trialLasts: 2 }),
     bundleIds: [107642]
   }))
+  expect(mocks.publish.mock.calls[0][0]).not.toHaveProperty('payment')
   wrapper.unmount()
 })
 
-it.each([-1, 0, 0.25, 12])('loads and saves free code delay %s through publishing', async (trialLasts) => {
+it.each([-1, 0, 0.25, 12])('publishing does not change the saved free code delay %s', async (trialLasts) => {
   vi.clearAllMocks()
   mocks.getProductTagsPage.mockResolvedValue({ code: 0, data: { list: apiTags } })
   mocks.getBundles.mockResolvedValue({ code: 0, data: [] })
@@ -802,7 +801,8 @@ it.each([-1, 0, 0.25, 12])('loads and saves free code delay %s through publishin
   expect(model.trialLasts).toBe(trialLasts)
   model.trialLasts = 2
   await confirm(wrapper)
-  expect(mocks.publish).toHaveBeenCalledWith(expect.objectContaining({ payment: expect.objectContaining({ paymentMethod: 'free', price: 0, trialLasts: 2 }) }))
+  expect(mocks.publish).toHaveBeenCalledOnce()
+  expect(mocks.publish.mock.calls[0][0]).not.toHaveProperty('payment')
   wrapper.unmount()
 })
 

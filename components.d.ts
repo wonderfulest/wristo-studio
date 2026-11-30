@@ -137,6 +137,7 @@ declare module 'vue' {
     LayoutPropertyDialog: typeof import('./src/components/properties/dialogs/LayoutPropertyDialog.vue')['default']
     LayoutQuickSelect: typeof import('./src/components/layout/app-menu/LayoutQuickSelect.vue')['default']
     LayoutVisibilityField: typeof import('./src/components/panels/settings/LayoutVisibilityField.vue')['default']
+    PaymentSettings: typeof import('./src/components/dialogs/PaymentSettings.vue')['default']
     ProductImagesEditor: typeof import('./src/components/common/ProductImagesEditor.vue')['default']
     ProductTagSelector: typeof import('./src/components/common/ProductTagSelector.vue')['default']
     ProfileDeviceDisplay: typeof import('./src/components/profile/ProfileDeviceDisplay.vue')['default']

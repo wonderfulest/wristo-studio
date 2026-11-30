@@ -245,17 +245,9 @@
         :bundles="availableBundles"
         :loadingBundles="loadingBundles"
       />
-      <el-form-item :label="t('submitDesign.paymentMethod')">
-        <el-radio-group v-model="form.paymentMethod" :disabled="loading || paymentMethodLocked" @change="handlePaymentMethodChange">
-          <el-radio label="free">{{ t('payment.free') }}</el-radio>
-          <el-radio label="wpay" :disabled="!canPublishPaid">WPay</el-radio>
-          <el-radio v-if="userStore.isAdminUser" label="garmin">{{ t('payment.garminOfficial') }}</el-radio>
-        </el-radio-group>
-        <p v-if="paymentMethodLocked" class="form-tip payment-method-lock-reason" role="note">{{ t('payment.methodLockedAfterPublish') }}</p>
-        <span v-if="!canPublishPaid" class="merchant-required-tip">
-          {{ t('submitDesign.paidMerchantOnly') }}
-        </span>
-      </el-form-item>
+      <PaymentSettings v-if="currentDesign?.designUid" :key="currentDesign.designUid"
+        :design-uid="currentDesign.designUid" :design-version="currentDesign.version" :last-go-live="currentDesign.product?.lastGoLive"
+        @loaded="applyPaymentConfig" @saved="applyPaymentVersion" />
       <el-form-item :label="t('payment.pointsRedemption')">
         <el-switch v-model="form.pointsEnabled" data-testid="points-enabled" :disabled="loading || pointsLoading || pointsLoadFailed" />
         <div v-if="pointsLoadFailed" class="form-tip" role="alert">
@@ -267,32 +259,6 @@
         <el-input-number v-model="form.redemptionPoints" data-testid="redemption-points"
           :disabled="loading || pointsLoading || pointsLoadFailed" :min="1" :max="100000" :precision="0" :step="1" />
         <div class="form-tip">{{ t('payment.pointsTip') }}</div>
-      </el-form-item>
-      <el-form-item v-if="form.paymentMethod === 'wpay' || form.paymentMethod === 'free'" :label="t(form.paymentMethod === 'free' ? 'payment.codeDelayHours' : 'goLive.trialDurationHours')">
-        <el-input-number 
-          v-model="form.trialLasts" 
-          :disabled="loading"
-          :min="-1"
-          :max="720" 
-          :precision="2"
-          :step="0.25"
-        />
-        <div class="form-tip-margin">
-          {{ t(form.paymentMethod === 'free' ? 'payment.codeDelayTip' : 'goLive.trialDurationTip') }}
-        </div>
-      </el-form-item>
-      <el-form-item v-if="form.paymentMethod !== 'free'" :label="t('goLive.priceUsd')">
-        <el-input-number 
-          v-model="form.price" 
-          :disabled="loading"
-          :min="1.99"
-          :max="5.99"
-          :precision="3"
-          :step="0.01"
-        />
-        <div class="form-tip-margin">
-          {{ t('goLive.priceTip') }}
-        </div>
       </el-form-item>
       <CompanionAppLinks :visible="formReady" />      <details class="application-identity">
         <summary>Application identity &amp; lifecycle <span>App ID, UUID and availability</span></summary>
@@ -346,6 +312,15 @@
 </template>
 
 <script setup lang="ts">
+import PaymentSettings from './PaymentSettings.vue'
+import type { PaymentConfig } from '@/api/wristo/paymentConfig'
+function applyPaymentVersion(config: PaymentConfig) {
+  if (currentDesign.value && config.designVersion != null) currentDesign.value.version = config.designVersion
+}
+function applyPaymentConfig(config: PaymentConfig) {
+  form.paymentMethod = config.paymentMethod; form.price = config.price; form.trialLasts = config.trialLasts
+}
+
 import { publishSectionCopy, publishSectionForInvalidFields, type PublishSection } from './publishSections'
 import InlinePublishPanel from './InlinePublishPanel.vue'
 import { useStudioMembershipGate } from '@/composables/useStudioMembershipGate'
@@ -384,7 +359,7 @@ import {
   descriptionLanguageLabel,
   type DescriptionTemplateLanguage,
 } from '@/utils/descriptionTemplateLanguage'
-import { isGarminPayment, isPaymentMethodLocked, normalizeTrialLasts } from '@/utils/paymentMethod'
+import { normalizeTrialLasts } from '@/utils/paymentMethod'
 import type { ProductImageItem } from '@/types/product'
 import {
   buildProductImageArchive,
@@ -621,7 +596,6 @@ const messageStore = useMessageStore()
 const userStore = useUserStore()
 const emit = defineEmits(['success', 'section-change'])
 const canPublishPaid = computed(() => userStore.isMerchantUser)
-const paymentMethodLocked = computed(() => isPaymentMethodLocked(currentDesign.value?.product?.lastGoLive, userStore.isAdminUser))
 const availableBundles = computed(() => {
   const byId = new Map<number, Bundle>()
   for (const bundle of [...bundles.value, ...(currentDesign.value?.product?.bundles || [])]) {
@@ -715,24 +689,7 @@ const generateTags = async () => {
   }
 }
 
-const handlePaymentMethodChange = (value: string) => {
-  if (value !== 'free' && !canPublishPaid.value) {
-    form.paymentMethod = 'free'
-    form.price = 0
-    return
-  }
-  if (value === 'free') {
-    form.price = 0
-    return
-  }
-  if (isGarminPayment(value)) {
-    form.price = form.price || 2.39
-    form.trialLasts = 0
-    return
-  }
-  form.price = form.price || 2.39
-  form.trialLasts = form.trialLasts ?? 0.25
-}
+
 
 const pointsLoading = ref(false)
 const pointsLoadFailed = ref(false)
@@ -839,14 +796,6 @@ const handleConfirm = async (publish = true) => {
     return false
   })
   if (valid === false) return
-  if (!isGarminPayment(form.paymentMethod) && (!Number.isFinite(form.trialLasts) || (form.trialLasts < 0 && form.trialLasts !== -1) || form.trialLasts > 720)) {
-    messageStore.error(t('submitDesign.trialRange'))
-    return
-  }
-  if (form.paymentMethod !== 'free' && (!Number.isFinite(form.price) || form.price < 1.99 || form.price > 5.99)) {
-    messageStore.error(t('submitDesign.priceRange'))
-    return
-  }
   updateProductTags(form.tagIds)
   
   // 发布时验证 Garmin 图片；保存详情允许留空
@@ -858,10 +807,6 @@ const handleConfirm = async (publish = true) => {
   
   if (!currentDesign.value.product.appId) {
     messageStore.error(t('goLive.productAppIdRequired'))
-    return
-  }
-  if (form.paymentMethod !== 'free' && !canPublishPaid.value) {
-    messageStore.warning(t('submitDesign.paidMerchantOnly'))
     return
   }
   const uuid = form.garminAppUuid.trim()
@@ -896,11 +841,6 @@ const handleConfirm = async (publish = true) => {
       appId: currentDesign.value.product.appId,
       garminStoreUrl: form.garminStoreUrl.trim(),
       youtubeUrl: form.youtubeUrl.trim(),
-      payment: {
-        paymentMethod: form.paymentMethod,
-        price: form.paymentMethod === 'free' ? 0 : form.price,
-        trialLasts: normalizeTrialLasts(form.paymentMethod, form.trialLasts)
-      },
       tagIds: form.tagIds,
       bundleIds: form.bundleIds
     }
