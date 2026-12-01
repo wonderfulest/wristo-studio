@@ -23,7 +23,7 @@ let resize: ResizeObserverCallback
 let width = 900
 const response = (name: string, count = 8) => ({ code: 0, data: { total: 99, list: Array.from({ length: count }, (_, id) => ({ id, name, designUid: `d${id}`, designStatus: 'draft' })) } })
 beforeEach(() => {
-  vi.clearAllMocks(); mocks.user.isAdminUser = true; width = 900; mocks.user.userInfo.device.deviceId = 'venu3'
+  vi.clearAllMocks(); mocks.user.isAdminUser = true; mocks.user.userInfo.roles = []; width = 900; mocks.user.userInfo.device.deviceId = 'venu3'
   localStorage.clear(); localStorage.setItem('wristo-studio:design-view-mode', 'grid')
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({ width } as DOMRect))
   vi.stubGlobal('ResizeObserver', class { constructor(cb: ResizeObserverCallback) { resize = cb } observe() {} disconnect() {} })
@@ -183,4 +183,21 @@ it('keeps the list on API failure', async () => {
   await deleteFirst()
   expect(mocks.error).toHaveBeenCalledWith('Cannot delete')
   expect(mocks.get).toHaveBeenCalledTimes(1)
+})
+
+it('opens batch selection for merchants and limits actions to transfer and packaging', async () => {
+ mocks.user.isAdminUser = false
+ mocks.user.userInfo.roles = [{ roleCode: 'ROLE_MERCHANT' }]
+ await setup()
+ const vm = wrapper.vm as any
+ vm.toggleBatchMode(); await nextTick()
+ expect(wrapper.find('.batch-actions').exists()).toBe(true)
+ expect(wrapper.findAll('.design-selection')).toHaveLength(8)
+ const batch = wrapper.findComponent({ name: 'BatchDesignActions' }).vm as any
+ expect(batch.availableActions).toEqual(['transfer', 'submit', 'prg', 'cancelIq', 'cancelPrg'])
+ vm.toggleDesignSelection(vm.designs[0], true); await nextTick()
+ expect(vm.selectedDesignIds).toEqual([0])
+ mocks.user.userInfo.roles = []; await nextTick()
+ expect(wrapper.find('.batch-actions').exists()).toBe(false)
+ expect(vm.selectedDesignIds).toEqual([])
 })

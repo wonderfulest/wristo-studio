@@ -62,3 +62,17 @@ it('waits for shared settings and passes only the selected overrides to every pr
  await vm.execute()
  expect(run).toHaveBeenCalledTimes(2)
 })
+
+it('allows merchant transfer but rejects admin-only actions', async () => {
+ const vm = setup(false)
+ await wrapper.setProps({ isMerchant: true })
+ expect(wrapper.find('.batch-actions').exists()).toBe(true)
+ expect(vm.availableActions).toEqual(['transfer', 'submit'])
+ mocks.prepare.mockImplementation(async (design: any) => ({ design, run: vi.fn() }))
+ vm.target = 9; vm.open(); await vm.preview()
+ expect(mocks.prepare).toHaveBeenCalledTimes(2)
+ expect(mocks.prepare.mock.calls[0][2].isAdmin).toBe(false)
+ mocks.prepare.mockClear()
+ vm.action = 'delete'; await vm.preview(); await vm.execute()
+ expect(mocks.prepare).not.toHaveBeenCalled()
+})

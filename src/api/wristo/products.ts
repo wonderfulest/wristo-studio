@@ -128,6 +128,10 @@ export const productsApi = {
     return instance.post(`/admin/products/store-display/${appId}`, { storeWeight })
   },
 
+  transferMerchantOwner(appId: number, newUserId: number): Promise<ApiResponse<boolean>> {
+    return instance.post(`/dsn/merchant-transfers/${appId}/${newUserId}`)
+  },
+
   transferOwner(appId: number, newUserId: number): Promise<ApiResponse<boolean>> {
     return instance.post(`/admin/products/transfer-owner/${appId}/${newUserId}`)
   }

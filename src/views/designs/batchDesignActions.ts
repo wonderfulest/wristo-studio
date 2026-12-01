@@ -28,7 +28,7 @@ export async function prepareBatchAction(item: DesignListItem, action: BatchActi
     case 'transfer':
       if (!appId || !options.target) return skip('card.transferOwner.unavailable')
       if (d.user?.id === options.target) return skip('card.transferOwner.sameDesigner')
-      run = () => checked(productsApi.transferOwner(appId, options.target!)); break
+      run = () => checked(options.isAdmin ? productsApi.transferOwner(appId, options.target!) : productsApi.transferMerchantOwner(appId, options.target!)); break
     case 'weight':
       if (!appId) return skip('batchActions.noApp')
       run = () => checked(productsApi.updateStoreWeight(appId, options.weight)); break

@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import DesignerSelect from './DesignerSelect.vue'
 import { getAdminRoles, searchAdminUsers } from '@/api/wristo/adminUsers'
 vi.mock('@/api/wristo/adminUsers', () => ({ getAdminRoles: vi.fn(), searchAdminUsers: vi.fn() }))
+const merchantSearch = vi.hoisted(() => vi.fn())
+vi.mock('@/config/axios', () => ({ default: { get: merchantSearch } }))
 const designer = { id: 3, roleCode: 'ROLE_DESIGNER' }
 const setup = (roleCode = 'ROLE_DESIGNER') => mount(DesignerSelect, {
   props: { placeholder: 'Search Designer', roleCode },
@@ -74,4 +76,16 @@ it('displays and selects Vista when the merchant search omits role details', asy
   select.vm.$emit('update:model-value', undefined)
   expect(wrapper.emitted('update:modelValue')).toEqual([[8], [undefined]])
   wrapper.unmount()
+})
+
+it('uses scoped merchant targets without calling admin user or role APIs', async () => {
+ const wrapper = setup()
+ await wrapper.setProps({ merchantTransfer: true })
+ merchantSearch.mockResolvedValue({ data: [{ id: 9, username: 'Same controller' }] })
+ await wrapper.findComponent({ name: 'ElSelect' }).props('remoteMethod')(' match ')
+ expect(merchantSearch).toHaveBeenCalledWith('/dsn/merchant-transfers/targets', { params: { keyword: 'match' } })
+ expect(getAdminRoles).not.toHaveBeenCalled()
+ expect(searchAdminUsers).not.toHaveBeenCalled()
+ expect(wrapper.findComponent({ name: 'ElOption' }).props('value')).toBe(9)
+ wrapper.unmount()
 })

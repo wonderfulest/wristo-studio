@@ -21,6 +21,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import instance from '@/config/axios'
 import {
   getAdminRoles,
   searchAdminUsers,
@@ -30,6 +31,7 @@ import {
 const props = withDefaults(defineProps<{
   modelValue?: number
   placeholder: string
+  merchantTransfer?: boolean
   roleCode?: string
 }>(), { roleCode: 'ROLE_DESIGNER' })
 
@@ -71,6 +73,11 @@ const searchDesigners = async (query: string) => {
 
   loading.value = true
   try {
+    if (props.merchantTransfer) {
+      const response = await instance.get('/dsn/merchant-transfers/targets', { params: { keyword } })
+      if (sequence === requestSequence) options.value = response.data || []
+      return
+    }
     const roleId = await resolveDesignerRoleId()
     if (sequence !== requestSequence) return
     if (roleId === undefined) {

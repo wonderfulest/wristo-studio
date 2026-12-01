@@ -166,9 +166,9 @@
         <el-option :label="t('project.ascending')" value="asc" />
         <el-option :label="t('project.descending')" value="desc" />
       </el-select>
-    <el-button v-if="isAdminUser" class="batch-mode-toggle" :disabled="batchTransferBusy" @click="toggleBatchMode">{{ t(batchMode ? 'batchActions.exit' : 'batchActions.title') }}</el-button>
-    <BatchDesignActions v-if="batchMode && isAdminUser"
-      v-model="selectedDesignIds" :designs="designs" :is-admin="isAdminUser"
+    <el-button v-if="canBatchManage" class="batch-mode-toggle" :disabled="batchTransferBusy" @click="toggleBatchMode">{{ t(batchMode ? 'batchActions.exit' : 'batchActions.title') }}</el-button>
+    <BatchDesignActions v-if="batchMode && canBatchManage"
+      v-model="selectedDesignIds" :designs="designs" :is-admin="isAdminUser" :is-merchant="isMerchantUser"
       :loading="listLoading" :context-key="batchContextKey" :device-id="currentDeviceId"
       @busy="batchTransferBusy = $event" @updated="fetchDesigns(requestParams)"
     />
@@ -197,8 +197,8 @@
 
     <div :ref="el => container = el as HTMLElement | null" class="design-table-scroll" :class="{ 'is-list': viewMode === 'list' }">
     <div class="design-collection" :class="`design-collection--${viewMode}`" :style="{ '--design-grid-columns': columns }">
-      <div class="design-item" :class="{ 'is-selectable': batchMode && isAdminUser, 'is-selected': batchMode && selectedDesignIds.includes(design.id) }" v-for="design in designs" :key="design.id">
-        <label v-if="isAdminUser && batchMode" class="design-selection" @click.stop>
+      <div class="design-item" :class="{ 'is-selectable': batchMode && canBatchManage, 'is-selected': batchMode && selectedDesignIds.includes(design.id) }" v-for="design in designs" :key="design.id">
+        <label v-if="canBatchManage && batchMode" class="design-selection" @click.stop>
           <input type="checkbox"
             :aria-label="t('batchTransfer.selectDesign', { name: design.name })"
             :checked="selectedDesignIds.includes(design.id)"
@@ -305,14 +305,14 @@ const designs = ref<DesignListItem[]>([])
 const selectedDesignIds = ref<number[]>([])
 const batchMode = ref(false)
 const toggleBatchMode = () => {
-  if (!isAdminUser.value || batchTransferBusy.value) return
+  if (!canBatchManage.value || batchTransferBusy.value) return
   selectedDesignIds.value = []
   batchMode.value = !batchMode.value
 }
 const batchTransferBusy = ref(false)
 const listLoading = ref(false)
 const toggleDesignSelection = (design: DesignListItem, checked: unknown) => {
-  if (!isAdminUser.value || !batchMode.value || batchTransferBusy.value || listLoading.value) return
+  if (!canBatchManage.value || !batchMode.value || batchTransferBusy.value || listLoading.value) return
   selectedDesignIds.value = checked
     ? [...new Set([...selectedDesignIds.value, design.id])]
     : selectedDesignIds.value.filter(id => id !== design.id)
@@ -466,6 +466,8 @@ const isMerchantUser = computed(() => {
 })
 
 const isAdminUser = computed(() => userStore.isAdminUser)
+const canBatchManage = computed(() => isAdminUser.value || isMerchantUser.value)
+watch(canBatchManage, (allowed) => { if (!allowed) { batchMode.value = false; selectedDesignIds.value = [] } })
 const appBuildVersions = ref<Array<{ version: string }>>([])
 const versionsLoading = ref(false)
 const handleVersionDropdown = (visible: boolean) => { if (visible) void loadAppBuildVersions() }

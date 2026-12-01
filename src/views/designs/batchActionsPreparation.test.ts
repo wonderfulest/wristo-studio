@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 const api = vi.hoisted(() => ({ getDesignByUid: vi.fn(), getPackagingDevices: vi.fn(), submitDesign: vi.fn(), deleteDesign: vi.fn(), submitPrgPackageTask: vi.fn(), cancelIqPackageTask: vi.fn(), cancelPrgPackageTask: vi.fn() }))
 const paymentApi = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn() }))
 vi.mock('@/api/wristo/paymentConfig', () => ({ paymentConfigApi: paymentApi }))
-const products = vi.hoisted(() => ({ transferOwner: vi.fn(), updateStoreWeight: vi.fn() }))
+const products = vi.hoisted(() => ({ transferOwner: vi.fn(), transferMerchantOwner: vi.fn(), updateStoreWeight: vi.fn() }))
 const sharing = vi.hoisted(() => ({ getDesignSharing: vi.fn(), updateDesignSharing: vi.fn() }))
 vi.mock('@/api/wristo/design', () => ({ designApi: api }))
 vi.mock('@/api/wristo/products', () => ({ productsApi: products }))
@@ -10,14 +10,14 @@ vi.mock('@/api/wristo/designSharing', () => sharing)
 import { prepareBatchAction, type BatchAction } from './batchDesignActions'
 let detail: any
 const item = { id: 1, name: 'Face', designUid: 'one' } as any
-const prepare = (action: BatchAction) => prepareBatchAction(item, action, { target: 9, device: 'venu3', weight: 50, enabled: true }, k => k)
+const prepare = (action: BatchAction) => prepareBatchAction(item, action, { isAdmin: true, target: 9, device: 'venu3', weight: 50, enabled: true }, k => k)
 beforeEach(() => {
  vi.resetAllMocks()
  detail = { ...item, version: 12, updatedAt: Date.now(), user: { id: 7 }, product: { appId: 101, trialLasts: 4, payment: { paymentMethod: 'wpay', price: 3.99 } } }
  paymentApi.get.mockImplementation(async () => ({ code: 0, data: { ...detail.product.payment, trialLasts: detail.product.trialLasts, version: 7 } }))
  api.getDesignByUid.mockImplementation(async () => ({ code: 0, data: detail }))
  api.getPackagingDevices.mockResolvedValue({ code: 0, data: { selectedDeviceIds: ['venu3'] } })
- for (const mock of [api.submitDesign, api.deleteDesign, api.submitPrgPackageTask, api.cancelIqPackageTask, api.cancelPrgPackageTask, products.transferOwner, products.updateStoreWeight]) mock.mockResolvedValue({ code: 0, data: true })
+ for (const mock of [api.submitDesign, api.deleteDesign, api.submitPrgPackageTask, api.cancelIqPackageTask, api.cancelPrgPackageTask, products.transferOwner, products.transferMerchantOwner, products.updateStoreWeight]) mock.mockResolvedValue({ code: 0, data: true })
  sharing.getDesignSharing.mockResolvedValue({ publiclyVisible: false, allowRemix: false, copyEligible: true })
 })
 it('preserves payment, version and devices without submitting during preparation', async () => {
@@ -99,4 +99,11 @@ it('skips changing published payment methods for non-admins', async () => {
  const ready = await prepareBatchAction(item, 'submit', { device: '', enabled: false, weight: 0, submitConfig: { paymentMethod: 'free' } }, k => k)
  expect(ready.reason).toBe('payment.methodLockedAfterPublish')
  expect(paymentApi.save).not.toHaveBeenCalled()
+})
+
+it('routes merchant transfers through the restricted endpoint', async () => {
+ const ready = await prepareBatchAction(item, 'transfer', { isAdmin: false, target: 9, device: 'venu3', weight: 0, enabled: false }, k => k)
+ await ready.run!()
+ expect(products.transferMerchantOwner).toHaveBeenCalledWith(101, 9)
+ expect(products.transferOwner).not.toHaveBeenCalled()
 })
