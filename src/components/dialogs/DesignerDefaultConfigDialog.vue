@@ -19,10 +19,9 @@
       </el-form-item>
       <el-form-item v-if="templatePaymentMethod !== 'free'" :label="t('designerSettings.defaultPrice')">
         <div class="price-row">
-          <el-select v-if="form.defaultPaymentMethod === 'garmin'" v-model="form.defaultPrice" style="min-width: 160px">
-          <el-option v-for="price in garminPriceTiers" :key="price" :value="price" :label="'USD $' + price.toFixed(2)" />
-        </el-select>
-        <el-input-number v-else v-model="form.defaultPrice" :min="1.99" :max="9.99" :precision="3" :step="0.01" />
+          <el-select v-model="form.defaultPrice" style="min-width: 160px">
+            <el-option v-for="price in garminPriceTiers" :key="price" :value="price" :label="'USD $' + price.toFixed(2)" />
+          </el-select>
           <span v-if="form.defaultPaymentMethod !== 'garmin'" class="currency-label">{{ form.defaultCurrency || 'USD' }}</span>
         </div>
       </el-form-item>
@@ -81,7 +80,7 @@ const form = reactive<DesignerDefaultConfigVO>({
   id: 0,
   userId: 0,
   defaultPaymentMethod: null,
-  defaultPrice: 2.39,
+  defaultPrice: 1.99,
   defaultCurrency: 'USD',
   descriptionTemplate: null,
   descriptionTemplates: {},
@@ -95,7 +94,7 @@ const form = reactive<DesignerDefaultConfigVO>({
 })
 
 function changePaymentMethod() {
-  if (form.defaultPaymentMethod === 'garmin') {
+  if (templatePaymentMethod.value !== 'free') {
     form.defaultPrice = normalizeGarminPrice(form.defaultPrice)
     form.defaultCurrency = 'USD'
   }
@@ -120,7 +119,7 @@ const load = async () => {
       form.id = data.id || 0
       form.userId = data.userId
       form.defaultPaymentMethod = data.defaultPaymentMethod
-      form.defaultPrice = data.defaultPrice ?? 2.39
+      form.defaultPrice = data.defaultPrice ?? 1.99
       form.defaultCurrency = data.defaultCurrency
       form.descriptionTemplates = JSON.parse(JSON.stringify(data.descriptionTemplates || {}))
       form.descriptionTemplate = data.descriptionTemplate

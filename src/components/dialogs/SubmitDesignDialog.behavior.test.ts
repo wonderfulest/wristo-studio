@@ -152,7 +152,7 @@ describe('SubmitDesignDialog style tag behavior', () => {
       devices: [{ deviceId: 'venu2', displayName: 'Venu 2', memoryBytes: 131072 }, { deviceId: 'venu3', displayName: 'Venu 3', memoryBytes: 524288 }],
       selectedDeviceIds: ['venu2', 'venu3'],
     } })
-    mocks.getDesignByUid.mockResolvedValue({ code: 0, data: designDetail })
+    mocks.getDesignByUid.mockResolvedValue({ code: 0, data: structuredClone(designDetail) })
     mocks.getDsnProductTagsPage.mockResolvedValue({
       code: 0,
       data: { pageNum: 1, pageSize: 20, total: apiTags.length, pages: 1, list: apiTags },
@@ -311,9 +311,9 @@ describe('SubmitDesignDialog style tag behavior', () => {
 
   async function withPayment(version = 2) {
     mocks.getPayment.mockResolvedValue({ code: 0, data: { paymentMethod: 'free', price: 0, trialLasts: 0.25, version, designVersion: 17 } })
-    mocks.savePayment.mockResolvedValue({ code: 0, data: { paymentMethod: 'wpay', price: 2.39, trialLasts: 0.25, version: 3, designVersion: 18 } })
+    mocks.savePayment.mockResolvedValue({ code: 0, data: { paymentMethod: 'wpay', price: 1.99, trialLasts: 0.25, version: 3, designVersion: 18 } })
     const wrapper = mount(SubmitDesignDialog, { global: { stubs: { ...stubs, PaymentSettings: false,
-      ElSelect: { props: ['modelValue'], emits: ['update:modelValue', 'change'], template: `<select :value="modelValue" @change="$emit('update:modelValue', $event.target.value); $emit('change')"><slot/></select>` },
+      ElSelect: { props: ['modelValue'], emits: ['update:modelValue', 'change'], template: `<select :value="modelValue" @change="$emit('update:modelValue', isNaN(Number($event.target.value)) ? $event.target.value : Number($event.target.value)); $emit('change')"><slot/></select>` },
       ElOption: { props: ['value'], template: '<option :value="value">{{value}}</option>' },
     } } })
     await showDialog(wrapper)
@@ -323,8 +323,19 @@ describe('SubmitDesignDialog style tag behavior', () => {
     const wrapper = await withPayment()
     await wrapper.get('.payment-settings select').setValue('wpay')
     await confirm(wrapper)
-    expect(mocks.savePayment).toHaveBeenCalledWith('design-uid', { paymentMethod: 'wpay', price: 2.39, trialLasts: 0.25, expectedVersion: 2, expectedDesignVersion: 17 })
+    expect(mocks.savePayment).toHaveBeenCalledWith('design-uid', { paymentMethod: 'wpay', price: 1.99, trialLasts: 0.25, expectedVersion: 2, expectedDesignVersion: 17 })
     expect(mocks.savePayment.mock.invocationCallOrder[0]).toBeLessThan(mocks.submitDesign.mock.invocationCallOrder[0])
+    expect(mocks.submitDesign).toHaveBeenCalledWith(expect.objectContaining({ expectedVersion: 18, expectedPaymentVersion: 3 }))
+  })
+  it('submits a Garmin $19.99 selection using the saved payment revision', async () => {
+    const wrapper = await withPayment()
+    mocks.savePayment.mockResolvedValue({ code: 0, data: { paymentMethod: 'garmin', price: 19.99, trialLasts: 0, version: 3, designVersion: 18 } })
+    await wrapper.get('.payment-settings select').setValue('garmin')
+    const priceSelect = wrapper.findAll('.payment-settings select')[1]
+    expect(priceSelect.findAll('option')).toHaveLength(78)
+    await priceSelect.setValue('19.99')
+    await confirm(wrapper)
+    expect(mocks.savePayment).toHaveBeenCalledWith('design-uid', { paymentMethod: 'garmin', price: 19.99, trialLasts: 0, expectedVersion: 2, expectedDesignVersion: 17 })
     expect(mocks.submitDesign).toHaveBeenCalledWith(expect.objectContaining({ expectedVersion: 18, expectedPaymentVersion: 3 }))
   })
   it('does not rewrite unchanged payment', async () => {

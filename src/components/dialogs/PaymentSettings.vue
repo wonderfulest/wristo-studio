@@ -13,7 +13,7 @@
         <p v-if="locked">{{ t('payment.methodLockedAfterPublish') }}</p>
       </el-form-item>
       <el-form-item v-if="draft.paymentMethod !== 'free'" :label="t('submitDesign.price')">
-        <el-select v-if="draft.paymentMethod === 'garmin'" v-model="draft.price" :disabled="busy" style="min-width: 160px">
+        <el-select v-if="draft.paymentMethod === 'garmin' || draft.paymentMethod === 'wpay'" v-model="draft.price" :disabled="busy" style="min-width: 160px">
           <el-option v-for="price in garminPriceTiers" :key="price" :value="price" :label="'USD $' + price.toFixed(2)" />
         </el-select>
         <el-input-number v-else v-model="draft.price" :disabled="busy" :min="1.99" :max="9.99" :precision="2" />
@@ -53,9 +53,10 @@ function apply(config: PaymentConfig) {
 }
 function changeMethod() {
   if (draft.paymentMethod === 'free') draft.price = 0
-  else if (draft.price < 1.99) draft.price = 2.39
-  if (draft.paymentMethod === 'garmin') {
+  else if (draft.paymentMethod === 'garmin' || draft.paymentMethod === 'wpay') {
     draft.price = normalizeGarminPrice(draft.price)
+  }
+  if (draft.paymentMethod === 'garmin') {
     draft.trialLasts = 0
   }
 }
