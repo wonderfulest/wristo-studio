@@ -88,7 +88,7 @@ async function saveIfChanged(): Promise<boolean> {
     messages.error(t('payment.saveBeforeSubmit'))
     return false
   }
-  return dirty.value ? save(false) : true
+  return dirty.value || saved.value.version === 0 ? save(false) : true
 }
 function assertSaved() {
   if (busy.value || error.value || !saved.value || saved.value.version === 0 || dirty.value) { messages.error(t('payment.saveBeforeSubmit')); return false }

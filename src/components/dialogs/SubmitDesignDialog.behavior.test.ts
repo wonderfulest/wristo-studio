@@ -6,6 +6,8 @@ import type { Design } from '@/types/api/design'
 import type { ProductTag } from '@/types/api/productTag'
 
 const mocks = vi.hoisted(() => ({
+  getPayment: vi.fn(),
+  savePayment: vi.fn(),
   getPackagingDevices: vi.fn(),
   getDesignByUid: vi.fn(),
   submitDesign: vi.fn(),
@@ -18,6 +20,8 @@ const mocks = vi.hoisted(() => ({
   messageSuccess: vi.fn(),
   messageWarning: vi.fn(),
 }))
+
+vi.mock('@/api/wristo/paymentConfig', () => ({ paymentConfigApi: { get: mocks.getPayment, save: mocks.savePayment } }))
 
 vi.mock('@/api/wristo/design', () => ({
   designApi: {
@@ -102,7 +106,7 @@ const StyleTagSelectorStub = defineComponent({
 
 const stubs = {
   PaymentSettings: defineComponent({ setup(_, { expose }) {
-    expose({ assertSaved: () => true, version: 3 })
+    expose({ saveIfChanged: async () => true, assertSaved: () => true, version: 3 })
     return () => h('div', { 'data-testid': 'independent-payment' })
   } }),
   ElDialog: {
@@ -303,6 +307,46 @@ describe('SubmitDesignDialog style tag behavior', () => {
     await confirm(wrapper)
     expect(ElMessage.error).toHaveBeenCalledOnce()
     expect(ElMessage.error).toHaveBeenCalledWith('submitDesign.submitFailed')
+  })
+
+  async function withPayment(version = 2) {
+    mocks.getPayment.mockResolvedValue({ code: 0, data: { paymentMethod: 'free', price: 0, trialLasts: 0.25, version, designVersion: 17 } })
+    mocks.savePayment.mockResolvedValue({ code: 0, data: { paymentMethod: 'wpay', price: 2.39, trialLasts: 0.25, version: 3, designVersion: 18 } })
+    const wrapper = mount(SubmitDesignDialog, { global: { stubs: { ...stubs, PaymentSettings: false,
+      ElSelect: { props: ['modelValue'], emits: ['update:modelValue', 'change'], template: `<select :value="modelValue" @change="$emit('update:modelValue', $event.target.value); $emit('change')"><slot/></select>` },
+      ElOption: { props: ['value'], template: '<option :value="value">{{value}}</option>' },
+    } } })
+    await showDialog(wrapper)
+    return wrapper
+  }
+  it('saves edited payment before submitting with both new versions', async () => {
+    const wrapper = await withPayment()
+    await wrapper.get('.payment-settings select').setValue('wpay')
+    await confirm(wrapper)
+    expect(mocks.savePayment).toHaveBeenCalledWith('design-uid', { paymentMethod: 'wpay', price: 2.39, trialLasts: 0.25, expectedVersion: 2, expectedDesignVersion: 17 })
+    expect(mocks.savePayment.mock.invocationCallOrder[0]).toBeLessThan(mocks.submitDesign.mock.invocationCallOrder[0])
+    expect(mocks.submitDesign).toHaveBeenCalledWith(expect.objectContaining({ expectedVersion: 18, expectedPaymentVersion: 3 }))
+  })
+  it('does not rewrite unchanged payment', async () => {
+    const wrapper = await withPayment()
+    await confirm(wrapper)
+    expect(mocks.savePayment).not.toHaveBeenCalled()
+    expect(mocks.submitDesign).toHaveBeenCalledOnce()
+  })
+  it('initializes legacy payment before submitting', async () => {
+    const wrapper = await withPayment(0)
+    await confirm(wrapper)
+    expect(mocks.savePayment).toHaveBeenCalledOnce()
+    expect(mocks.submitDesign).toHaveBeenCalledOnce()
+  })
+  it('stops submission when saving payment fails', async () => {
+    const wrapper = await withPayment()
+    mocks.savePayment.mockResolvedValue({ code: 409, msg: 'Payment settings changed' })
+    await wrapper.get('.payment-settings select').setValue('wpay')
+    await confirm(wrapper)
+    expect(mocks.submitDesign).not.toHaveBeenCalled()
+    expect(wrapper.get('[role="alert"]').text()).toContain('Payment settings changed')
+    expect(wrapper.emitted('success')).toBeUndefined()
   })
 
 })

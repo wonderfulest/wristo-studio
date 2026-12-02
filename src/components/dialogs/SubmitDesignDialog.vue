@@ -43,7 +43,7 @@
         </el-form-item>
       </template>
       
-      <PaymentSettings v-if="currentDesign?.designUid" :key="currentDesign.designUid" ref="paymentSettings"
+      <PaymentSettings v-if="currentDesign?.designUid" :key="currentDesign.designUid" ref="paymentSettings" unified-save
         :design-uid="currentDesign.designUid" :design-version="currentDesign.version" :last-go-live="currentDesign.product?.lastGoLive"
         @loaded="applyPaymentConfig" @saved="applyPaymentVersion" />
       <el-form-item v-if="dialogMode === 'submit'" :label="t('submitDesign.devices')">
@@ -283,6 +283,7 @@ const show = async (design: Pick<Design, 'designUid'>, options?: { mode?: 'submi
 
 // Confirm submit
 const handleConfirm = async () => {
+  if (loading.value) return
   if (dialogMode.value === 'prg-build') {
     if (!prgDeviceId.value) {
       messageStore.error(t('project.selectDeviceFirst'))
@@ -313,8 +314,9 @@ const handleConfirm = async () => {
       messageStore.error(t('submitDesign.selectDeviceRequired'))
       return
     }
-    if (!paymentSettings.value?.assertSaved()) return
     loading.value = true
+    if (!await paymentSettings.value?.saveIfChanged()) return
+    if (!paymentSettings.value?.assertSaved()) return
     
     const resolvedOriginalType = canSelectDesignSource.value ? form.originalType : 'original'
     const submitData: DesignSubmitDTO = {
