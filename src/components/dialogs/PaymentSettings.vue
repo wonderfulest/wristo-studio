@@ -13,7 +13,10 @@
         <p v-if="locked">{{ t('payment.methodLockedAfterPublish') }}</p>
       </el-form-item>
       <el-form-item v-if="draft.paymentMethod !== 'free'" :label="t('submitDesign.price')">
-        <el-input-number v-model="draft.price" :disabled="busy" :min="1.99" :max="9.99" :precision="2" />
+        <el-select v-if="draft.paymentMethod === 'garmin'" v-model="draft.price" :disabled="busy" style="min-width: 160px">
+          <el-option v-for="price in garminPriceTiers" :key="price" :value="price" :label="'USD $' + price.toFixed(2)" />
+        </el-select>
+        <el-input-number v-else v-model="draft.price" :disabled="busy" :min="1.99" :max="9.99" :precision="2" />
       </el-form-item>
       <el-form-item v-if="draft.paymentMethod !== 'garmin'" :label="t(draft.paymentMethod === 'free' ? 'payment.codeDelayHours' : 'submitDesign.trialDuration')">
         <el-input-number v-model="draft.trialLasts" :disabled="busy" :min="-1" :max="720" :step="0.25" />
@@ -24,6 +27,7 @@
   </section>
 </template>
 <script setup lang="ts">
+import { garminPriceTiers, normalizeGarminPrice } from '@/utils/garminPriceTiers'
 import { computed, reactive, ref, watch } from 'vue'
 import { paymentConfigApi, type PaymentConfig } from '@/api/wristo/paymentConfig'
 import { useI18n } from '@/i18n'
@@ -50,7 +54,10 @@ function apply(config: PaymentConfig) {
 function changeMethod() {
   if (draft.paymentMethod === 'free') draft.price = 0
   else if (draft.price < 1.99) draft.price = 2.39
-  if (draft.paymentMethod === 'garmin') draft.trialLasts = 0
+  if (draft.paymentMethod === 'garmin') {
+    draft.price = normalizeGarminPrice(draft.price)
+    draft.trialLasts = 0
+  }
 }
 async function load() {
   const token = ++generation

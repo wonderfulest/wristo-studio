@@ -11,7 +11,7 @@
   >
     <el-form :model="form" label-width="100px">
       <el-form-item :label="t('designerSettings.paymentMethod')">
-        <el-select v-model="form.defaultPaymentMethod" :placeholder="t('designerSettings.selectMethod')">
+        <el-select v-model="form.defaultPaymentMethod" @change="changePaymentMethod" :placeholder="t('designerSettings.selectMethod')">
           <el-option :label="t('designerSettings.none')" value="none" />
           <el-option label="WPay" value="wpay" />
           <el-option v-if="userStore.isAdminUser" :label="t('payment.garminOfficial')" value="garmin" />
@@ -19,8 +19,11 @@
       </el-form-item>
       <el-form-item v-if="templatePaymentMethod !== 'free'" :label="t('designerSettings.defaultPrice')">
         <div class="price-row">
-          <el-input-number v-model="form.defaultPrice" :min="1.99" :max="9.99" :precision="3" :step="0.01" />
-          <span class="currency-label">{{ form.defaultCurrency || 'USD' }}</span>
+          <el-select v-if="form.defaultPaymentMethod === 'garmin'" v-model="form.defaultPrice" style="min-width: 160px">
+          <el-option v-for="price in garminPriceTiers" :key="price" :value="price" :label="'USD $' + price.toFixed(2)" />
+        </el-select>
+        <el-input-number v-else v-model="form.defaultPrice" :min="1.99" :max="9.99" :precision="3" :step="0.01" />
+          <span v-if="form.defaultPaymentMethod !== 'garmin'" class="currency-label">{{ form.defaultCurrency || 'USD' }}</span>
         </div>
       </el-form-item>
       <el-form-item :label="t('designerSettings.descriptionTemplate')">
@@ -52,6 +55,7 @@
 </template>
 
 <script setup lang="ts">
+import { garminPriceTiers, normalizeGarminPrice } from '@/utils/garminPriceTiers'
 import { computed, defineAsyncComponent, ref, reactive } from 'vue'
 import { useUserStore } from '@/stores/user'
 import { designerDefaultConfigApi } from '@/api/wristo/designerDefaultConfig'
@@ -90,6 +94,12 @@ const form = reactive<DesignerDefaultConfigVO>({
   isActive: 1
 })
 
+function changePaymentMethod() {
+  if (form.defaultPaymentMethod === 'garmin') {
+    form.defaultPrice = normalizeGarminPrice(form.defaultPrice)
+    form.defaultCurrency = 'USD'
+  }
+}
 const autoPublish = ref(true)
 const active = ref(true)
 const templatePaymentMethod = computed(() => {

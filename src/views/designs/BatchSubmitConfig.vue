@@ -15,7 +15,10 @@
         </el-select>
       </el-form-item>
       <el-form-item v-if="values.paymentMethod && values.paymentMethod !== 'free'" :label="label('price', 'submitDesign.price')">
-        <el-input-number :model-value="values.price" :min="1.99" :max="9.99" :precision="2" :placeholder="placeholder('price')" @update:model-value="edit('price', $event)" />
+        <el-select v-if="values.paymentMethod === 'garmin'" :model-value="values.price" @update:model-value="edit('price', $event)" style="min-width: 160px">
+          <el-option v-for="price in garminPriceTiers" :key="price" :value="price" :label="'USD $' + price.toFixed(2)" />
+        </el-select>
+        <el-input-number v-else :model-value="values.price" :min="1.99" :max="9.99" :precision="2" :placeholder="placeholder('price')" @update:model-value="edit('price', $event)" />
       </el-form-item>
       <el-form-item v-if="values.paymentMethod && values.paymentMethod !== 'garmin'" :label="label('trialLasts', values.paymentMethod === 'free' ? 'payment.codeDelayHours' : 'submitDesign.trialDuration')">
         <el-input-number :model-value="values.trialLasts" :min="-1" :max="720" :step="0.25" :placeholder="placeholder('trialLasts')" @update:model-value="edit('trialLasts', $event)" />
@@ -32,6 +35,7 @@
   </section>
 </template>
 <script setup lang="ts">
+import { garminPriceTiers, normalizeGarminPrice } from '@/utils/garminPriceTiers'
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { paymentConfigApi } from '@/api/wristo/paymentConfig'
 import { designApi } from '@/api/wristo/design'
@@ -61,7 +65,10 @@ function changeMethod(method: string) {
   edit('paymentMethod', method)
   if (method === 'free') edit('price', 0)
   else if (values.value.price == null || values.value.price < 1.99) edit('price', 2.39)
-  if (method === 'garmin') edit('trialLasts', 0)
+  if (method === 'garmin') {
+    edit('price', normalizeGarminPrice(values.value.price))
+    edit('trialLasts', 0)
+  }
   else if (values.value.trialLasts == null) edit('trialLasts', 0.25)
 }
 function reset() {
