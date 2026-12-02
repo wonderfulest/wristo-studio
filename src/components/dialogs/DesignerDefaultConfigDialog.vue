@@ -19,7 +19,7 @@
       </el-form-item>
       <el-form-item v-if="templatePaymentMethod !== 'free'" :label="t('designerSettings.defaultPrice')">
         <div class="price-row">
-          <el-input-number v-model="form.defaultPrice" :min="1.99" :max="5.99" :precision="3" :step="0.01" />
+          <el-input-number v-model="form.defaultPrice" :min="1.99" :max="9.99" :precision="3" :step="0.01" />
           <span class="currency-label">{{ form.defaultCurrency || 'USD' }}</span>
         </div>
       </el-form-item>

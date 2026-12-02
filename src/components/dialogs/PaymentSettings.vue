@@ -13,7 +13,7 @@
         <p v-if="locked">{{ t('payment.methodLockedAfterPublish') }}</p>
       </el-form-item>
       <el-form-item v-if="draft.paymentMethod !== 'free'" :label="t('submitDesign.price')">
-        <el-input-number v-model="draft.price" :disabled="busy" :min="1.99" :max="5.99" :precision="2" />
+        <el-input-number v-model="draft.price" :disabled="busy" :min="1.99" :max="9.99" :precision="2" />
       </el-form-item>
       <el-form-item v-if="draft.paymentMethod !== 'garmin'" :label="t(draft.paymentMethod === 'free' ? 'payment.codeDelayHours' : 'submitDesign.trialDuration')">
         <el-input-number v-model="draft.trialLasts" :disabled="busy" :min="-1" :max="720" :step="0.25" />

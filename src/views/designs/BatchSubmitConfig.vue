@@ -15,7 +15,7 @@
         </el-select>
       </el-form-item>
       <el-form-item v-if="values.paymentMethod && values.paymentMethod !== 'free'" :label="label('price', 'submitDesign.price')">
-        <el-input-number :model-value="values.price" :min="1.99" :max="5.99" :precision="2" :placeholder="placeholder('price')" @update:model-value="edit('price', $event)" />
+        <el-input-number :model-value="values.price" :min="1.99" :max="9.99" :precision="2" :placeholder="placeholder('price')" @update:model-value="edit('price', $event)" />
       </el-form-item>
       <el-form-item v-if="values.paymentMethod && values.paymentMethod !== 'garmin'" :label="label('trialLasts', values.paymentMethod === 'free' ? 'payment.codeDelayHours' : 'submitDesign.trialDuration')">
         <el-input-number :model-value="values.trialLasts" :min="-1" :max="720" :step="0.25" :placeholder="placeholder('trialLasts')" @update:model-value="edit('trialLasts', $event)" />

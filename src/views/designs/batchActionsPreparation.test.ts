@@ -107,3 +107,14 @@ it('routes merchant transfers through the restricted endpoint', async () => {
  expect(products.transferMerchantOwner).toHaveBeenCalledWith(101, 9)
  expect(products.transferOwner).not.toHaveBeenCalled()
 })
+
+it.each([1.99, 5.99, 6, 9.99])('accepts paid price %s for batch submission', async (price) => {
+ const ready = await prepareBatchAction(item, 'submit', { device: '', enabled: false, weight: 0, submitConfig: { price } }, k => k)
+ expect(ready.reason).toBeUndefined()
+ expect(ready.run).toBeTypeOf('function')
+})
+it.each([1.98, 10, NaN, Infinity])('rejects out-of-range paid price %s', async (price) => {
+ const ready = await prepareBatchAction(item, 'submit', { device: '', enabled: false, weight: 0, submitConfig: { price } }, k => k)
+ expect(ready.reason).toBe('submitDesign.priceRange')
+ expect(ready.run).toBeUndefined()
+})

@@ -75,7 +75,7 @@ export async function prepareBatchAction(item: DesignListItem, action: BatchActi
       const method = nextPayment.paymentMethod
       if (isPaymentMethodLocked(product?.lastGoLive, options.isAdmin) && method !== payment.paymentMethod) return skip('payment.methodLockedAfterPublish')
       if (!['free', 'wpay', 'garmin', 'kpay'].includes(method)) return skip('batchActions.missingConfig')
-      if (method !== 'free' && (!Number.isFinite(nextPayment.price) || nextPayment.price < 1.99 || nextPayment.price > 5.99)) return skip('submitDesign.priceRange')
+      if (method !== 'free' && (!Number.isFinite(nextPayment.price) || nextPayment.price < 1.99 || nextPayment.price > 9.99)) return skip('submitDesign.priceRange')
       if (method !== 'garmin' && (!Number.isFinite(trialLasts) || (trialLasts < 0 && trialLasts !== -1) || trialLasts > 720)) return skip('batchActions.missingConfig')
       if (d.originalType === 'non_original' && (!d.sourcePlatform || !d.sourceId)) return skip('batchActions.missingConfig')
       if (d.sourcePlatform && d.sourceId && await checked(designApi.checkSourceDuplicate({ designUid: d.designUid, sourcePlatform: d.sourcePlatform, sourceId: d.sourceId }))) return skip('designSource.duplicate')

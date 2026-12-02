@@ -183,7 +183,7 @@ const rules = computed(() => ({
     { 
       type: 'number', 
       min: 1.99,
-      max: 5.99,
+      max: 9.99,
       message: t('submitDesign.priceRange'), 
       trigger: 'blur' 
     }
