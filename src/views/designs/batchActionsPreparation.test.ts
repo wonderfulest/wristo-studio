@@ -108,13 +108,20 @@ it('routes merchant transfers through the restricted endpoint', async () => {
  expect(products.transferOwner).not.toHaveBeenCalled()
 })
 
-it.each([1.99, 5.99, 6, 9.99])('accepts paid price %s for batch submission', async (price) => {
+it.each([1.99, 2.25, 2.49, 5.99, 9.99, 19.99, 99.99])('accepts paid price %s for batch submission', async (price) => {
  const ready = await prepareBatchAction(item, 'submit', { device: '', enabled: false, weight: 0, submitConfig: { price } }, k => k)
  expect(ready.reason).toBeUndefined()
  expect(ready.run).toBeTypeOf('function')
 })
-it.each([1.98, 10, NaN, Infinity])('rejects out-of-range paid price %s', async (price) => {
+it.each([1.98, 2.39, 6, 10, NaN, Infinity])('rejects out-of-range paid price %s', async (price) => {
  const ready = await prepareBatchAction(item, 'submit', { device: '', enabled: false, weight: 0, submitConfig: { price } }, k => k)
- expect(ready.reason).toBe('submitDesign.priceRange')
+ expect(ready.reason).toBe('payment.selectPriceTier')
  expect(ready.run).toBeUndefined()
+})
+
+it.each(['wpay', 'garmin'])('accepts high tiers and rejects non-tier %s prices', async (method) => {
+ detail.product.payment = { paymentMethod: method, price: 19.99 }
+ expect((await prepare('submit')).run).toBeDefined()
+ detail.product.payment.price = 2.39
+ expect((await prepare('submit')).run).toBeUndefined()
 })

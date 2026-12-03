@@ -7,7 +7,7 @@ vi.mock('@/stores/user', () => ({ useUserStore: () => ({ isMerchantUser: true, i
 vi.mock('@/stores/message', () => ({ useMessageStore: () => mocks }))
 vi.mock('@/i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 import PaymentSettings from './PaymentSettings.vue'
-const config = { paymentMethod: 'garmin', price: 2.39, trialLasts: 0, version: 3 }
+const config = { paymentMethod: 'garmin', price: 2.49, trialLasts: 0, version: 3 }
 const mountSettings = () => mount(PaymentSettings, { props: { designUid: 'copy', designVersion: 8 }, global: { stubs: {
   ElFormItem: { template: '<div><slot/></div>' },
   ElSelect: { props: ['modelValue', 'disabled'], emits: ['update:modelValue', 'change'], template: '<select :disabled="disabled" :value="modelValue" @change="$emit(\'update:modelValue\', isNaN(Number($event.target.value)) ? $event.target.value : Number($event.target.value)); $emit(\'change\')"><slot/></select>' },
@@ -88,3 +88,14 @@ it.each([['wpay', 9.99, 9.99], ['wpay', 2.39, 1.99], ['free', 0, 1.99]])(
     expect(mocks.save).toHaveBeenCalledWith('copy', expect.objectContaining({ paymentMethod: 'garmin', price: expectedPrice, trialLasts: 0 }))
   },
 )
+
+it.each(['wpay', 'garmin'])('blocks legacy non-tier %s prices until explicitly selected', async (paymentMethod) => {
+  mocks.get.mockResolvedValue({ code: 0, data: { ...config, paymentMethod, price: 2.39, version: 0 } })
+  const wrapper = mountSettings(); await flushPromises()
+  expect(await wrapper.vm.saveIfChanged()).toBe(false)
+  expect(mocks.save).not.toHaveBeenCalled()
+  expect(wrapper.text()).toContain('payment.selectPriceTier')
+  await wrapper.findAll('select')[1].setValue('2.49')
+  expect(await wrapper.vm.saveIfChanged()).toBe(true)
+  expect(mocks.save).toHaveBeenCalledWith('copy', expect.objectContaining({ price: 2.49 }))
+})

@@ -69,6 +69,9 @@ describe('DesignerDefaultConfigDialog localized templates', () => {
     await flushPromises()
 
     expect(wrapper.find('.price-row').exists()).toBe(true)
+    expect(wrapper.text()).toContain('payment.selectPriceTier')
+    await wrapper.findAll('button.el-button').at(-1)!.trigger('click')
+    expect(apiMocks.update).not.toHaveBeenCalled()
     const panes = wrapper.findAll('.tab-pane')
     expect(panes.map((pane) => pane.attributes('data-name'))).toEqual(['en', 'zh'])
     expect(wrapper.findAll('.template-editor-stub').map((editor) => editor.text())).toEqual([

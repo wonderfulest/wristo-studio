@@ -15,7 +15,7 @@
         </el-select>
       </el-form-item>
       <el-form-item v-if="values.paymentMethod && values.paymentMethod !== 'free'" :label="label('price', 'submitDesign.price')">
-        <el-select v-if="values.paymentMethod === 'garmin'" :model-value="values.price" @update:model-value="edit('price', $event)" style="min-width: 160px">
+        <el-select v-if="values.paymentMethod === 'garmin' || values.paymentMethod === 'wpay'" :model-value="values.price" @update:model-value="edit('price', $event)" style="min-width: 160px">
           <el-option v-for="price in garminPriceTiers" :key="price" :value="price" :label="'USD $' + price.toFixed(2)" />
         </el-select>
         <el-input-number v-else :model-value="values.price" :min="1.99" :max="9.99" :precision="2" :placeholder="placeholder('price')" @update:model-value="edit('price', $event)" />
@@ -64,9 +64,9 @@ function edit<K extends SubmitField>(field: K, value: BatchSubmitConfig[K]) {
 function changeMethod(method: string) {
   edit('paymentMethod', method)
   if (method === 'free') edit('price', 0)
-  else if (values.value.price == null || values.value.price < 1.99) edit('price', 2.39)
+  else if (method === 'garmin' || method === 'wpay') edit('price', normalizeGarminPrice(values.value.price))
+  else if (values.value.price == null || values.value.price < 1.99) edit('price', 1.99)
   if (method === 'garmin') {
-    edit('price', normalizeGarminPrice(values.value.price))
     edit('trialLasts', 0)
   }
   else if (values.value.trialLasts == null) edit('trialLasts', 0.25)

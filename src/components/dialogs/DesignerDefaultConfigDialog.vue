@@ -22,6 +22,7 @@
           <el-select v-model="form.defaultPrice" style="min-width: 160px">
             <el-option v-for="price in garminPriceTiers" :key="price" :value="price" :label="'USD $' + price.toFixed(2)" />
           </el-select>
+          <span v-if="invalidPrice" role="alert">{{ t('payment.selectPriceTier') }}</span>
           <span v-if="form.defaultPaymentMethod !== 'garmin'" class="currency-label">{{ form.defaultCurrency || 'USD' }}</span>
         </div>
       </el-form-item>
@@ -47,7 +48,7 @@
     <template #footer>
       <span class="dialog-footer">
         <el-button @click="visible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saving" @click="handleSave">{{ t('common.save') }}</el-button>
+        <el-button type="primary" :loading="saving" :disabled="invalidPrice" @click="handleSave">{{ t('common.save') }}</el-button>
       </span>
     </template>
   </el-dialog>
@@ -152,7 +153,9 @@ const load = async () => {
 
 
 
+const invalidPrice = computed(() => templatePaymentMethod.value !== 'free' && !garminPriceTiers.includes(form.defaultPrice as number))
 const handleSave = async () => {
+  if (invalidPrice.value) return
   saving.value = true
   try {
     if (!form.id) {

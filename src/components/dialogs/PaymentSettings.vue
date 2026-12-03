@@ -17,11 +17,12 @@
           <el-option v-for="price in garminPriceTiers" :key="price" :value="price" :label="'USD $' + price.toFixed(2)" />
         </el-select>
         <el-input-number v-else v-model="draft.price" :disabled="busy" :min="1.99" :max="9.99" :precision="2" />
+        <p v-if="invalidPrice" role="alert">{{ t('payment.selectPriceTier') }}</p>
       </el-form-item>
       <el-form-item v-if="draft.paymentMethod !== 'garmin'" :label="t(draft.paymentMethod === 'free' ? 'payment.codeDelayHours' : 'submitDesign.trialDuration')">
         <el-input-number v-model="draft.trialLasts" :disabled="busy" :min="-1" :max="720" :step="0.25" />
       </el-form-item>
-      <el-button data-testid="save-payment" :disabled="busy || (!dirty && saved.version > 0) || !!error" @click="save()">{{ t('payment.saveSettings') }}</el-button>
+      <el-button data-testid="save-payment" :disabled="busy || invalidPrice || (!dirty && saved.version > 0) || !!error" @click="save()">{{ t('payment.saveSettings') }}</el-button>
       <span v-if="dirty"> {{ t('payment.unsavedSettings') }}</span>
     </template>
   </section>
@@ -44,6 +45,7 @@ const busy = ref(false)
 const error = ref('')
 const saved = ref<PaymentConfig | null>(null)
 const draft = reactive({ paymentMethod: 'free', price: 0, trialLasts: 0.25 })
+const invalidPrice = computed(() => ['wpay', 'garmin'].includes(draft.paymentMethod) && !garminPriceTiers.includes(draft.price))
 let generation = 0
 const dirty = computed(() => !!saved.value && (draft.paymentMethod !== saved.value.paymentMethod || draft.price !== saved.value.price || draft.trialLasts !== saved.value.trialLasts))
 function apply(config: PaymentConfig) {
@@ -72,7 +74,7 @@ async function load() {
   finally { if (token === generation) busy.value = false }
 }
 async function save(notify = true): Promise<boolean> {
-  if (!saved.value || busy.value || error.value) return false
+  if (!saved.value || busy.value || error.value || invalidPrice.value) return false
   const token = generation
   const uid = props.designUid
   busy.value = true
@@ -92,14 +94,14 @@ async function save(notify = true): Promise<boolean> {
   finally { if (token === generation) busy.value = false }
 }
 async function saveIfChanged(): Promise<boolean> {
-  if (busy.value || error.value || !saved.value) {
+  if (busy.value || error.value || !saved.value || invalidPrice.value) {
     messages.error(t('payment.saveBeforeSubmit'))
     return false
   }
   return dirty.value || saved.value.version === 0 ? save(false) : true
 }
 function assertSaved() {
-  if (busy.value || error.value || !saved.value || saved.value.version === 0 || dirty.value) { messages.error(t('payment.saveBeforeSubmit')); return false }
+  if (busy.value || error.value || !saved.value || saved.value.version === 0 || dirty.value || invalidPrice.value) { messages.error(t('payment.saveBeforeSubmit')); return false }
   return true
 }
 watch(() => props.designUid, load, { immediate: true })
