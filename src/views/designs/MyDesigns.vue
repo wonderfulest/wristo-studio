@@ -160,9 +160,10 @@
       <el-select v-model="sortField" :placeholder="t('project.sortField')" @change="handleSortChange" class="sort-field-filter">
         <el-option :label="t('project.createdTime')" value="created_at" />
         <el-option :label="t('project.updatedTime')" value="updated_at" />
+        <el-option :label="t('meter.downloads')" value="download" />
         <el-option v-if="isAdminUser" :label="t('card.storeWeight')" value="store_weight" />
       </el-select>
-      <el-select v-model="sortOrder" :disabled="sortField === 'store_weight'" :placeholder="t('project.sortOrder')" @change="handleSortChange" class="sort-order-filter">
+      <el-select v-model="sortOrder" :disabled="sortField === 'store_weight' || sortField === 'download'" :placeholder="t('project.sortOrder')" @change="handleSortChange" class="sort-order-filter">
         <el-option :label="t('project.ascending')" value="asc" />
         <el-option :label="t('project.descending')" value="desc" />
       </el-select>
@@ -378,7 +379,7 @@ const isLaunchStatusValue = (value: unknown): value is LaunchStatus | '' => {
 }
 
 const isDesignSortField = (value: unknown): value is DesignSortField => {
-  return value === 'created_at' || value === 'updated_at' || value === 'store_weight'
+  return value === 'created_at' || value === 'updated_at' || value === 'download' || value === 'store_weight'
 }
 
 const isDesignSortOrder = (value: unknown): value is DesignSortOrder => {

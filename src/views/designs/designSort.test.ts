@@ -7,8 +7,18 @@ import {
 
 describe('design list sorting', () => {
   it('offers Store weight only to administrators', () => {
-    expect(getDesignSortFields(false)).toEqual(['created_at', 'updated_at'])
-    expect(getDesignSortFields(true)).toEqual(['created_at', 'updated_at', 'store_weight'])
+    expect(getDesignSortFields(false)).toEqual(['created_at', 'updated_at', 'download'])
+    expect(getDesignSortFields(true)).toEqual(['created_at', 'updated_at', 'download', 'store_weight'])
+  })
+
+  it('sorts downloads descending for every role, including restored ascending preferences', () => {
+    for (const isAdmin of [false, true]) {
+      expect(normalizeDesignSort('download', 'asc', isAdmin)).toEqual({
+        field: 'download',
+        order: 'desc',
+      })
+      expect(toDesignOrderBy('download', 'asc', isAdmin)).toBe('download:desc')
+    }
   })
 
   it('forces Store weight to descending for administrators', () => {
