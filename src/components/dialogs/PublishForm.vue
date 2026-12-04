@@ -228,6 +228,14 @@
       </el-form-item>
       </section>
       <section v-show="!activeSection || activeSection === 'distribution'" class="publish-content-group" data-publish-section="distribution">
+      <el-form-item v-if="userStore.isAdminUser && currentDesign?.product?.appId" :label="t('goLive.displayWeight')">
+        <el-input-number v-model="displayWeightDraft" data-testid="display-weight" :aria-label="t('goLive.displayWeight')"
+          :min="0" :max="99" :step="1" :precision="0" :disabled="displayWeightSaving || loading" />
+        <el-button data-testid="save-display-weight" :loading="displayWeightSaving"
+          :disabled="displayWeightSaving || loading || !validDisplayWeight || displayWeightDraft === savedDisplayWeight"
+          @click="saveDisplayWeight">{{ t('common.save') }}</el-button>
+        <div class="form-tip">{{ t('goLive.displayWeightHint') }}</div>
+      </el-form-item>
       <!-- Garmin Store URL -->
       <el-form-item :label="t('goLive.garminStoreUrl')" prop="garminStoreUrl">
         <el-input 
@@ -428,6 +436,29 @@ const formReady = ref(false)
 const loading = ref(false)
 const downloadingImages = ref(false)
 const currentDesign = ref<Design | null>(null)
+const displayWeightDraft = ref<number | undefined>(20)
+const displayWeightSaving = ref(false)
+const savedDisplayWeight = computed(() => currentDesign.value?.product.storeWeight ?? 20)
+const validDisplayWeight = computed(() => Number.isInteger(displayWeightDraft.value) && displayWeightDraft.value! >= 0 && displayWeightDraft.value! <= 99)
+watch(savedDisplayWeight, value => { displayWeightDraft.value = value })
+async function saveDisplayWeight() {
+  const design = currentDesign.value
+  const weight = displayWeightDraft.value
+  if (!userStore.isAdminUser || !design?.product.appId || displayWeightSaving.value || loading.value || !validDisplayWeight.value || weight === savedDisplayWeight.value) return
+  displayWeightSaving.value = true
+  try {
+    const response = await productsApi.updateStoreWeight(design.product.appId, weight!)
+    if (currentDesign.value !== design) return
+    if (response.code !== 0 || !response.data) throw new Error(response.msg || t('common.saveFailed'))
+    design.product.storeWeight = response.data.storeWeight ?? weight!
+    displayWeightDraft.value = design.product.storeWeight
+    messageStore.success(t('common.savedSuccessfully'))
+  } catch (error) {
+    if (currentDesign.value === design) showErrorOnce(error, t('common.saveFailed'))
+  } finally {
+    displayWeightSaving.value = false
+  }
+}
 const sourceAppId = ref<number | null>(null)
 const loadingSourceLink = ref(false)
 
@@ -734,6 +765,7 @@ const loadPointsRedemption = async (appId: number) => {
 const loadDesign = (design: Design) => {
   sourceAppId.value = null
   currentDesign.value = design
+  displayWeightDraft.value = design.product.storeWeight ?? 20
   
   // 设置表单数据
   form.garminAppUuid = design.product.garminAppUuid || ''

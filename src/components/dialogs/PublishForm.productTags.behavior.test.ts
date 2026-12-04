@@ -8,6 +8,7 @@ import type { ProductTag } from '@/types/api/productTag'
 
 const mocks = vi.hoisted(() => ({
   isAdmin: false,
+  updateStoreWeight: vi.fn(),
   getPayment: vi.fn(),
   savePayment: vi.fn(),
   getPointsRedemption: vi.fn(),
@@ -42,6 +43,7 @@ vi.mock('@/api/wristo/studioAi', () => ({ getAiCapabilities: mocks.getAiCapabili
 vi.mock('@/api/wristo/productTags', () => ({ getProductTagsPage: mocks.getProductTagsPage, getProductTagGeneration: mocks.getProductTagGeneration, generateProductTags: mocks.generateProductTags }))
 vi.mock('@/api/wristo/products', () => ({
   productsApi: {
+    updateStoreWeight: mocks.updateStoreWeight,
     getPointsRedemption: mocks.getPointsRedemption,
     getBundles: mocks.getBundles,
     saveDetails: mocks.saveDetails,
@@ -895,7 +897,7 @@ describe('PublishForm points redemption', () => {
 
 describe('saving details with real payment settings', () => {
   const free = { paymentMethod: 'free', price: 0, trialLasts: 0.25, version: 2, designVersion: 8 }
-  const paid = { paymentMethod: 'garmin', price: 2.39, trialLasts: 0, version: 3, designVersion: 9 }
+  const paid = { paymentMethod: 'garmin', price: 1.99, trialLasts: 0, version: 3, designVersion: 9 }
   async function setupPayment() {
     mocks.getPayment.mockResolvedValue({ code: 0, data: free })
     mocks.savePayment.mockResolvedValue({ code: 0, data: paid })
@@ -910,7 +912,7 @@ describe('saving details with real payment settings', () => {
     const wrapper = await setupPayment()
     await wrapper.get('.payment-settings select').setValue('garmin')
     await wrapper.get('[data-testid="save-details"]').trigger('click'); await flushPromises()
-    expect(mocks.savePayment).toHaveBeenCalledWith('test-design', { paymentMethod: 'garmin', price: 2.39, trialLasts: 0, expectedVersion: 2, expectedDesignVersion: 8 })
+    expect(mocks.savePayment).toHaveBeenCalledWith('test-design', { paymentMethod: 'garmin', price: 1.99, trialLasts: 0, expectedVersion: 2, expectedDesignVersion: 8 })
     expect(mocks.savePayment.mock.invocationCallOrder[0]).toBeLessThan(mocks.saveDetails.mock.invocationCallOrder[0])
     expect(wrapper.emitted('success')).toHaveLength(1)
     expect(mocks.messageSuccess).toHaveBeenCalledTimes(1)
@@ -935,5 +937,57 @@ describe('saving details with real payment settings', () => {
     expect(wrapper.emitted('success')).toBeUndefined()
     expect(mocks.messageSuccess).not.toHaveBeenCalled()
     expect(wrapper.get('.payment-settings [role="alert"]').text()).toContain('Payment settings changed')
+  })
+})
+
+
+describe('administrator display weight', () => {
+  it('hides weight settings from merchants', async () => {
+    const wrapper = mountDialog()
+    await showDialog(wrapper)
+    expect(wrapper.find('[data-testid="display-weight"]').exists()).toBe(false)
+  })
+  it.each([0, 99])('saves weight %s independently', async weight => {
+    mocks.isAdmin = true
+    mocks.updateStoreWeight.mockResolvedValue({ code: 0, data: { storeWeight: weight } })
+    const wrapper = mountDialog()
+    ;(wrapper.vm as unknown as { show: (value: Design) => void }).show({ ...structuredClone(design), product: { ...structuredClone(design.product), storeWeight: 32 } })
+    await flushPromises()
+    expect(wrapper.get<HTMLInputElement>('[data-testid="display-weight"]').element.value).toBe('32')
+    await wrapper.get('[data-testid="display-weight"]').setValue(String(weight))
+    await wrapper.get('[data-testid="save-display-weight"]').trigger('click')
+    await flushPromises()
+    expect(mocks.updateStoreWeight).toHaveBeenCalledWith(design.product.appId, weight)
+    expect(mocks.messageSuccess).toHaveBeenCalledWith('common.savedSuccessfully')
+    expect(mocks.saveDetails).not.toHaveBeenCalled()
+    expect(mocks.publish).not.toHaveBeenCalled()
+  })
+  it.each(['', '-1', '100', '1.5'])('rejects invalid weight %s', async value => {
+    mocks.isAdmin = true
+    const wrapper = mountDialog()
+    await showDialog(wrapper)
+    await wrapper.get('[data-testid="display-weight"]').setValue(value)
+    await wrapper.get('[data-testid="save-display-weight"]').trigger('click')
+    expect(mocks.updateStoreWeight).not.toHaveBeenCalled()
+  })
+  it('prevents duplicates and allows retry after failure', async () => {
+    mocks.isAdmin = true
+    let resolve!: (value: unknown) => void
+    mocks.updateStoreWeight.mockImplementationOnce(() => new Promise(done => { resolve = done }))
+    const wrapper = mountDialog()
+    await showDialog(wrapper)
+    await wrapper.get('[data-testid="display-weight"]').setValue('0')
+    await wrapper.get('[data-testid="save-display-weight"]').trigger('click')
+    await wrapper.get('[data-testid="save-display-weight"]').trigger('click')
+    expect(mocks.updateStoreWeight).toHaveBeenCalledTimes(1)
+    resolve({ code: 500, msg: 'Failed' })
+    await flushPromises()
+    expect(mocks.messageSuccess).not.toHaveBeenCalled()
+    expect(wrapper.get<HTMLInputElement>('[data-testid="display-weight"]').element.value).toBe('0')
+    mocks.updateStoreWeight.mockResolvedValue({ code: 0, data: { storeWeight: 0 } })
+    await wrapper.get('[data-testid="save-display-weight"]').trigger('click')
+    await flushPromises()
+    expect(mocks.updateStoreWeight).toHaveBeenCalledTimes(2)
+    expect(mocks.messageSuccess).toHaveBeenCalled()
   })
 })
