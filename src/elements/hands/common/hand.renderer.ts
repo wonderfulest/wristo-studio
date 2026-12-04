@@ -93,18 +93,17 @@ function applyHandGeometry(hand: any, input: Partial<HandElementConfig> = {}) {
   })
 }
 
-function removeExistingHandsByType(eleType: ElementType, exceptId?: string | number | null) {
+function removeExistingHandInstance(id: string | number) {
   const canvasStore = useCanvasStore()
   const layerStore = useLayerStore()
   const elementDataStore = useElementDataStore()
   const canvas = canvasStore.canvas
   if (!canvas) return
 
-  const keepId = exceptId == null ? null : String(exceptId)
+  // Main and subdial hands can share a type; only replace this instance.
+  const instanceId = String(id)
   const staleHands = (canvas.getObjects?.() || []).filter((obj: any) => {
-    if (obj?.eleType !== eleType) return false
-    if (keepId != null && obj?.id != null && String(obj.id) === keepId) return false
-    return true
+    return obj?.id != null && String(obj.id) === instanceId
   })
 
   staleHands.forEach((obj: any) => {
@@ -244,7 +243,7 @@ export async function createHand(
 
   img.setCoords()
   assertElementRenderCurrent(renderContext)
-  removeExistingHandsByType(eleType, id)
+  removeExistingHandInstance(id)
   canvas.add(img)
   layerStore.addLayer(img as any)
   useElementDataStore().upsertElement({
