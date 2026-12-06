@@ -1,47 +1,156 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-const router = useRouter()
 import { buildModularWatchface, readModularWatchface } from './nativeModularPackage'
 import { renderModularPreview } from './modularPreview'
 import { createDesign, decodeDesign, exportDesign, labels, symbolText, symbols, type Position } from './modularDesign'
-const props = defineProps<{ newDesignKey?: string; initialName?: string }>()
+import { supportsPosition, systemComplication, systemComplications, type SystemComplication } from './systemComplications'
+import ComplicationBadge from './ComplicationBadge.vue'
+import AppleFacePreview from './AppleFacePreview.vue'
+import { appleTemplate, slotDefinition, type TemplateID } from './appleTemplates'
+const router = useRouter()
+const props = defineProps<{ newDesignKey?: string; initialName?: string; templateId?: TemplateID }>()
 const message = ref('')
 const exporting = ref(false)
 const zoom = ref(1)
-const design = ref(createDesign())
-const draftKey = () => `wristo.apple-modular.draft.v1.${design.value.id}`
+const design = ref(createDesign(props.templateId || 'modular'))
+const selected = ref<Position | undefined>(design.value.slots[0]?.position)
+const photoIndex = ref(0)
+const uploading = ref(false)
+const template = computed(() => appleTemplate(design.value.template))
+const selectedLabel = computed(() => (selected.value ? labels[selected.value] : '照片'))
+const rectangular = computed(() => selected.value && slotDefinition(design.value.template, selected.value)?.family === 'rectangular')
 watch(
-  () => props.newDesignKey,
+  () => design.value.template,
   () => {
+    selected.value = design.value.slots[0]?.position
+    photoIndex.value = 0
+  },
+  { flush: 'sync' }
+)
+const query = ref('')
+const rail = ref<HTMLElement>()
+const ready = ref(false)
+const past = ref<string[]>([])
+const future = ref<string[]>([])
+let applying = false
+let saveTimer: ReturnType<typeof setTimeout> | undefined
+const draftKey = () => `wristo.apple-modular.draft.v1.${design.value.id}`
+const slot = computed(() => design.value.slots.find((s) => s.position === selected.value)!)
+const selectedSystem = computed(() => systemComplication(slot.value?.systemId))
+const groups = computed(() =>
+  ['天气', '健康', '工具']
+    .map((name) => ({ name, items: systemComplications.filter((item) => item.group === name && `${item.name} ${item.id}`.toLowerCase().includes(query.value.trim().toLowerCase())) }))
+    .filter((g) => g.items.length)
+)
+const hasCustom = computed(() => design.value.slots.some((s) => s.source === 'wristo'))
+function persist(manual = false) {
+  if (!ready.value) return
+  try {
+    localStorage.setItem(draftKey(), JSON.stringify(decodeDesign(JSON.stringify(design.value))))
+    localStorage.setItem(`wristo.apple-modular.latest.${design.value.template}`, design.value.id)
+    if (design.value.template === 'modular') localStorage.setItem('wristo.apple-modular.latest', design.value.id)
+    if (manual) message.value = '草稿已保存在当前浏览器'
+  } catch {
+    message.value = '本地保存失败，请导出文件备份。'
+  }
+}
+watch(
+  () => [props.newDesignKey, props.templateId],
+  () => {
+    // Saving/duplicating may update the URL; never reload over the active draft.
+    if (ready.value && props.newDesignKey === design.value.id) return
+    clearTimeout(saveTimer)
+    ready.value = false
+    applying = true
     try {
-      const id = props.newDesignKey || localStorage.getItem('wristo.apple-modular.latest')
+      const id =
+        props.newDesignKey ||
+        localStorage.getItem(`wristo.apple-modular.latest.${props.templateId || 'modular'}`) ||
+        (props.templateId === 'modular' ? localStorage.getItem('wristo.apple-modular.latest') : null)
       const saved = id ? localStorage.getItem(`wristo.apple-modular.draft.v1.${id}`) : null
-      if (saved) design.value = decodeDesign(saved)
-      else {
-        design.value = createDesign()
+      if (saved) {
+        const restored = decodeDesign(saved)
+        if (restored.template !== (props.templateId || 'modular')) throw new Error('草稿模板不匹配')
+        design.value = restored
+      } else {
+        design.value = createDesign(props.templateId || 'modular')
         if (props.initialName?.trim()) design.value.name = props.initialName.trim().slice(0, 40)
         if (props.newDesignKey && /^[0-9a-f-]{36}$/i.test(props.newDesignKey)) design.value.id = props.newDesignKey
       }
+      selected.value = design.value.slots[0]?.position
+      ready.value = true
     } catch {
-      message.value = '本地草稿无法读取，请导入备份；原草稿未覆盖。'
+      message.value = '本地草稿无法读取，原文件未覆盖。请导入备份或另存副本。'
     }
+    past.value = []
+    future.value = []
+    applying = false
   },
   { immediate: true }
 )
-const selected = ref<Position>('center')
-const slot = computed(() => design.value.slots.find((s) => s.position === selected.value)!)
+watch(
+  () => JSON.stringify(design.value),
+  (_current, previous) => {
+    if (applying || !ready.value) return
+    if (previous) past.value = [...past.value.slice(-49), previous]
+    future.value = []
+    clearTimeout(saveTimer)
+    saveTimer = setTimeout(() => {
+      try {
+        applying = true
+        design.value = decodeDesign(exportDesign(design.value))
+        applying = false
+        persist()
+      } catch {
+        applying = false
+        message.value = '配置尚未保存，请检查名称和输入内容。'
+      }
+    }, 500)
+  },
+  { flush: 'sync' }
+)
+// Update revisions without recursively creating history/autosave entries.
 function save() {
+  clearTimeout(saveTimer)
   try {
-    const raw = exportDesign(design.value)
-    localStorage.setItem(draftKey(), raw)
-    localStorage.setItem('wristo.apple-modular.latest', design.value.id)
-    design.value = decodeDesign(raw)
-    void router.replace({ path: '/apple-watch/modular', query: { new: design.value.id } })
-    message.value = '草稿已保存在当前浏览器'
+    applying = true
+    design.value = decodeDesign(exportDesign(design.value))
+    applying = false
+    persist(true)
+    void router.replace({ path: `/apple-watch/${design.value.template}`, query: { new: design.value.id } })
   } catch (e) {
+    applying = false
     message.value = String(e)
   }
+}
+function travel(direction: 'undo' | 'redo') {
+  const from = direction === 'undo' ? past : future,
+    to = direction === 'undo' ? future : past
+  const value = from.value.pop()
+  if (!value) return
+  clearTimeout(saveTimer)
+  to.value.push(JSON.stringify(design.value))
+  applying = true
+  design.value = JSON.parse(value)
+  applying = false
+  persist()
+}
+function choose(item: SystemComplication | 'custom' | 'off') {
+  if (!selected.value || !slot.value) return
+  if (typeof item !== 'string' && !supportsPosition(item, selected.value, design.value.template)) return
+  const next = { ...slot.value, source: typeof item === 'string' ? (item === 'custom' ? ('wristo' as const) : ('off' as const)) : ('system' as const) }
+  delete next.systemId
+  if (typeof item !== 'string') next.systemId = item.id
+  design.value.slots = design.value.slots.map((s) => (s.position === selected.value ? next : s))
+}
+function downloadBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob),
+    a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 async function download() {
   if (exporting.value) return
@@ -49,14 +158,13 @@ async function download() {
   try {
     const exported = decodeDesign(exportDesign(design.value))
     const bytes = await buildModularWatchface(exported, await renderModularPreview(exported))
-    design.value = exported
-    const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/vnd.apple.watchface' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `Modular-${exported.id}.watchface`
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-    message.value = '已导出 .watchface，包含五个槽位绑定、设计配置和预览。当前为本地开发版，系统回导与真机兼容性尚未验证。'
+    downloadBlob(new Blob([bytes as BlobPart], { type: 'application/vnd.apple.watchface' }), `${template.value.name}-${exported.id}.watchface`)
+    message.value =
+      hasCustom.value && design.value.template !== 'modular'
+        ? '开发包已导出。当前 Wristo iPhone App 尚不支持这些新增模板的自定义组件同步，请保留设计文件；原生安装仍待验证。'
+        : hasCustom.value
+          ? '已导出。请在 Wristo iPhone App 的 Studio Modular 中导入，等待手表同步后添加表盘。'
+          : '已导出。请在 iPhone 上打开文件添加表盘。'
   } catch (e) {
     message.value = String(e)
   } finally {
@@ -67,174 +175,308 @@ async function load(event: Event) {
   const input = event.target as HTMLInputElement
   try {
     const file = input.files?.[0]
-    if (file) {
-      if (/\.watchface$/i.test(file.name)) {
-        design.value = await readModularWatchface(await file.arrayBuffer())
-      } else {
-        if (file.size > 16384) throw new Error('设计文件超过 16 KB')
-        design.value = decodeDesign(await file.text())
-      }
-      save()
-      message.value = '已导入设计'
-    }
+    if (!file) return
+    if (file.size > 20_000_000) throw new Error('表盘文件过大')
+    const next = /\.watchface$/i.test(file.name) ? await readModularWatchface(await file.arrayBuffer()) : decodeDesign(await file.text())
+    clearTimeout(saveTimer)
+    applying = true
+    design.value = next
+    applying = false
+    ready.value = true
+    past.value = []
+    future.value = []
+    save()
+    message.value = '已导入，系统组件和自定义内容均已保留'
   } catch (e) {
+    applying = false
     message.value = String(e)
   }
   input.value = ''
 }
 function duplicate() {
+  clearTimeout(saveTimer)
+  applying = true
   design.value = { ...decodeDesign(JSON.stringify(design.value)), id: crypto.randomUUID(), revision: crypto.randomUUID(), name: `${design.value.name.slice(0, 30)} 副本` }
+  applying = false
+  ready.value = true
+  past.value = []
+  future.value = []
   save()
-  message.value = '副本使用独立设计 ID，不会覆盖原表盘'
 }
+function slotName(position: Position) {
+  const s = design.value.slots.find((s) => s.position === position)!
+  return s.source === 'off' ? '关闭' : s.source === 'system' ? systemComplication(s.systemId)?.name : 'Wristo 自定义'
+}
+function downloadDesign() {
+  try {
+    downloadBlob(new Blob([exportDesign(design.value)], { type: 'application/json' }), `${design.value.name}.wristomodular`)
+  } catch (e) {
+    message.value = String(e)
+  }
+}
+function removePhoto(index: number) {
+  design.value.photos?.splice(index, 1)
+  photoIndex.value = 0
+}
+function movePhoto(index: number) {
+  const photos = design.value.photos!
+  ;[photos[index - 1], photos[index]] = [photos[index], photos[index - 1]]
+  photoIndex.value = index - 1
+}
+async function addPhotos(event: Event) {
+  const input = event.target as HTMLInputElement
+  const target = design.value
+  uploading.value = true
+  try {
+    const files = Array.from(input.files || [])
+    if ((target.photos?.length || 0) + files.length > 10) throw new Error('最多添加 10 张照片')
+    const additions = []
+    for (const file of files) {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 20_000_000) throw new Error('请选择 20 MB 以内的 JPG、PNG 或 WebP 图片')
+      const bitmap = await createImageBitmap(file)
+      try {
+        const canvas = document.createElement('canvas')
+        canvas.width = 552
+        canvas.height = 672
+        const ctx = canvas.getContext('2d')!
+        const scale = Math.max(552 / bitmap.width, 672 / bitmap.height)
+        ctx.drawImage(bitmap, (552 - bitmap.width * scale) / 2, (672 - bitmap.height * scale) / 2, bitmap.width * scale, bitmap.height * scale)
+        const data = canvas.toDataURL('image/jpeg', 0.85)
+        if (data.length > 600_000) throw new Error('照片处理后仍过大，请换一张图片')
+        additions.push({ id: crypto.randomUUID(), data })
+      } finally {
+        bitmap.close()
+      }
+    }
+    if (design.value === target) target.photos = [...(target.photos || []), ...additions]
+  } catch (e) {
+    message.value = String(e)
+  } finally {
+    uploading.value = false
+    input.value = ''
+  }
+}
+onBeforeUnmount(() => {
+  clearTimeout(saveTimer)
+  persist()
+})
 </script>
 <template>
   <main class="modular-editor">
-    <header>
-      <div>
-        <p class="eyebrow">
-          <RouterLink to="/apple-watch/templates">APPLE WATCH / 模板</RouterLink>
-          / CANVAS
-        </p>
-        <h1>Modular</h1>
-        <p>选择固定位置，设计你的复杂功能。</p>
+    <header class="editor-header">
+      <div class="heading">
+        <RouterLink to="/apple-watch/templates" class="back" aria-label="返回表盘模板">‹</RouterLink>
+        <div>
+          <p class="eyebrow">APPLE WATCH / STUDIO</p>
+          <h1>
+            {{ template.name }}
+            <span>系统模板</span>
+          </h1>
+        </div>
       </div>
       <div class="actions">
+        <button :disabled="!past.length" @click="travel('undo')">撤销</button>
+        <button :disabled="!future.length" @click="travel('redo')">重做</button>
         <button @click="save">保存草稿</button>
         <button @click="duplicate">另存副本</button>
+        <button @click="downloadDesign">导出设计</button>
         <button class="primary" :disabled="exporting" @click="download">{{ exporting ? '正在导出…' : '导出 .watchface' }}</button>
       </div>
     </header>
     <div class="workspace">
-      <aside>
-        <h2>表盘模板</h2>
-        <button class="template">Modular · 模块</button>
-        <p>系统时间和布局固定。颜色最终效果受系统配色影响。</p>
-        <h2>复杂功能位置</h2>
-        <button v-for="s in design.slots" :key="s.position" :class="{ active: selected === s.position }" @click="selected = s.position">
-          {{ labels[s.position] }}
-          <small>{{ s.kind === 'text' ? '文字' : s.kind === 'symbol' ? '符号' : '静态进度' }}</small>
+      <aside class="slot-panel">
+        <p class="section-label">布局 / LAYOUT</p>
+        <h2>{{ design.template === 'photos' ? '照片列表' : '复杂功能位置' }}</h2>
+        <p class="muted">{{ template.description }}</p>
+        <p class="muted">{{ template.compatibility }}</p>
+        <template v-if="design.template === 'photos'">
+          <label class="photo-upload">
+            {{ uploading ? '正在处理…' : '添加照片（最多 10 张）' }}
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple :disabled="uploading" @change="addPhotos" />
+          </label>
+          <div v-for="(photo, index) in design.photos" :key="photo.id" class="photo-row">
+            <button :aria-pressed="photoIndex === index" @click="photoIndex = index"><img :src="photo.data" :alt="`照片 ${index + 1}`" /></button>
+            <button :disabled="index === 0" aria-label="向前移动照片" @click="movePhoto(index)">↑</button>
+            <button aria-label="删除照片" @click="removePhoto(index)">删除</button>
+          </div>
+        </template>
+        <button v-for="s in design.slots" :key="s.position" class="position-button" :class="{ active: selected === s.position }" :aria-pressed="selected === s.position" @click="selected = s.position">
+          <span class="slot-mark" :class="{ wide: s.position === 'center' }"></span>
+          <span>
+            {{ labels[s.position] }}
+            <small>{{ slotName(s.position) }}</small>
+          </span>
+          <span v-if="selected === s.position" class="selected-dot"></span>
         </button>
+        <div class="template-settings">
+          <label v-if="template.date && design.template !== 'photos'" class="check">
+            <input v-model="design.showDate" type="checkbox" />
+            显示系统日期
+          </label>
+          <p class="muted">系统时间、布局和字体由 watchOS 管理。</p>
+          <p v-if="design.template !== 'modular' && design.template !== 'photos'" class="muted">新增模板导出为开发包，原生安装待验证；当前 iPhone App 尚不支持新增模板的自定义组件同步。</p>
+        </div>
         <label class="import">
-          导入设计
+          导入设计或 .watchface
           <input type="file" accept=".watchface,.wristomodular,.json" @change="load" />
         </label>
       </aside>
-      <section class="preview-area" aria-label="Modular 布局示意">
-        <div class="watch-frame" :style="{ width: `${308 * zoom}px`, height: `${368 * zoom}px` }">
-          <div class="watch" :style="{ transform: `scale(${zoom})`, transformOrigin: 'top left' }">
-            <div class="system-time">
-              <small>周日 06</small>
-              <strong>10:09</strong>
-            </div>
-            <button
-              v-for="s in design.slots"
-              :key="s.position"
-              :class="['slot', s.position, { selected: selected === s.position }]"
-              :style="{ color: s.color }"
-              :aria-label="`编辑${labels[s.position]}`"
-              @click="selected = s.position">
-              <span v-if="s.kind === 'symbol'" class="symbol">{{ symbolText[s.symbol] }}</span>
-              <template v-else>
-                <small>{{ s.title }}</small>
-                <strong>{{ s.kind === 'progress' ? `${Math.round(s.progress * 100)}%` : s.text }}</strong>
-                <progress v-if="s.kind === 'progress'" :value="s.progress" max="1" />
-              </template>
-            </button>
+      <section class="preview-area" :aria-label="`${template.name} 布局示意`">
+        <div class="canvas-caption">
+          <span>{{ template.name }}</span>
+          <span>布局示意 · 示例数据</span>
+        </div>
+        <div class="watch-stage">
+          <div class="watch-frame" :style="{ width: `${308 * zoom}px`, height: `${368 * zoom}px` }">
+            <AppleFacePreview :design="design" :selected="selected" :photo-index="photoIndex" :style="{ transform: `scale(${zoom})`, transformOrigin: 'top left' }" @select="selected = $event" />
           </div>
         </div>
-        <div class="zoom">
-          <button aria-label="缩小画布" @click="zoom = Math.max(0.75, zoom - 0.25)">−</button>
-          <span>{{ Math.round(zoom * 100) }}%</span>
-          <button aria-label="放大画布" @click="zoom = Math.min(1.5, zoom + 0.25)">＋</button>
+        <div class="canvas-tools">
+          <div class="zoom">
+            <button aria-label="缩小画布" @click="zoom = Math.max(0.75, zoom - 0.25)">−</button>
+            <span>{{ Math.round(zoom * 100) }}%</span>
+            <button aria-label="放大画布" @click="zoom = Math.min(1.25, zoom + 0.25)">＋</button>
+          </div>
+          <span>{{ selectedLabel }}{{ selected ? (rectangular ? ' · 矩形' : ' · 圆形') : '' }}</span>
         </div>
-        <p>布局示意 · 字体与裁切以手表实显为准</p>
       </section>
       <aside class="properties">
-        <h2>{{ labels[selected] }}</h2>
+        <p class="section-label">属性 / PROPERTIES</p>
+        <h2>{{ selectedLabel }}</h2>
         <label>
           设计名称
           <input v-model="design.name" maxlength="40" />
         </label>
-        <label>
-          内容类型
-          <select v-model="slot.kind">
-            <option value="text">文字</option>
-            <option value="symbol">符号</option>
-            <option value="progress">静态进度</option>
-          </select>
-        </label>
-        <label v-if="slot.kind !== 'symbol'">
-          标题
-          <input v-model="slot.title" maxlength="20" />
-        </label>
-        <label v-if="slot.kind === 'text'">
-          文字
-          <input v-model="slot.text" maxlength="40" />
-        </label>
-        <label v-if="slot.kind === 'symbol'">
-          符号
-          <select v-model="slot.symbol">
-            <option v-for="s in symbols" :key="s" :value="s">{{ symbolText[s] }}</option>
-          </select>
-        </label>
-        <label v-if="slot.kind === 'progress'">
-          进度 {{ Math.round(slot.progress * 100) }}%
-          <input v-model.number="slot.progress" type="range" min="0" max="1" step="0.01" />
-        </label>
-        <label>
-          Color 1
-          <input v-model="slot.color" type="color" />
-        </label>
-        <p v-if="slot.kind === 'progress'">这是手动设置的进度，不代表实时健康数据。</p>
+        <div v-if="selected" class="source-tag">{{ slotName(selected) }}</div>
+        <template v-if="slot && slot.source === 'wristo'">
+          <label>
+            内容类型
+            <select v-model="slot.kind">
+              <option value="text">文字</option>
+              <option value="symbol">符号</option>
+              <option value="progress">静态进度</option>
+            </select>
+          </label>
+          <label v-if="slot.kind !== 'symbol'">
+            标题
+            <input v-model="slot.title" maxlength="20" />
+          </label>
+          <label v-if="slot.kind === 'text'">
+            文字
+            <input v-model="slot.text" maxlength="40" />
+          </label>
+          <label v-if="slot.kind === 'symbol'">
+            符号
+            <select v-model="slot.symbol">
+              <option v-for="s in symbols" :key="s" :value="s">{{ symbolText[s] }}</option>
+            </select>
+          </label>
+          <label v-if="slot.kind === 'progress'">
+            进度 {{ Math.round(slot.progress * 100) }}%
+            <input v-model.number="slot.progress" type="range" min="0" max="1" step="0.01" />
+          </label>
+          <label>
+            Color 1
+            <input v-model="slot.color" type="color" />
+          </label>
+          <p class="muted">
+            {{
+              slot.kind === 'progress'
+                ? '手动设置的静态进度，不代表实时健康数据。'
+                : design.template === 'modular'
+                  ? '自定义内容通过 Wristo App 同步到手表。'
+                  : '自定义内容可保存与回导；新增模板的 App 同步尚未支持。'
+            }}
+          </p>
+        </template>
+        <template v-else-if="slot && selectedSystem && slot.source === 'system'">
+          <p class="system-description">{{ selectedSystem.note }}</p>
+          <dl>
+            <dt>提供方</dt>
+            <dd>Apple 系统应用</dd>
+            <dt>预览数据</dt>
+            <dd>示例，非实时数据</dd>
+            <dt>适配基线</dt>
+            <dd>watchOS 26.5 样本</dd>
+          </dl>
+          <p class="muted">外观和数据以手表实显为准。此混合配置尚待系统回导与真机验证。</p>
+        </template>
+        <p v-else-if="selected" class="muted">导出后此位置保持空白。点击下方组件可重新添加。</p>
       </aside>
     </div>
-    <p class="status" role="status">{{ message }}</p>
+    <section v-if="selected && slot" class="component-library" aria-label="复杂功能组件库">
+      <div class="library-toolbar">
+        <div>
+          <strong>组件库</strong>
+          <span>应用到 {{ selectedLabel }}</span>
+        </div>
+        <label class="search">
+          <span>搜索</span>
+          <input v-model="query" placeholder="组件名称…" aria-label="搜索组件" />
+        </label>
+        <div class="rail-actions">
+          <button aria-label="向左浏览组件" @click="rail?.scrollBy({ left: -350, behavior: 'smooth' })">‹</button>
+          <button aria-label="向右浏览组件" @click="rail?.scrollBy({ left: 350, behavior: 'smooth' })">›</button>
+        </div>
+      </div>
+      <div ref="rail" class="component-rail" tabindex="0" aria-label="横向浏览组件">
+        <div class="component-group fixed-group">
+          <h3>自定义</h3>
+          <button class="component-choice" :class="{ chosen: slot?.source === 'wristo' }" :aria-pressed="slot?.source === 'wristo'" @click="choose('custom')">
+            <ComplicationBadge mode="custom" />
+            <span>Wristo</span>
+          </button>
+        </div>
+        <div class="component-group fixed-group">
+          <h3>关闭</h3>
+          <button class="component-choice" :class="{ chosen: slot?.source === 'off' }" :aria-pressed="slot?.source === 'off'" @click="choose('off')">
+            <ComplicationBadge mode="off" />
+            <span>Off</span>
+          </button>
+        </div>
+        <div v-for="group in groups" :key="group.name" class="component-group">
+          <h3>{{ group.name }}</h3>
+          <div class="group-items">
+            <button
+              v-for="item in group.items"
+              :key="item.id"
+              class="component-choice"
+              :class="{ chosen: slot?.source === 'system' && slot.systemId === item.id }"
+              :disabled="!supportsPosition(item, selected, design.template)"
+              :aria-label="`选择${item.name}`"
+              :aria-pressed="slot?.source === 'system' && slot.systemId === item.id"
+              :title="supportsPosition(item, selected, design.template) ? item.name : `${item.name}：当前槽位暂无对应原生样本`"
+              @click="choose(item)">
+              <ComplicationBadge :item="item" />
+              <span>{{ item.name }}</span>
+            </button>
+          </div>
+        </div>
+        <p v-if="!groups.length" class="no-results">没有匹配的系统组件</p>
+      </div>
+      <p class="library-note">灰色组件暂不支持当前槽位。仅列出已有原生绑定样本的组件；示例图形不代表系统最终外观。</p>
+    </section>
     <footer>
-      <strong>原生表盘导出 · 本地开发版</strong>
-      <p>导出包含 Modular 系统布局、五个 Wristo 复杂功能绑定、当前设计配置与预览图；可重新导入 Studio 继续编辑。复杂功能运行需要 Wristo 手表端支持，当前版本尚未完成系统回导与真机兼容性验收。</p>
+      <span class="status" role="status">{{ message || '草稿自动保存在当前浏览器' }}</span>
+      <span>本地开发版 · 安装兼容性待验证</span>
     </footer>
   </main>
 </template>
 <style scoped>
 .modular-editor {
   min-height: 100vh;
-  background: #f4f5f7;
-  color: #20272c;
+  background: #e9e9e9;
+  color: #27292e;
   font:
     14px -apple-system,
     BlinkMacSystemFont,
+    'Segoe UI',
     sans-serif;
-  padding: 28px;
+  display: flex;
+  flex-direction: column;
+}
+.modular-editor * {
   box-sizing: border-box;
-}
-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-  margin-bottom: 28px;
-}
-h1 {
-  font-size: 32px;
-  margin: 4px 0;
-}
-h2 {
-  font-size: 14px;
-  margin: 8px 0 18px;
-}
-.eyebrow {
-  font-size: 11px;
-  letter-spacing: 2px;
-  color: #527783;
-}
-p {
-  color: #66727d;
-  line-height: 1.6;
-}
-.actions {
-  display: flex;
-  gap: 8px;
 }
 button,
 input,
@@ -243,236 +485,694 @@ select {
 }
 button {
   cursor: pointer;
-  border: 1px solid #d6dee3;
+  border: 1px solid #d7d9dd;
+  border-radius: 5px;
   background: white;
-  border-radius: 9px;
-  padding: 12px;
   color: inherit;
+  padding: 8px 12px;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.38;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #28afe0;
+  outline-offset: 3px;
+}
+.editor-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 26px;
+  background: #fff;
+  border-bottom: 1px solid #ddd;
+}
+.heading,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.heading {
+  gap: 18px;
+}
+.back {
+  font-size: 32px;
+  color: #51545b;
+  text-decoration: none;
+}
+.eyebrow,
+.section-label {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: #7a7e85;
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+h1 {
+  font-size: 23px;
+  margin: 0;
+  letter-spacing: -0.6px;
+}
+h1 span {
+  font-size: 13px;
+  color: #85888e;
+  font-weight: 400;
+  margin-left: 9px;
 }
 .primary {
-  background: #155e75;
+  background: #219fce;
+  border-color: #219fce;
   color: white;
-  border-color: #155e75;
 }
 .workspace {
   display: grid;
-  grid-template-columns: 220px minmax(300px, 1fr) 250px;
-  background: white;
-  border: 1px solid #e1e5e9;
-  border-radius: 18px;
-  overflow: hidden;
+  grid-template-columns: 220px minmax(330px, 1fr) 260px;
+  flex: 1;
+  min-height: 510px;
 }
 aside {
-  padding: 22px;
+  padding: 26px 20px;
+  background: #f8f8f8;
 }
-aside button {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
-  margin-bottom: 9px;
+h2 {
+  font-size: 16px;
+  margin: 9px 0 12px;
 }
-aside small {
-  color: #66727d;
+.muted {
+  font-size: 12px;
+  line-height: 1.8;
+  color: #7d8188;
 }
-.active,
-.template {
-  background: #e8f4f6;
-  border-color: #89b8c5;
-}
-.zoom {
+.position-button {
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  margin: 5px 0;
+  padding: 13px 9px;
+}
+.position-button.active {
+  background: white;
+  border-color: #d6e9f0;
+  color: #157a9e;
+}
+.position-button small {
+  display: block;
+  font-size: 11px;
+  color: #8a8e96;
+  margin-top: 5px;
+}
+.slot-mark {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #a9adb4;
+  border-radius: 50%;
+  flex: none;
+}
+.slot-mark.wide {
+  border-radius: 3px;
+  height: 12px;
+}
+.selected-dot {
+  margin-left: auto;
+  width: 5px;
+  height: 5px;
+  background: #22a9db;
+  border-radius: 50%;
+}
+.template-settings {
+  border-top: 1px solid #e5e5e5;
   margin-top: 20px;
+  padding-top: 18px;
 }
-.zoom button {
-  padding: 6px 12px;
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
 }
-.eyebrow a {
-  color: inherit;
-  text-decoration: none;
+.check input {
+  accent-color: #23a9d9;
+}
+.import {
+  display: block;
+  position: relative;
+  font-size: 12px;
+  color: #218db5;
+  margin-top: 20px;
+  cursor: pointer;
+}
+.import input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
 }
 .preview-area {
-  background: #e9edf0;
+  position: relative;
   display: flex;
-  align-items: center;
-  justify-content: center;
   flex-direction: column;
-  padding: 36px;
+  min-width: 0;
+  background: #e3e3e3;
+  border-inline: 1px solid #d4d4d4;
+}
+.canvas-caption {
+  display: flex;
+  justify-content: space-between;
+  padding: 20px 24px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #8d8d8d;
+}
+.watch-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex: 1;
+  padding: 20px 10px 26px;
   overflow: auto;
 }
+.watch-frame {
+  box-sizing: content-box;
+  border: 8px solid #28282a;
+  border-radius: 59px;
+  box-shadow:
+    0 3px 0 1px #909094,
+    0 12px 28px #0002;
+  background: black;
+  flex: none;
+  overflow: hidden;
+}
 .watch {
-  width: 290px;
-  height: 350px;
-  border: 9px solid #42494e;
-  border-radius: 60px;
-  background: #050606;
+  width: 308px;
+  height: 368px;
   position: relative;
-  box-shadow: 0 18px 35px #18242c20;
+  background: #000;
+  color: #fff;
 }
 .system-time {
   position: absolute;
-  top: 24px;
-  right: 22px;
-  color: white;
+  right: 18px;
+  top: 20px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
 }
-.system-time strong {
-  font-size: 53px;
-  font-weight: 400;
-}
 .system-time small {
-  color: #fb7185;
-  font-size: 16px;
+  color: #ff5a68;
+  font-size: 15px;
+  height: 20px;
+}
+.system-time strong {
+  font-size: 54px;
+  font-weight: 500;
+  letter-spacing: -2px;
+  line-height: 1.2;
 }
 .slot {
   position: absolute;
-  background: transparent;
-  border: 1px dashed #ffffff30;
-  border-radius: 50%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  border: 1px dashed #3a3a3a;
+  background: transparent;
+  border-radius: 50%;
+  width: 76px;
+  height: 76px;
+  padding: 4px;
   gap: 4px;
-  width: 72px;
-  height: 72px;
-  padding: 6px;
   overflow: hidden;
 }
 .slot.selected {
-  outline: 2px solid #38bdf8;
-  outline-offset: 3px;
+  border: 2px solid #29b4e6;
+  box-shadow: 0 0 0 3px #29b4e621;
 }
 .slot small {
   font-size: 10px;
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .slot strong {
-  font-size: 15px;
+  font-size: 16px;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.slot .symbol {
+  font-size: 32px;
+}
+.slot progress {
+  width: 80%;
+  height: 5px;
+  accent-color: currentColor;
+}
+.slot.topLeft {
+  left: 17px;
+  top: 28px;
+}
 .slot.center {
-  top: 135px;
   left: 18px;
-  width: 254px;
-  height: 98px;
-  border-radius: 10px;
+  top: 144px;
+  width: 272px;
+  height: 104px;
+  border-radius: 12px;
   align-items: flex-start;
   padding: 12px;
-  box-sizing: border-box;
 }
 .slot.center strong {
-  font-size: 23px;
+  font-size: 20px;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
-.slot.center small {
-  font-size: 14px;
+.slot.bottomLeft {
+  left: 17px;
+  top: 274px;
 }
-.topLeft {
-  top: 29px;
-  left: 20px;
+.slot.bottomCenter {
+  left: 116px;
+  top: 274px;
 }
-.bottomLeft {
-  bottom: 21px;
-  left: 20px;
+.slot.bottomRight {
+  left: 215px;
+  top: 274px;
 }
-.bottomCenter {
-  bottom: 21px;
-  left: 109px;
+.off-label {
+  font-size: 11px;
+  color: #686868;
 }
-.bottomRight {
-  bottom: 21px;
-  right: 20px;
+.canvas-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  color: #777;
+  font-size: 11px;
 }
-.symbol {
-  font-size: 30px;
+.zoom {
+  display: flex;
+  align-items: center;
+  border-radius: 20px;
+  background: #f7f7f7;
+  overflow: hidden;
 }
-progress {
-  width: 100%;
-  accent-color: currentColor;
-  height: 6px;
+.zoom button {
+  border: 0;
+  background: none;
+  font-size: 18px;
+  padding: 3px 12px;
+}
+.zoom span {
+  min-width: 44px;
+  text-align: center;
 }
 .properties label {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-bottom: 20px;
+  font-size: 12px;
+  margin: 18px 0;
 }
-input,
-select {
-  padding: 10px;
-  border: 1px solid #ccd5dc;
-  border-radius: 7px;
-  box-sizing: border-box;
-  min-width: 0;
-}
-input[type='color'] {
+.properties input:not([type='range']),
+.properties select {
   width: 100%;
-  height: 42px;
+  min-width: 0;
+  border: 1px solid #d8dadd;
+  border-radius: 5px;
+  background: white;
+  padding: 9px;
+  color: #34383e;
+}
+.properties input[type='color'] {
+  height: 36px;
   padding: 4px;
 }
-.import {
-  display: block;
-  margin-top: 24px;
-}
-.import input {
-  width: 100%;
+.source-tag {
+  display: inline-block;
+  background: #e9eff2;
+  color: #487181;
+  border-radius: 4px;
+  padding: 6px 9px;
   font-size: 11px;
-  margin-top: 8px;
 }
-.status {
-  min-height: 24px;
+.system-description {
+  line-height: 1.8;
+  font-size: 13px;
+}
+dl {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  gap: 12px;
+  font-size: 11px;
+  margin: 25px 0;
+}
+dt {
+  color: #8a8e96;
+}
+dd {
+  margin: 0;
+}
+.component-library {
+  background: #555;
+  color: white;
+  min-width: 0;
+}
+.library-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 11px 26px;
+  background: #4b4b4b;
+  border-bottom: 1px solid #676767;
+}
+.library-toolbar strong {
+  font-size: 12px;
+}
+.library-toolbar span {
+  font-size: 11px;
+  color: #c4c4c4;
+  margin-left: 15px;
+}
+.search {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  background: #414141;
+  border-radius: 4px;
+}
+.search input {
+  color: white;
+  background: transparent;
+  border: 0;
+  padding: 7px 10px;
+  width: 150px;
+  outline-offset: 0;
+}
+.search input::placeholder {
+  color: #a7a7a7;
+}
+.rail-actions {
+  display: flex;
+  gap: 4px;
+}
+.rail-actions button {
+  padding: 0 10px;
+  background: #656565;
+  color: white;
+  border: 0;
+  font-size: 22px;
+}
+.component-rail {
+  display: flex;
+  overflow-x: auto;
+  gap: 0;
+  padding: 17px 24px 12px;
+  scrollbar-color: #999 #494949;
+  scrollbar-width: thin;
+}
+.component-group {
+  flex: none;
+  padding: 0 24px;
+  border-right: 1px solid #858585;
+}
+.component-group:first-child {
+  padding-left: 0;
+}
+.component-group:last-of-type {
+  border-right: 0;
+}
+.component-group h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 11px 4px;
+  line-height: 1;
+}
+.group-items {
+  display: flex;
+  gap: 19px;
+}
+.component-choice {
+  border: 0;
+  padding: 0 3px 5px;
+  min-width: 76px;
+  background: transparent;
+  color: #eee;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  border-radius: 5px;
+  position: relative;
+}
+.component-choice span {
+  font-size: 10px;
+}
+.component-choice.chosen::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 20px;
+  height: 3px;
+  border-radius: 3px;
+  background: #39c8f5;
+}
+.component-choice:not(:disabled):hover {
+  background: #ffffff12;
+}
+.component-choice:disabled {
+  opacity: 0.3;
+  filter: saturate(0.55);
+}
+.library-note {
+  font-size: 10px;
+  color: #c1c1c1;
+  margin: 0;
+  padding: 8px 26px 12px;
+}
+.no-results {
+  font-size: 12px;
+  color: #ccc;
+  align-self: center;
+  padding-left: 24px;
 }
 footer {
-  max-width: 850px;
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  background: #f4f4f4;
+  padding: 12px 25px;
+  font-size: 11px;
+  color: #82858b;
 }
-li {
-  margin: 10px 0;
+.status {
+  color: #557583;
 }
-@media (max-width: 950px) {
+@media (min-width: 1500px) {
   .workspace {
-    grid-template-columns: 180px 1fr;
+    grid-template-columns: 240px minmax(330px, 1fr) 290px;
+    min-height: 570px;
   }
-  .properties {
-    grid-column: 1/-1;
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
+  .watch-stage {
+    padding-block: 26px;
   }
-  .properties h2 {
-    grid-column: 1/-1;
+  .component-rail {
+    padding-block: 20px 16px;
   }
-  header {
+}
+@media (max-width: 1000px) {
+  .workspace {
+    grid-template-columns: 180px minmax(330px, 1fr) 220px;
+  }
+  .editor-header {
+    padding: 16px;
+  }
+  .actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .actions button {
+    font-size: 12px;
+  }
+  aside {
+    padding: 20px 14px;
+  }
+  .canvas-caption {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .editor-header {
     align-items: flex-start;
     flex-direction: column;
+    gap: 12px;
   }
-}
-@media (max-width: 580px) {
-  .modular-editor {
-    padding: 16px;
+  .actions {
+    justify-content: flex-start;
+    width: 100%;
+  }
+  .actions button {
+    padding: 7px 9px;
   }
   .workspace {
     display: flex;
     flex-direction: column;
+    min-height: 0;
   }
-  aside {
-    padding: 18px;
-  }
-  .preview-area {
-    padding: 28px 5px;
-  }
-  .properties {
-    display: block;
-  }
-  .actions {
+  .slot-panel {
+    padding: 14px;
+    display: flex;
+    gap: 6px;
     flex-wrap: wrap;
   }
+  .slot-panel > .section-label,
+  .slot-panel > h2,
+  .slot-panel > .muted {
+    display: none;
+  }
+  .position-button {
+    width: auto;
+    flex: 1;
+    min-width: 88px;
+    padding: 8px 6px;
+    margin: 0;
+    font-size: 11px;
+    gap: 6px;
+  }
+  .position-button small {
+    font-size: 9px;
+  }
+  .slot-mark {
+    width: 12px;
+    height: 12px;
+  }
+  .selected-dot {
+    display: none;
+  }
+  .template-settings {
+    width: 100%;
+    margin: 4px 0 0;
+    padding-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .template-settings p {
+    font-size: 10px;
+    margin: 0;
+  }
+  .import {
+    margin-top: 4px;
+  }
+  .preview-area {
+    min-height: 470px;
+    border: 0;
+  }
+  .watch-stage {
+    padding: 12px 4px 20px;
+  }
+  .properties {
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+  }
+  .properties > .section-label,
+  .properties > h2,
+  .properties > p,
+  .properties > dl {
+    grid-column: 1/-1;
+  }
+  .properties label {
+    margin: 10px 0;
+  }
+  .source-tag {
+    align-self: center;
+    justify-self: start;
+  }
+  .component-library {
+    order: 0;
+  }
+  .library-toolbar {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .library-toolbar span {
+    margin-left: 8px;
+  }
+  .search input {
+    width: 100px;
+  }
+  .search > span {
+    display: none;
+  }
+  .rail-actions {
+    display: none;
+  }
+  .component-rail {
+    padding-left: 14px;
+  }
+  .component-group {
+    padding-inline: 16px;
+  }
+  .group-items {
+    gap: 12px;
+  }
+  .library-note {
+    padding-inline: 14px;
+    line-height: 1.6;
+  }
+  footer {
+    padding: 12px 14px;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+</style>
+
+<style scoped>
+.photo-upload {
+  display: block;
+  margin: 20px 0;
+  line-height: 1.8;
+  font-size: 12px;
+}
+.photo-upload input {
+  max-width: 100%;
+}
+.photo-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+.photo-row button {
+  cursor: pointer;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  padding: 4px;
+  background: white;
+}
+.photo-row button[aria-pressed='true'] {
+  border: 2px solid #218db5;
+}
+.photo-row img {
+  display: block;
+  width: 48px;
+  height: 58px;
+  object-fit: cover;
 }
 </style>

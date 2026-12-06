@@ -1,10 +1,13 @@
 import JSZip from 'jszip'
+import { appleTemplate } from './appleTemplates'
+import { nativeTemplateFace, photoResources } from './nativeTemplateFaces'
+import { nativeSystemComplication } from './systemComplications'
 import { binaryPlist, PlistUID as UID } from './binaryPlist'
-import { labels, positions, validateDesign, type ModularDesign, type Position } from './modularDesign'
+import { labels, validateDesign, type ModularDesign, type Position } from './modularDesign'
 
 export const watchBundle = 'com.wristo.iwatch.watchkitapp'
 export const widgetExtension = watchBundle + '.countdown'
-export const nativePositions: Record<Position, string> = { topLeft: 'top left', center: 'center', bottomLeft: 'bottom left', bottomCenter: 'bottom center', bottomRight: 'bottom right' }
+export const nativePositions: Partial<Record<Position, string>> = { topLeft: 'top left', center: 'center', bottomLeft: 'bottom left', bottomCenter: 'bottom center', bottomRight: 'bottom right' }
 
 /** Schema sourced from a system share on iOS/watchOS 26.5 (2026-12-06).
  * Entity value shape is taken from WidgetKit's generated recommendations for ModularIntent.
@@ -46,12 +49,23 @@ function base64(bytes: Uint8Array): string {
   return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''))
 }
 export function nativeModularDocuments(design: ModularDesign) {
-  validateDesign(design)
-  const complications: Record<string, unknown> = { date: { app: 'date', 'date style': 'weekday and day' } }
-  const bundleIDs: Record<string, string> = { date: 'com.apple.nanotimekit.internal' }
-  const names: Record<string, string> = { date: 'Date' }
-  for (const position of positions) {
-    const key = nativePositions[position]
+  design = validateDesign(design)
+  const hasDate = design.template === 'modular' && design.showDate
+  const complications: Record<string, unknown> = hasDate ? { date: { app: 'date', 'date style': 'weekday and day' } } : {}
+  const bundleIDs: Record<string, string> = hasDate ? { date: 'com.apple.nanotimekit.internal' } : {}
+  const itemIDs: Record<string, number> = {}
+  const names: Record<string, string> = hasDate ? { date: 'Date' } : {}
+  for (const { position, native: key } of appleTemplate(design.template).slots) {
+    const slot = design.slots.find((s) => s.position === position)!
+    if (slot.source === 'off') continue
+    if (slot.source === 'system') {
+      const item = nativeSystemComplication(slot.systemId!)
+      complications[key] = item.binding
+      bundleIDs[key.replace(/ /g, '-')] = item.bundleID
+      names[key.replace(/ /g, '-')] = slot.systemId!
+      if (item.itemID) itemIDs[key.replace(/ /g, '-')] = item.itemID
+      continue
+    }
     complications[key] = {
       app: watchBundle,
       extension: watchBundle,
@@ -62,21 +76,16 @@ export function nativeModularDocuments(design: ModularDesign) {
     names[key.replace(/ /g, '-')] = `Wristo Studio · ${labels[position]}`
   }
   return {
-    face: {
-      customization: { color: 'multicolor', numerals: 'style 1', background: 'style 1' },
-      'analytics id': 'whistler-digital',
-      complications,
-      'face type': 'whistler-digital',
-      forMigration: false,
-      version: 4
-    },
-    metadata: { device_size: 8, complications_bundle_ids: bundleIDs, complications_item_ids: {}, complication_sample_templates: {}, complications_names: names, version: 2 }
+    face: { ...nativeTemplateFace(design.template), complications },
+    metadata: { device_size: 8, complications_bundle_ids: bundleIDs, complications_item_ids: itemIDs, complication_sample_templates: {}, complications_names: names, version: 2 }
   }
 }
 export async function buildModularWatchface(design: ModularDesign, previewPNG: Uint8Array): Promise<Uint8Array> {
+  design = validateDesign(design)
   const { face, metadata } = nativeModularDocuments(design)
   if (previewPNG.length < 24 || previewPNG.length > 5_000_000 || ![137, 80, 78, 71, 13, 10, 26, 10].every((b, i) => previewPNG[i] === b)) throw new Error('表盘预览不是有效 PNG')
   const zip = new JSZip()
+  for (const [path, bytes] of photoResources(design)) zip.file(path, bytes, { createFolders: false })
   zip.file('face.json', JSON.stringify(face))
   zip.file('metadata.json', JSON.stringify(metadata))
   zip.file('snapshot.png', previewPNG)
@@ -86,42 +95,60 @@ export async function buildModularWatchface(design: ModularDesign, previewPNG: U
     'Wristo/export.json',
     JSON.stringify({
       format: 'wristo-modular-export',
-      version: 1,
+      version: 2,
       design: 'Wristo/design.json',
       preview: 'local-render',
       validation: { structure: 'checked', systemImport: 'not_run', physicalWatch: 'not_run' },
-      nativeTemplate: { source: 'Apple system share', system: 'watchOS 26.5', faceType: 'whistler-digital' }
+      nativeTemplate: {
+        source: design.template === 'modular-compact' || design.template === 'modular-duo' ? 'watchOS runtime schema; import unverified' : 'Apple system share schema',
+        system: 'watchOS 26.5',
+        faceType: face['face type']
+      }
     }),
     { createFolders: false }
   )
   return zip.generateAsync({ type: 'uint8array', compression: 'STORE' })
 }
 export async function readModularWatchface(bytes: ArrayBuffer): Promise<ModularDesign> {
-  if (bytes.byteLength > 12_000_000) throw new Error('表盘文件过大')
+  if (bytes.byteLength > 20_000_000) throw new Error('表盘文件过大')
   const zip = await JSZip.loadAsync(bytes)
   const entries = Object.values(zip.files)
   const allowed = ['face.json', 'metadata.json', 'snapshot.png', 'no_borders_snapshot.png', 'Wristo/design.json', 'Wristo/export.json']
-  if (entries.length !== allowed.length || entries.some((f) => !allowed.includes(f.name))) throw new Error('不是受支持的 Wristo Modular 包')
+  if (entries.length > 17 || entries.some((f) => !allowed.includes(f.name) && !/^Resources\/(Images\.plist|photo-\d{2}\.jpg)$/.test(f.name))) throw new Error('不是受支持的 Wristo Modular 包')
   let total = 0
   for (const entry of entries) {
     const size = (entry as any)._data?.uncompressedSize
-    if (!Number.isFinite(size) || size < 0 || size > 5_000_000) throw new Error('表盘资源大小无效')
+    if (!Number.isFinite(size) || size < 0 || size > 6_100_000) throw new Error('表盘资源大小无效')
     total += size
   }
-  if (total > 12_000_000) throw new Error('表盘解压后过大')
+  if (total > 20_000_000) throw new Error('表盘解压后过大')
   const file = zip.file('Wristo/design.json')
-  if (!file || (file as any)._data?.uncompressedSize > 16384) throw new Error('文件不含有效的 Wristo Modular 设计')
+  if (!file || (file as any)._data?.uncompressedSize > 6_100_000) throw new Error('文件不含有效的 Wristo Modular 设计')
   await JSZip.loadAsync(bytes, { checkCRC32: true })
   const raw = await file.async('string')
   const design = validateDesign(JSON.parse(raw))
+  const resources = photoResources(design)
+  const expectedEntries = [...allowed, ...resources.map(([path]) => path)]
+  if (entries.length !== expectedEntries.length || entries.some((f) => !expectedEntries.includes(f.name))) throw new Error('表盘资源清单不匹配')
+  for (const [path, expectedBytes] of resources) {
+    const actualBytes = await zip.file(path)!.async('uint8array')
+    if (actualBytes.length !== expectedBytes.length || actualBytes.some((v, i) => v !== expectedBytes[i])) throw new Error('照片资源与设计不一致')
+  }
   const actual = JSON.parse(await zip.file('face.json')!.async('string'))
   const expected = nativeModularDocuments(design).face
   if (actual['face type'] !== expected['face type'] || actual.version !== 4) throw new Error('表盘模板不匹配')
-  for (const position of positions) {
-    const key = nativePositions[position]
-    const binding = actual.complications?.[key]
-    const target = expected.complications[key] as any
-    if (binding?.app !== watchBundle || binding?.descriptor?.kind !== 'WristoModular' || binding?.descriptor?.intent !== target.descriptor.intent) throw new Error('表盘槽位绑定与设计不一致')
+  const same = (a: unknown, b: unknown): boolean => {
+    if (a === b) return true
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
+    const left = a as Record<string, unknown>,
+      right = b as Record<string, unknown>
+    return Object.keys(left).length === Object.keys(right).length && Object.keys(left).every((key) => Object.prototype.hasOwnProperty.call(right, key) && same(left[key], right[key]))
+  }
+  if (!same(actual, expected)) throw new Error('表盘槽位绑定与设计不一致')
+  const metadata = JSON.parse(await zip.file('metadata.json')!.async('string'))
+  const expectedMetadata = nativeModularDocuments(design).metadata
+  for (const key of ['complications_bundle_ids', 'complications_item_ids'] as const) {
+    if (!same(metadata[key], expectedMetadata[key])) throw new Error('表盘应用元数据与绑定不一致')
   }
   return design
 }

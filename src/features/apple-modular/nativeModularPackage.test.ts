@@ -61,3 +61,46 @@ it('rejects missing configurations, invalid previews and tampered slot bindings'
   zip.remove('Wristo/design.json')
   await expect(readModularWatchface(arrayBuffer(await zip.generateAsync({ type: 'uint8array' })))).rejects.toThrow()
 })
+
+it('round trips mixed native/custom/off slots and omits disabled metadata', async () => {
+  const d = createDesign()
+  d.slots[0].source = 'system'
+  d.slots[0].systemId = 'battery'
+  d.slots[1].source = 'system'
+  d.slots[1].systemId = 'weather'
+  d.slots[3].source = 'off'
+  d.showDate = false
+  const docs = nativeModularDocuments(d)
+  expect(docs.face.complications['top left']).toEqual({ app: 'battery' })
+  expect((docs.face.complications.center as any).descriptor.kind).toBe('com.apple.weather.widget.conditions')
+  expect(docs.face.complications['bottom left']).toMatchObject({ app: 'com.wristo.iwatch.watchkitapp' })
+  expect(docs.face.complications).not.toHaveProperty('bottom center')
+  expect(docs.face.complications).not.toHaveProperty('date')
+  expect(docs.metadata.complications_bundle_ids).not.toHaveProperty('bottom-center')
+  expect(await readModularWatchface(arrayBuffer(await buildModularWatchface(d, png)))).toEqual(d)
+  const zip = await JSZip.loadAsync(await buildModularWatchface(d, png))
+  const metadata = docs.metadata
+  metadata.complications_bundle_ids['top-left'] = 'com.example.wrong'
+  zip.file('metadata.json', JSON.stringify(metadata))
+  await expect(readModularWatchface(arrayBuffer(await zip.generateAsync({ type: 'uint8array' })))).rejects.toThrow('元数据')
+})
+
+it('preserves every catalog binding and rejects placing it in an unsupported family', async () => {
+  const { systemComplications, supportsPosition, nativeSystemComplication } = await import('./systemComplications')
+  for (const item of systemComplications) {
+    for (const position of positions) {
+      const d = createDesign()
+      const slot = d.slots.find((s) => s.position === position)!
+      slot.source = 'system'
+      slot.systemId = item.id
+      if (!supportsPosition(item, position)) {
+        expect(() => nativeModularDocuments(d)).toThrow('不支持此位置')
+        continue
+      }
+      const docs = nativeModularDocuments(d)
+      const key = position.replace(/([A-Z])/g, ' $1').toLowerCase()
+      expect(docs.face.complications[key]).toEqual(nativeSystemComplication(item.id).binding)
+      expect(await readModularWatchface(arrayBuffer(await buildModularWatchface(d, png)))).toEqual(d)
+    }
+  }
+})

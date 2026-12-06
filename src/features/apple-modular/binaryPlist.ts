@@ -5,7 +5,7 @@
 export class PlistUID {
   constructor(readonly value: number) {}
 }
-type Plist = string | number | PlistUID | Plist[] | { [key: string]: Plist }
+type Plist = string | number | boolean | PlistUID | Plist[] | { [key: string]: Plist }
 export function binaryPlist(value: Plist): Uint8Array {
   type Node = { value: Plist; refs?: number[]; count?: number }
   const nodes: Node[] = []
@@ -45,7 +45,8 @@ export function binaryPlist(value: Plist): Uint8Array {
       const ascii = [...v].every((c) => c.charCodeAt(0) < 128)
       output.push(...marker(ascii ? 0x50 : 0x60, v.length))
       for (let i = 0; i < v.length; i++) output.push(...bytes(v.charCodeAt(i), ascii ? 1 : 2))
-    } else if (typeof v === 'number') output.push(...integer(v))
+    } else if (typeof v === 'boolean') output.push(v ? 0x09 : 0x08)
+    else if (typeof v === 'number') output.push(...integer(v))
     else if (v instanceof PlistUID) output.push(0x80 | (width(v.value) - 1), ...bytes(v.value, width(v.value)))
     else {
       output.push(...marker(Array.isArray(v) ? 0xa0 : 0xd0, node.count ?? node.refs!.length))

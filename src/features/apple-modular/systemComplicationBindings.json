@@ -1,0 +1,179 @@
+{
+  "weather": {
+    "binding": {
+      "app": "com.apple.weather.watchapp",
+      "descriptor": {
+        "containerBundleIdentifier": "com.apple.weather.watchapp",
+        "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets",
+        "kind": "com.apple.weather.widget.conditions"
+      },
+      "type": 56,
+      "extension": "com.apple.weather.watchapp"
+    },
+    "bundleID": "com.apple.weather.watchapp",
+    "itemID": null,
+    "sourceSHA256": "ec48145178e0fea344305c8b5bb252a76ed210a11b5611fb4c9d0306236b6203",
+    "sourcePosition": "center",
+    "faceType": "whistler-digital"
+  },
+  "temperature": {
+    "binding": {
+      "app": "com.apple.weather.watchapp",
+      "descriptor": {
+        "containerBundleIdentifier": "com.apple.weather.watchapp",
+        "kind": "com.apple.weather.widget.temperature",
+        "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+      },
+      "type": 56,
+      "extension": "com.apple.weather.watchapp"
+    },
+    "bundleID": "com.apple.weather.watchapp",
+    "itemID": null,
+    "sourceSHA256": "b8c9848b8df070bcfc912ca58ec17a15e0a842fed5678bd113da47caf2f78829",
+    "sourcePosition": "bottom center",
+    "faceType": "whistler-digital"
+  },
+  "activity": {
+    "binding": {
+      "app": "com.apple.ActivityMonitorApp",
+      "descriptor": {
+        "containerBundleIdentifier": "com.apple.ActivityMonitorApp",
+        "kind": "ActivityRingsComplication",
+        "extensionBundleIdentifier": "com.apple.ActivityMonitorApp.ActivityComplication"
+      },
+      "type": 56,
+      "extension": "com.apple.ActivityMonitorApp"
+    },
+    "bundleID": "com.apple.ActivityMonitorApp",
+    "itemID": null,
+    "sourceSHA256": "ec48145178e0fea344305c8b5bb252a76ed210a11b5611fb4c9d0306236b6203",
+    "sourcePosition": "bottom left",
+    "faceType": "whistler-digital"
+  },
+  "timer": {
+    "binding": {
+      "app": "timer"
+    },
+    "bundleID": "com.apple.private.NanoTimer",
+    "itemID": null,
+    "sourceSHA256": "ec48145178e0fea344305c8b5bb252a76ed210a11b5611fb4c9d0306236b6203",
+    "sourcePosition": "bottom center",
+    "faceType": "whistler-digital"
+  },
+  "battery": {
+    "binding": {
+      "app": "battery"
+    },
+    "bundleID": "com.apple.nanotimekit.battery",
+    "itemID": null,
+    "sourceSHA256": "ec48145178e0fea344305c8b5bb252a76ed210a11b5611fb4c9d0306236b6203",
+    "sourcePosition": "bottom right",
+    "faceType": "whistler-digital"
+  },
+  "date": {
+    "binding": {
+      "app": "com.apple.DateComplicationsHost",
+      "descriptor": {
+        "containerBundleIdentifier": "com.apple.DateComplicationsHost",
+        "kind": "com.apple.CalendarWidget.CalendarDateComplication",
+        "extensionBundleIdentifier": "com.apple.DateComplicationsHost.DateComplications"
+      },
+      "type": 56,
+      "extension": "com.apple.DateComplicationsHost"
+    },
+    "bundleID": "com.apple.DateComplicationsHost",
+    "itemID": null,
+    "sourceSHA256": "ec48145178e0fea344305c8b5bb252a76ed210a11b5611fb4c9d0306236b6203",
+    "sourcePosition": "top left",
+    "faceType": "whistler-digital"
+  },
+  "calendar": {
+    "binding": {
+      "app": "com.apple.NanoCalendar",
+      "descriptor": {
+        "kind": "com.apple.CalendarWidget.CalendarNextEventComplication",
+        "containerBundleIdentifier": "com.apple.NanoCalendar",
+        "extensionBundleIdentifier": "com.apple.NanoCalendar.WidgetExtension",
+        "intent": "YnBsaXN0MDDUAQIDBAUGBwpYJHZlcnNpb25ZJGFyY2hpdmVyVCR0b3BYJG9iamVjdHMSAAGGoF8QD05TS2V5ZWRBcmNoaXZlctEICVRyb290gAGqCwwjJCwwODxBRlUkbnVsbNsNDg8QERITFBUWFxgZGhgcHR4YGCEiXxAQZG9uYXRpb25NZXRhZGF0YV8QHV9zaG91bGRGb3J3YXJkVG9BcHBPblN1Y2NjZXNzViRjbGFzc18QD3JlY29yZERldmljZVVJRFxiYWNraW5nU3RvcmVaaWRlbnRpZmllcl8QFXBhcmFtZXRlckNvbWJpbmF0aW9uc1tyZWNvcmRSb3V0ZV8QFnJlY29yZERldmljZUlkZW50aWZpZXJdX2luZGV4aW5nSGFzaF5hdWRpb1Nlc3Npb25JRIAACIAJgACAA4ACgAeAAIAAEAAQAF8QJDc5QUI5NzY5LTM4QzUtNDI5Ri1BMTA1LTlGQzk4QUI3OEQzONQlJicPKCkqK18QF2NvZGFibGVEZXNjcmlwdGlvbkJ5dGVzVWJ5dGVzXxAZX25vbk5pbFJlcGVhdGVkQXR0cmlidXRlc08RHd1icGxpc3QwMNQAAQACAAMABAAFAAYABwAKWCR2ZXJzaW9uWSRhcmNoaXZlclQkdG9wWCRvYmplY3RzEgABhqBfEA9OU0tleWVkQXJjaGl2ZXLRAAgACVRyb290gAGvEHMACwAMAEUARgBHAFMAVABVAFYAhQCGAIcAiACOAJYAlwCYAJkAmgCiAKYAqwC0ALUAtgC7AMAAwwDEAMgAyQDXAN0A8gDzAPQA9QD6AQ8BEABAAREBJAA6ASYBJwEoASkBKgEvATMBOAE9AUIBRgFHAU0BTgFPAVMBWwFgAWQBdgF3AXgBeQF6AY4BjwGQAZEBowGkAakBrQGxAbYByQHKAd0B3gHqAe4B8gIHAggCCQIcAh0CKQItAjECRAJFAlECVQJZAm4CbwJ7An8CgAKEAogCiQKZApoCnwKgAqECogKjAqYCp1UkbnVsbN8QHAANAA4ADwAQABEAEgATABQAFQAWABcAGAAZABoAGwAcAB0AHgAfACAAIQAiACMAJAAlACYAJwAoACkAKQApACwALQAuAC8AMAApADIAMwApADUANgAyADgAMgA6ACkAMgA9AD4APwBAAEEAMgBDAERfEBRtYWluQnVuZGxlSWRlbnRpZmllcl8QE19pbnB1dEF0dHJpYnV0ZU5hbWVcc2VtYW50aWNSb290VXRpdGxlXxAUZGVzY3JpcHRpdmVUZXh0TG9jSURYdHlwZU5hbWVbZW50aXR5VmVyYnNfEBhkaXNwbGF5T3JkZXJlZEF0dHJpYnV0ZXNfEBBkZWZhdWx0SW1hZ2VOYW1lWmZvcmVncm91bmRfEBJfbG9jYWxpemF0aW9uVGFibGVfEBFfa2V5QXR0cmlidXRlTmFtZVYkY2xhc3NfEA9kZXNjcmlwdGl2ZVRleHRfEBZlbGlnaWJsZUZvclN1Z2dlc3Rpb25zXnZlcnNpb25pbmdIYXNoWmRlcHJlY2F0ZWRfEBJlbGlnaWJsZUZvcldpZGdldHNfEBhfY3VzdG9tTG9jYWxpemF0aW9uVGFibGVcY29uZmlndXJhYmxlVHZlcmJadGl0bGVMb2NJRFljbGFzc05hbWVeaW50ZW50Q2F0ZWdvcnlfEB1yZWZlcmVuY2VkQ29kYWJsZURlc2NyaXB0aW9uc18QGHVzZXJDb25maXJtYXRpb25SZXF1aXJlZF8QGWludGVudERlZmluaXRpb25OYW1lc3BhY2VaYXR0cmlidXRlc4AAgACAAIAKgG6ANoBwgDuAAAiAN4AAgHKAbQiAcQgJgAAIgG+AbIADEAGAPQiAAoAEVml4VEJLal8QKE5leHRFdmVudENvbXBsaWNhdGlvbkNvbmZpZ3VyYXRpb25JbnRlbnTTAEgASQAZAEoATgBSV05TLmtleXNaTlMub2JqZWN0c6MASwBMAE2ABYAGgAejAE8AUABRgAiAIIAlgBIQBhH//xAC3xAZAFcAEgBYAFkAGQBaAFsAXABdAF4AXwBgAGEAYgAgAGMAZABlAGYAZwBoAGkAagBrAGwAKQBuADIALABxACkAUwBuAHQAKQA6AHcAMgBDADoAewApAE0ACQB/AIAAgQCCAIMAMlhtZXRhZGF0YV5zdXBwb3J0c1NlYXJjaFtkaXNwbGF5TmFtZV8QEV9vcmlnaW5hbFR5cGVOYW1lWndpbmRvd1NpemVbX3R5cGVTdHJpbmdccmVsYXRpb25zaGlwXxASdW5zdXBwb3J0ZWRSZWFzb25zXxAac3VwcG9ydHNEeW5hbWljRW51bWVyYXRpb25dcHJvbXB0RGlhbG9nc15maXhlZFNpemVBcnJheV8QE29iamVjdFR5cGVOYW1lc3BhY2VfEBZfYXJyYXlTaXplc0J5U2l6ZUNsYXNzXWVudGl0eUtleXBhdGhfEBNkaXNwbGF5UHJpb3JpdHlSYW5rXxATX2NvZGFibGVEZXNjcmlwdGlvblhtb2RpZmllclxwcm9wZXJ0eU5hbWVeb2JqZWN0VHlwZU5hbWVdZGlzcGxheU5hbWVJRF8QEmNvZGFibGVEZXNjcmlwdGlvbl8QEnN1cHBvcnRzUmVzb2x1dGlvboAAgBsIgAqAH4AAgBuADIAACYAUCIACCYAcgACAB4ABEACACYAdgAuAHghZY2FsZW5kYXJzWUNhbGVuZGFyc1ZKZ3FzSnfTABkAiQCKAIsATwCNXxAQY29kYWJsZUF0dHJpYnV0ZV8QE19vcmlnaW5hbERpY3Rpb25hcnmAE4AIgA3TAEgASQAZAI8AkgBSogCQAJGADoAPogCTAJSAEIARgBJfECpJTkludGVudFBhcmFtZXRlclJlbGF0aW9uc2hpcFByZWRpY2F0ZU5hbWVfECdJTkludGVudFBhcmFtZXRlclJlbGF0aW9uc2hpcFBhcmVudE5hbWVfEBRCb29sZWFuSGFzRXhhY3RWYWx1ZV8QEW1pcnJvckNhbGVuZGFyQXBw0gCbAJwAnQCeWiRjbGFzc25hbWVYJGNsYXNzZXNfEBNOU011dGFibGVEaWN0aW9uYXJ5owCfAKAAoV8QE05TTXV0YWJsZURpY3Rpb25hcnlcTlNEaWN0aW9uYXJ5WE5TT2JqZWN00gCbAJwAowCkXxAeSU5Db2RhYmxlQXR0cmlidXRlUmVsYXRpb25zaGlwogClAKFfEB5JTkNvZGFibGVBdHRyaWJ1dGVSZWxhdGlvbnNoaXDSAEkAGQCnAKqiAKgAqYAVgBmAGtUArACtAK4ArwAZAE8AsQCyAFMAs18QEV9jb2RhYmxlQXR0cmlidXRlXGZvcm1hdFN0cmluZ15mb3JtYXRTdHJpbmdJRFR0eXBlgAiAFoAXgBhfEBBDaG9vc2UgQ2FsZW5kYXJzVnJXaGlwY9IAmwCcALcAuF8QHklOQ29kYWJsZUF0dHJpYnV0ZVByb21wdERpYWxvZ6MAuQC6AKFfEB5JTkNvZGFibGVBdHRyaWJ1dGVQcm9tcHREaWFsb2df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ZWN0LjFbTlMub2JqZWN0LjZbTlMub2JqZWN0LjNbTlMub2JqZWN0LjBbTlMub2JqZWN0LjWAT4A8gFyAVIBDgFeATYBhVllGYzJoT9IAmwCcApsCnF8QGElOVHlwZUNvZGFibGVEZXNjcmlwdGlvbqMCnQKeAKFfEBhJTlR5cGVDb2RhYmxlRGVzY3JpcHRpb25fEBRJTkNvZGFibGVEZXNjcmlwdGlvblZNTlQ5TmZfEDNTaG93cyB1cGNvbWluZyBldmVudHMgZnJvbSB0aGUgc3BlY2lmaWVkIGNhbGVuZGFycy5WYmFicWZ1VFZpZXfSAEkAGQKkAKqggBoTS3pLeyOE3vfSAJsAnAKoAqlfEBpJTkludGVudENvZGFibGVEZXNjcmlwdGlvbqQCqgKrAqwAoV8QGklOSW50ZW50Q29kYWJsZURlc2NyaXB0aW9uXxAYSU5Sb290Q29kYWJsZURlc2NyaXB0aW9uXxAUSU5Db2RhYmxlRGVzY3JpcHRpb24ACAAZACIALAAxADoAPwBRAFYAWwBdAUYBTAG/AdYB7AH5Af8CFgIfAisCRgJZAmQCeQKNApQCpgK/As4C2QLuAwkDFgMbAyYDMAM/A18DegOWA6EDowOlA6cDqQOrA60DrwOxA7MDtAO2A7gDugO8A70DvwPAA8EDwwPEA8YDyAPKA8wDzgPPA9ED0wPaBAUEEgQaBCUELAQuBDAEMgQ5BDsEPQQ/BEEEQwRGBEgErwS4BMcE0wTnBPIE/gULBSAFPQVLBVoFcAWJBZcFrQXDBcwF2QXoBfYGCwYgBiIGJAYlBicGKQYrBi0GLwYxBjIGNAY1BjcGOAY6BjwGPgZABkIGRAZGBkgGSgZLBlUGXwZmBnMGhgacBp4GoAaiBq8GtAa2BrgGvQa/BsEGwwbwBxoHMQdFB04HWQdiB3gHfweVB6IHqwe0B9UH2gf7CAQICQgLCA0IDwgkCDgIRQhUCFkIWwhdCF8IYQh0CHsIhAilCKwIzQjoCP0I/wkBCQMJBQkOCRYJGwkiCS8JMAkxCTMJQAlxCYQJhgmICYoJjAmOCZAJkgmUCZYJmAmaCZwJpQnGCc8J8AoLCiAKewp9Cn8KgAqCCoQKhgqICooKjAqNCo8KkAqRCpMKlQqXCpkKmwqdCp4KqAqxCscK0ArrCvILDQsiC30LfwuBC4ILhAuGC4gLiguMC44LjwuRC5ILkwuVC5cLmQubC50LnwugC7YLvQvmC/IL/wwRDCUMOgxIDFsMYAxiDGQMZgxoDGoMbAxuDHAMcgx0DHwMfQyDDIoMjwyWDJ8MwwzKDO4NCw0YDRoNHA0eDScNLA0uDTANMg1HDUkNSw1NDU8NZA1mDWgNag1sDXkNeg17DX0Nog2vDcINzA3ODdAN0g3tDgUODg4rDjAOTQ5eDmoOdg6CDoQOhg6IDooOkw6pDrAOxg7TDtwO3w7hDuMO8A7/DwEPAw8FDwcPCQ8LDw0PHA8eDyAPIg8kDyYPKA8qDywPLg8wDzIPNA+LD40Pjg+QD5IPlA+WD5gPmg+bD50Png+fD6EPow+lD6cPqQ+rD6wPwg/ZD+AQERAgEDUQRBBOEGMQeBB5EHsQfRB+EIAQgRCDEIUQhxCIEIoQkRCaEL0QxBDnEQQRERETERURFxEkESURJhEoETERTBFTEW4RgxHaEdwR3RHfEeER4xHlEecR6BHqEesR7BHuEfAR8hH0EfYR+BH5EggSXxJhEmISZBJmEmgSahJsEm0SbxJwEnEScxJ1EncSeRJ7En0SfhKJEroSuxK9Er8SwBLCEsMSxRLHEskSyhLMEtkS2xLdEt8S7BLtEu4S8BNLE00TTxNQE1ITVBNWE1gTWhNcE10TXxNgE2ETYxNlE2cTaRNrE20TbhN7E4ET2BPaE9sT3RPfE+ET4xPlE+YT6BPpE+oT7BPuE/AT8hP0E/YT9xQFFDYUNxQ5FDsUPBQ+FD8UQRRDFEUURhRIFFUUVxRZFFsUaBRpFGoUbBTDFMUUxhTIFMoUzBTOFNAU0RTTFNQU1RTXFNkU2xTdFN8U4RTiFPYVJxUoFSoVLBUtFS8VMBUyFTQVNhU3FTkVRhVIFUoVTBVZFVoVWxVdFbgVuhW8Fb0VvxXBFcMVxRXHFckVyhXMFc0VzhXQFdIV1BXWFdgV2hXbFfkWKhYrFi0WLxYwFjIWMxY1FjcWORY6FjwWSRZLFk0WTxZhFm4WbxZwFnIWfxaBFoMWhRaeFr8WyxbXFuMW7xb7FwcXExcVFxcXGRcbFx0XHxchFyMXKhczF04XVRdwF4cXjhfEF8sX0BfZF9oX3BflF+4YCxgUGDEYTAAAAAAAAAICAAAAAAAAAq0AAAAAAAAAAAAAAAAAABhjTxA4EgQKAhAB+v8fLoIBBFZpZXdYARIWY29tLmFwcGxlLk5hbm9DYWxlbmRhcngA+AH3vZOcsu+SvUuABIAG0i0PLi9aTlMub2JqZWN0c6CABdIxMjM0WiRjbGFzc25hbWVYJGNsYXNzZXNcTlNNdXRhYmxlU2V0ozU2N1xOU011dGFibGVTZXRVTlNTZXRYTlNPYmplY3TSMTI5OllJTkNvZGFibGWjOTs3WVBCQ29kYWJsZdM9LQ8+P0BXTlMua2V5c6CggAjSMTJCQ18QE05TTXV0YWJsZURpY3Rpb25hcnmjREU3XxATTlNNdXRhYmxlRGljdGlvbmFyeVxOU0RpY3Rpb25hcnnSMTJHSFhJTkludGVudKJHNwAIABEAGgAkACkAMgA3AEkATABRAFMAXgBkAHsAjgCuALUAxwDUAN8A9wEDARwBKgE5ATsBPAE+AUABQgFEAUYBSAFKAUwBTgF1AX4BmAGeAbofmx/WH9gf2h/fH+of6x/tH/If/SAGIBMgFyAkICogMyA4IEIgRiBQIFcgXyBgIGEgYyBoIH4ggiCYIKUgqiCzAAAAAAAAAgEAAAAAAAAASQAAAAAAAAAAAAAAAAAAILY="
+      },
+      "type": 56,
+      "extension": "com.apple.NanoCalendar"
+    },
+    "bundleID": "com.apple.NanoCalendar",
+    "itemID": 1108185179,
+    "sourceSHA256": "959a3414fe9db28cf3b10462cca7ccfa50a3a0d735e6f9d35e9e87b3dfd542e0",
+    "sourcePosition": "center",
+    "faceType": "whistler-digital"
+  },
+  "uv": {
+    "binding": {
+      "app": "weather uv index"
+    },
+    "bundleID": "com.apple.weather.watchapp",
+    "itemID": null,
+    "sourceSHA256": "46224c317c017c3e1387e0ed658c5676b06f2b180f4752cb17e0186bcea936df",
+    "sourcePosition": "bottom center",
+    "faceType": "whistler-digital"
+  },
+  "world-clock": {
+    "binding": {
+      "app": "world clock"
+    },
+    "bundleID": "com.apple.NanoWorldClock",
+    "itemID": null,
+    "sourceSHA256": "47bd53f3d64bc18eded09e737bcdf03784b912d50d13dc356d97b89214c2d20e",
+    "sourcePosition": "bottom left",
+    "faceType": "whistler-digital"
+  },
+  "heart-rate": {
+    "binding": {
+      "app": "com.apple.HeartRate",
+      "descriptor": {
+        "containerBundleIdentifier": "com.apple.HeartRate",
+        "kind": "HeartRateWidgetExtension",
+        "extensionBundleIdentifier": "com.apple.HeartRate.HeartRateWidgetExtension"
+      },
+      "type": 56,
+      "extension": "com.apple.HeartRate"
+    },
+    "bundleID": "com.apple.HeartRate",
+    "itemID": null,
+    "sourceSHA256": "96ddae3d4c23485e66f6d72cbea0caf0a0a8541de21738a5e42743245094296c",
+    "sourcePosition": "center",
+    "faceType": "whistler-digital"
+  },
+  "mindfulness": {
+    "binding": {
+      "app": "com.apple.Mind",
+      "descriptor": {
+        "containerBundleIdentifier": "com.apple.Mind",
+        "kind": "MindComplication",
+        "extensionBundleIdentifier": "com.apple.Mind.MindComplication"
+      },
+      "type": 56,
+      "extension": "com.apple.Mind"
+    },
+    "bundleID": "com.apple.Mind",
+    "itemID": null,
+    "sourceSHA256": "96ddae3d4c23485e66f6d72cbea0caf0a0a8541de21738a5e42743245094296c",
+    "sourcePosition": "bottom center",
+    "faceType": "whistler-digital"
+  },
+  "vitals": {
+    "binding": {
+      "app": "com.apple.NanoHealthBalance",
+      "descriptor": {
+        "containerBundleIdentifier": "com.apple.NanoHealthBalance",
+        "kind": "BalanceOneDayWidgetKind",
+        "extensionBundleIdentifier": "com.apple.NanoHealthBalance.NanoHealthBalanceWidgetExtension"
+      },
+      "type": 56,
+      "extension": "com.apple.NanoHealthBalance"
+    },
+    "bundleID": "com.apple.NanoHealthBalance",
+    "itemID": null,
+    "sourceSHA256": "96ddae3d4c23485e66f6d72cbea0caf0a0a8541de21738a5e42743245094296c",
+    "sourcePosition": "bottom right",
+    "faceType": "whistler-digital"
+  }
+}

@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { useRoute, useRouter } from 'vue-router'
+import { appleTemplates, type TemplateID } from './appleTemplates'
+import { createDesign } from './modularDesign'
+import AppleFacePreview from './AppleFacePreview.vue'
 const route = useRoute()
 const router = useRouter()
-function selectModular() {
-  void router.push({ path: '/apple-watch/modular', query: { new: crypto.randomUUID(), name: typeof route.query.name === 'string' ? route.query.name : '我的 Modular' } })
+const cards = appleTemplates.map((template) => ({ template, design: createDesign(template.id) }))
+function selectTemplate(id: TemplateID) {
+  void router.push({ path: `/apple-watch/${id}`, query: { new: crypto.randomUUID(), ...(typeof route.query.name === 'string' ? { name: route.query.name } : {}) } })
 }
 </script>
 <template>
@@ -11,30 +15,22 @@ function selectModular() {
     <header>
       <p>WRISTO STUDIO / APPLE WATCH</p>
       <h1>选择系统表盘模板</h1>
-      <p>从固定布局开始，在苹果画布中编辑每个复杂功能。</p>
+      <p>从固定布局开始，编辑照片与复杂功能。</p>
     </header>
     <div class="filters">
       <span class="selected">Apple Watch</span>
-      <span>系统模板</span>
+      <span>系统模板 · 8 款</span>
     </div>
-    <section>
-      <button class="template-card" @click="selectModular">
-        <div class="face">
-          <span class="circle top"></span>
-          <strong>10:09</strong>
-          <span class="rectangle"></span>
-          <div class="bottom">
-            <i></i>
-            <i></i>
-            <i></i>
-          </div>
-        </div>
-        <h2>Modular</h2>
-        <p>数字时间 · 一个矩形与四个圆形复杂功能</p>
-        <span class="open">进入苹果 Canvas →</span>
+    <section class="template-grid">
+      <button v-for="{ template, design } in cards" :key="template.id" class="template-card" @click="selectTemplate(template.id)">
+        <div class="thumbnail"><AppleFacePreview :design="design" schematic /></div>
+        <h2>{{ template.name }}</h2>
+        <p>{{ template.description }}</p>
+        <small>{{ template.compatibility }}</small>
+        <span class="open">开始编辑 →</span>
       </button>
     </section>
-    <p class="note">首版支持 Modular。系统时间与位置固定，复杂功能内容可独立编辑。</p>
+    <p class="note">系统时间与布局由 watchOS 管理。预览为布局示意，安装兼容性以设备实测为准。</p>
   </main>
 </template>
 <style scoped>
@@ -82,7 +78,7 @@ h1 {
   cursor: pointer;
   text-align: left;
   padding: 28px;
-  width: 300px;
+  width: 100%;
   border: 1px solid #dde3e8;
   border-radius: 18px;
   background: white;
@@ -156,5 +152,32 @@ h2 {
 }
 .note {
   margin-top: 30px;
+}
+</style>
+
+<style scoped>
+.template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 24px;
+}
+.thumbnail {
+  width: 154px;
+  height: 184px;
+  margin: 0 auto 26px;
+  border: 4px solid #797979;
+  border-radius: 26px;
+  overflow: hidden;
+  background: black;
+}
+.thumbnail :deep(.apple-face) {
+  transform: scale(0.5);
+  transform-origin: top left;
+}
+.template-card small {
+  display: block;
+  color: #73808a;
+  min-height: 32px;
+  line-height: 1.5;
 }
 </style>

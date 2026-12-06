@@ -17,7 +17,7 @@ describe('Modular portable designs', () => {
     const d = createDesign()
     d.slots[1].position = 'topLeft'
     expect(() => validateDesign(d)).toThrow()
-    expect(() => decodeDesign(JSON.stringify({ ...createDesign(), version: 2 }))).toThrow()
+    expect(() => decodeDesign(JSON.stringify({ ...createDesign(), version: 99 }))).toThrow()
   })
   it('rejects invalid content and oversized files', () => {
     for (const patch of [{ progress: NaN }, { progress: 1.1 }, { symbol: 'unknown' }, { color: 'url(https://example.org)' }, { text: '\n' }]) {
@@ -27,4 +27,19 @@ describe('Modular portable designs', () => {
     }
     expect(() => decodeDesign(' '.repeat(16385))).toThrow()
   })
+})
+
+it('migrates v1 without changing custom contents and rejects invalid mixed bindings', () => {
+  const legacy = { ...createDesign(), version: 1 } as any
+  delete legacy.showDate
+  legacy.slots.forEach((s: any) => delete s.source)
+  expect(decodeDesign(JSON.stringify(legacy)).slots.every((s) => s.source === 'wristo')).toBe(true)
+  const d = createDesign()
+  d.slots[0].source = 'system'
+  d.slots[0].systemId = 'calendar'
+  expect(() => validateDesign(d)).toThrow('不支持此位置')
+  d.slots[0].systemId = 'battery'
+  expect(validateDesign(d)).toEqual(d)
+  d.slots[0].source = 'off'
+  expect(() => validateDesign(d)).toThrow()
 })
