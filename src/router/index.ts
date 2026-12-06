@@ -1,3 +1,4 @@
+import { appleWatchRoutes } from '@/features/apple-modular/appleWatchRoutes'
 import { ElMessageBox } from 'element-plus'
 import { useI18n } from '@/i18n'
 import { promptStudioMembership } from '@/auth/promptStudioMembership'
@@ -24,6 +25,7 @@ const ensureDesignDataCatalog = (to: { path: string; fullPath: string }) =>
   shouldLoadDataCatalog(to.path) ? loadDesignDataCatalog(to.fullPath) : true
 
 const routes: RouteRecordRaw[] = [
+  ...appleWatchRoutes,
   {
     path: '/',
     redirect: (to) => ({ path: '/faces', query: to.query, hash: to.hash }),

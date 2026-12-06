@@ -8,6 +8,7 @@ import { BizErrorCode } from '@/config/errorCode'
 import { useUserStore } from '@/stores/user'
 
 export interface NewProjectOptions {
+  platform?: 'garmin' | 'apple'
   name: string
   appLanguage: 'eng' | 'zhs'
   publiclyVisible: boolean
@@ -80,6 +81,10 @@ export function useEditorEntry(options: {
       const settings = retrySettings ?? (options.chooseProject ? await options.chooseProject() : undefined)
       if (settings === null) {
         if (active && current === generation) await options.replace('/designs')
+        return
+      }
+      if (settings?.platform === 'apple') {
+        await options.replace({ path: '/apple-watch/templates', query: { name: settings.name } })
         return
       }
       retrySettings = settings

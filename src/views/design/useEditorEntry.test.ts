@@ -211,3 +211,11 @@ it('retries initialization without creating another cloud project or losing sele
   expect(initialized).toHaveBeenCalledOnce()
   s.scope.stop()
 })
+
+it('opens Apple templates without creating or loading a Garmin cloud design', async () => {
+  const s = setup('', { chooseProject: async () => ({ platform: 'apple', name: 'Apple Test', appLanguage: 'eng', publiclyVisible: false, allowRemix: false, useAi: false }) })
+  await s.open()
+  expect(mocks.replace).toHaveBeenCalledWith({ path: '/apple-watch/templates', query: { name: 'Apple Test' } })
+  expect(mocks.createDesign).not.toHaveBeenCalled(); expect(s.load).not.toHaveBeenCalled()
+  s.scope.stop()
+})

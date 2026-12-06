@@ -4,6 +4,10 @@
     <div class="project-columns">
       <section class="project-settings">
         <div class="section-label">{{ copy.settings }}</div>
+        <label class="field-label">{{ String(locale).startsWith('zh') ? '目标平台' : 'Platform' }}</label>
+        <el-radio-group v-model="form.platform" :disabled="locked" class="language-options" aria-label="Platform">
+          <el-radio-button value="garmin">Garmin</el-radio-button><el-radio-button value="apple">Apple Watch</el-radio-button>
+        </el-radio-group>
         <label class="field-label" for="new-project-name">{{ copy.name }}</label>
         <el-input id="new-project-name" v-model="form.name" :disabled="locked" maxlength="50" />
         <label class="field-label language-label">{{ copy.language }}</label>
@@ -11,20 +15,21 @@
           <el-radio-button value="eng">English</el-radio-button><el-radio-button value="zhs">中文</el-radio-button>
         </el-radio-group>
         <p class="hint">{{ copy.languageHint }}</p>
-        <div class="sharing-settings">
+        <div v-if="form.platform !== 'apple'" class="sharing-settings">
           <div class="setting-row"><div><strong>{{ copy.public }}</strong><p class="hint">{{ copy.publicHint }}</p></div><el-switch v-model="form.publiclyVisible" :disabled="locked" :aria-label="copy.public" /></div>
           <div class="setting-row"><div><strong>{{ copy.remix }}</strong><p class="hint">{{ copy.remixHint }}</p></div><el-switch v-model="form.allowRemix" :disabled="locked" :aria-label="copy.remix" /></div>
           <p class="hint">{{ copy.editLater }}</p>
         </div>
       </section>
-      <section class="creation-settings">
+      <section v-if="form.platform !== 'apple'" class="creation-settings">
         <div class="section-label">{{ copy.creation }}</div>
         <div class="setting-row"><div><strong><span class="spark">✦</span> {{ copy.ai }}</strong><p class="hint">{{ copy.aiHint }}</p></div><el-switch v-model="form.useAi" :disabled="locked" :aria-label="copy.ai" /></div>
         <AiWatchfaceDialog v-if="visible && form.useAi" ref="ai" embedded :model-value="true" project-id="new-project" :width="width" :height="height" :canvas-version="canvasVersion" :import-file="completeImport" @update:model-value="closeAi" />
       </section>
+      <section v-else class="creation-settings"><div class="section-label">APPLE WATCH</div><h3>选择系统模板，编辑复杂功能</h3><p class="hint">下一步选择 Modular 模板，进入苹果 Canvas。系统时间与布局固定，五个复杂功能位置可独立编辑。</p></section>
     </div>
     <p v-if="validation || error" class="validation" role="alert">{{ validation || error }}</p>
-    <template #footer><div class="project-footer"><p class="hint">{{ created ? copy.createdHint : form.useAi ? copy.aiFooter : copy.blankFooter }}</p><div><el-button :disabled="!canClose" @click="close">{{ created ? copy.continueEditing : copy.cancel }}</el-button><el-button type="primary" :loading="busy" :disabled="!canSubmit" @click="submit">{{ created ? copy.generate : form.useAi ? copy.createAi : copy.create }}</el-button></div></div></template>
+    <template #footer><div class="project-footer"><p class="hint">{{ form.platform === 'apple' ? '下一步：选择苹果系统表盘模板' : created ? copy.createdHint : form.useAi ? copy.aiFooter : copy.blankFooter }}</p><div><el-button :disabled="!canClose" @click="close">{{ created ? copy.continueEditing : copy.cancel }}</el-button><el-button type="primary" :loading="busy" :disabled="!canSubmit" @click="submit">{{ form.platform === 'apple' ? '选择模板' : created ? copy.generate : form.useAi ? copy.createAi : copy.create }}</el-button></div></div></template>
   </el-dialog>
 </template>
 <script setup lang="ts">
@@ -43,7 +48,7 @@ const copy = computed(() => String(locale.value).startsWith('zh') ? {
   title: 'New project', subtitle: 'Set up your watch face, or let AI help with the first draft.', settings: 'PROJECT SETTINGS', name: 'Application name', language: 'Application language', languageHint: 'Used for watch face content, independently of the Studio interface.', public: 'Publicly visible', publicHint: 'Show your work on Faces for others to discover.', remix: 'Allow others to copy', remixHint: 'When public, others can copy and edit their own version.', editLater: 'You can change the name and sharing settings later.', creation: 'CREATION METHOD', ai: 'Create with AI', aiHint: 'Describe your idea to generate an editable watch face.', blankFooter: 'Create a blank project and open the editor.', aiFooter: 'Continue in the editor once generation finishes.', createdHint: 'Project created. Generate a design or continue editing.', continueEditing: 'Continue editing', cancel: 'Cancel', create: 'Create project', createAi: 'Create and generate', generate: 'Generate / Retry', required: 'Enter an application name.',
 })
 const suffix = customAlphabet('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', 6)
-const form = reactive<NewProjectOptions>({ name: '', appLanguage: 'eng', publiclyVisible: true, allowRemix: false, useAi: false })
+const form = reactive<NewProjectOptions>({ platform: 'garmin', name: '', appLanguage: 'eng', publiclyVisible: true, allowRemix: false, useAi: false })
 const visible = ref(false)
 const creating = ref(false)
 const created = ref(false)
@@ -52,11 +57,11 @@ const ai = ref<InstanceType<typeof AiWatchfaceDialog>>()
 const busy = computed(() => creating.value || !!ai.value?.submitting || !!ai.value?.pending || !!ai.value?.importing)
 const canClose = computed(() => !creating.value && !ai.value?.submitting && !ai.value?.importing)
 const locked = computed(() => creating.value || created.value || retrying.value)
-const canSubmit = computed(() => !busy.value && !!form.name.trim() && (!form.useAi || !!ai.value?.canGenerate))
+const canSubmit = computed(() => !busy.value && !!form.name.trim() && (form.platform === 'apple' || !form.useAi || !!ai.value?.canGenerate))
 let resolveChoice: ((value: NewProjectOptions | null) => void) | undefined
 function show(): Promise<NewProjectOptions | null> {
   resolveChoice?.(null)
-  Object.assign(form, { name: `App${suffix()}`, appLanguage: 'eng', publiclyVisible: true, allowRemix: false, useAi: false })
+  Object.assign(form, { platform: 'garmin', name: `App${suffix()}`, appLanguage: 'eng', publiclyVisible: true, allowRemix: false, useAi: false })
   created.value = false; creating.value = false; retrying.value = false; validation.value = ''; visible.value = true
   return new Promise(resolve => { resolveChoice = resolve })
 }
@@ -69,7 +74,8 @@ async function submit() {
   if (retrying.value) { creating.value = true; emit('retry'); return }
   if (created.value) { await ai.value?.generate(); return }
   creating.value = true
-  resolveChoice?.({ ...form, name: form.name.trim() }); resolveChoice = undefined
+  const { platform, ...settings } = form
+  resolveChoice?.({ ...settings, ...(platform === 'apple' ? { platform, useAi: false } : {}), name: form.name.trim() }); resolveChoice = undefined
 }
 async function initialized() {
   creating.value = false; created.value = true; retrying.value = false

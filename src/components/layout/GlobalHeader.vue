@@ -13,6 +13,7 @@
         :class="{ active: isActive(item.to) }"
         :aria-current="isActive(item.to) ? 'page' : undefined"
       >{{ t(item.label) }}</RouterLink>
+      <RouterLink to="/apple-watch/templates" class="nav-link">Apple Watch</RouterLink>
     </nav>
     <div class="header-tools">
       <RouterLink to="/tokens" class="tokens-link" :aria-label="t('tokens.nav')" :title="t('tokens.nav')">

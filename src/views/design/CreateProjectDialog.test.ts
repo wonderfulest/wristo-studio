@@ -35,7 +35,7 @@ beforeEach(() => {
 afterEach(() => { wrappers.splice(0).forEach(w => w.unmount()); vi.useRealTimers() })
 it('defaults to English and hides AI fields without fetching AI services', async () => {
   const s = setup(); await flushPromises()
-  expect(s.wrapper.get('[role="group"]').attributes('data-value')).toBe('eng')
+  expect(s.wrapper.findAll('[role="group"]')[1].attributes('data-value')).toBe('eng')
   expect(s.wrapper.find('textarea').exists()).toBe(false)
   expect(mocks.capabilities).not.toHaveBeenCalled()
   await s.button('取消').trigger('click')
@@ -44,7 +44,7 @@ it('defaults to English and hides AI fields without fetching AI services', async
 it('submits the selected name, language and independent sharing switches once', async () => {
   const s = setup(); await flushPromises()
   await s.wrapper.get('#new-project-name').setValue('  Orbit  ')
-  s.wrapper.findComponent({ name: 'ElRadioGroup' }).vm.$emit('update:modelValue', 'zhs')
+  s.wrapper.findAllComponents({ name: 'ElRadioGroup' })[1].vm.$emit('update:modelValue', 'zhs')
   await s.wrapper.get('[aria-label="对外公开"]').trigger('click')
   await s.wrapper.get('[aria-label="允许他人复制"]').trigger('click')
   await s.button('创建项目').trigger('click')
@@ -86,4 +86,13 @@ it('prevents AI submission with insufficient points but allows blank creation', 
   expect(s.button('创建并生成').attributes('disabled')).toBeDefined()
   await s.wrapper.get('[aria-label="使用 AI 生成"]').trigger('click')
   expect(s.button('创建项目').attributes('disabled')).toBeUndefined()
+})
+
+it('routes Apple creation to template selection without AI controls', async () => {
+  const s = setup(); await flushPromises()
+  s.wrapper.findAllComponents({ name: 'ElRadioGroup' })[0].vm.$emit('update:modelValue', 'apple')
+  await flushPromises()
+  expect(s.wrapper.find('[aria-label="使用 AI 生成"]').exists()).toBe(false)
+  await s.button('选择模板').trigger('click')
+  expect(await s.choice).toMatchObject({ platform: 'apple', useAi: false })
 })
