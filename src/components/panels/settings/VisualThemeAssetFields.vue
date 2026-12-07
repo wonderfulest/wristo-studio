@@ -19,7 +19,14 @@
             {{ t('visualTheme.clearAsset') }}
           </el-button>
         </div>
+        <el-image
+          v-if="field.slot === 'background' && theme.assets.background?.imageUrl"
+          :src="theme.assets.background.imageUrl"
+          fit="contain"
+          style="width: 120px; height: 120px"
+        />
         <AssetPicker
+          v-if="field.slot !== 'background'"
           :selected-url="theme.assets[field.slot]?.imageUrl || ''"
           :selected-asset-id="theme.assets[field.slot]?.assetId ?? undefined"
           :asset-type="field.assetType"
@@ -66,6 +73,7 @@ const fields: Array<{ slot: VisualThemeAssetSlot; label: string; assetType: Anal
 const visibleFields = computed(() => fields.filter((field) => props.availableSlots.includes(field.slot)))
 
 const selectAsset = (slot: VisualThemeAssetSlot, url: string, asset: AnalogAssetVO) => {
+  if (slot === 'background') return
   const originalUrl = asset?.file?.url || asset?.file?.previewUrl || url
   const next: VisualThemeAssetRef = {
     assetId: Number.isInteger(asset?.id) ? asset.id : null,

@@ -59,7 +59,7 @@ export function syncLayersFromCanvas(): void {
     const id = String(obj.id)
     const storedConfig = elementDataStore.getElementConfig(id) as any
     if (storedConfig && Object.prototype.hasOwnProperty.call(storedConfig, 'layoutVisibility')) obj.layoutVisibility = storedConfig.layoutVisibility
-    const displayStates = normalizeDisplayStates(obj.displayStates ?? storedConfig?.displayStates)
+    const displayStates = normalizeDisplayStates(obj.displayStates ?? storedConfig?.displayStates, storedConfig ?? obj)
     obj.displayStates = displayStates
     return {
       id,
@@ -79,7 +79,7 @@ export function syncLayersFromCanvas(): void {
     if (storedConfig && Object.prototype.hasOwnProperty.call(storedConfig, 'layoutVisibility')) backgroundObj.layoutVisibility = storedConfig.layoutVisibility
     const locked = Boolean(backgroundObj.locked ?? isDefaultBackgroundElement(backgroundObj))
     const selectable = Boolean(backgroundObj.selectable ?? !locked)
-    const displayStates = normalizeDisplayStates(backgroundObj.displayStates ?? storedConfig?.displayStates)
+    const displayStates = normalizeDisplayStates(backgroundObj.displayStates ?? storedConfig?.displayStates, storedConfig ?? backgroundObj)
     backgroundObj.displayStates = displayStates
     nextLayers.unshift({
       id: bgId,

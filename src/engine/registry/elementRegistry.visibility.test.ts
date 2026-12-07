@@ -60,3 +60,31 @@ describe('element registry dynamic visibility', () => {
     })
   })
 })
+
+
+describe('ambient defaults at the config boundary', () => {
+  it.each([false, true])('loads old configs and preserves saved settings (decoder: %s)', withDecoder => {
+    for (const eleType of ['time', 'date', 'image']) {
+      registerElement(eleType, {
+        add: () => ({}) as any,
+        encode: element => ({ ...element }) as any,
+        ...(withDecoder ? { decode: () => ({}) } : {}),
+      })
+    }
+    const cases = [
+      { id: 'hour', eleType: 'time', formatter: 2, ambient: true },
+      { id: 'minute', eleType: 'time', formatter: 3, ambient: true },
+      { id: 'second', eleType: 'time', formatter: 4, ambient: false },
+      { id: 'date', eleType: 'date', ambient: true },
+      { id: 'image', eleType: 'image', ambient: false },
+    ]
+    for (const { ambient, ...config } of cases) {
+      const decoded = decodeElementConfig(config as any)!
+      expect(decoded.displayStates).toEqual({ active: true, ambient })
+      expect(encodeElementByRegistry(decoded as any)?.displayStates).toEqual(decoded.displayStates)
+      const explicit = { ...config, displayStates: { active: false, ambient: !ambient } }
+      expect(decodeElementConfig(explicit as any)?.displayStates).toEqual(explicit.displayStates)
+      expect(encodeElementByRegistry(explicit as any)?.displayStates).toEqual(explicit.displayStates)
+    }
+  })
+})

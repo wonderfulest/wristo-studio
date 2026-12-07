@@ -48,7 +48,7 @@ export function verifyDesignConfig(config: Pick<RuntimeDesignConfig, 'properties
       }
     }
 
-    const displayStates = normalizeDisplayStates(element.displayStates)
+    const displayStates = normalizeDisplayStates(element.displayStates, element)
     if (displayStates.active && !displayStates.ambient) {
       issues.push({
         code: 'ambient-hidden',

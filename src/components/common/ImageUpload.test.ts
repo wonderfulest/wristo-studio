@@ -45,3 +45,23 @@ it('clears pending state on failure so a reopened panel can retry', async () => 
   expect(reopened.find('.mask').exists()).toBe(false)
   reopened.unmount()
 })
+
+it('blocks background file uploads and drops while keeping deletion available', async () => {
+  vi.mocked(uploadImage).mockClear()
+  const wrapper = mount(ImageUpload, {
+    props: { aspectCode: 'background', modelValue: 123, previewUrl: 'existing.png' },
+    global: { stubs: {
+      'el-upload': { template: '<input type="file" />' },
+      'el-image': true,
+      'el-button': { emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' },
+    } },
+  })
+  expect(wrapper.find('input[type="file"]').exists()).toBe(false)
+  expect(wrapper.find('.placeholder').exists()).toBe(false)
+  const file = new File(['image'], 'new.png', { type: 'image/png' })
+  await (wrapper.vm as any).uploadRawFile(file)
+  await (wrapper.vm as any).onDrop({ dataTransfer: { files: [file] } })
+  expect(uploadImage).not.toHaveBeenCalled()
+  await wrapper.find('button').trigger('click')
+  expect(wrapper.emitted('update:modelValue')).toEqual([[undefined]])
+})

@@ -273,7 +273,7 @@ export function useDesignLoader(options: UseDesignLoaderOptions) {
     elements.forEach((element) => {
       const id = (element as any)?.id
       if (id == null) return
-      displayStatesById.set(String(id), normalizeDisplayStates((element as any).displayStates))
+      displayStatesById.set(String(id), normalizeDisplayStates((element as any).displayStates, element))
     })
 
     const objects = canvas.getObjects?.() || []
@@ -281,7 +281,7 @@ export function useDesignLoader(options: UseDesignLoaderOptions) {
       const id = obj?.id
       if (id == null) return
 
-      const savedDisplayStates = displayStatesById.get(String(id)) ?? normalizeDisplayStates((elementDataStore.getElementConfig(String(id)) as any)?.displayStates ?? obj.displayStates)
+      const savedDisplayStates = displayStatesById.get(String(id)) ?? normalizeDisplayStates((elementDataStore.getElementConfig(String(id)) as any)?.displayStates ?? obj.displayStates, elementDataStore.getElementConfig(String(id)) ?? obj)
       const visible = getDisplayState(savedDisplayStates, layerStore.previewMode)
 
       obj.displayStates = savedDisplayStates

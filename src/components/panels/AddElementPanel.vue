@@ -57,7 +57,7 @@ import {
   getUnusedMetricPropertyKey,
 } from '@/elements/common/settings/propertyBinding'
 import type { PropertyItem } from '@/types/properties'
-import { DEFAULT_DISPLAY_STATES } from '@/utils/displayStates'
+import { normalizeDisplayStates } from '@/utils/displayStates'
 import { VISUAL_THEME_COLOR_BINDINGS } from '@/engine/services/visualThemeElementFields'
 import { useI18n } from '@/i18n'
 import {
@@ -257,7 +257,7 @@ const createBlankTimeHandsConfigs = (includeCenterCap: boolean): AnyElementConfi
 
   return types.map(type => ({
     ...elementConfigs.hands[type],
-    displayStates: DEFAULT_DISPLAY_STATES,
+    displayStates: normalizeDisplayStates(undefined, elementConfigs.hands[type]),
   } as AnyElementConfig))
 }
 
@@ -307,7 +307,7 @@ const addElementByType = async (_category: string, elementType: string, config: 
       top: (config as any).top ?? centerY ?? (config as any).top,
       originX: (config as any).originX ?? 'center',
       originY: (config as any).originY ?? 'center',
-      displayStates: DEFAULT_DISPLAY_STATES,
+      displayStates: normalizeDisplayStates(config.displayStates, config),
     }
     if (hasIconFont({ eleType: elementType } as any)) {
       const iconFontSlug = iconFontStrategyStore.currentIconFontSlug

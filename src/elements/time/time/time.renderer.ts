@@ -1,4 +1,5 @@
 import { nanoid } from 'nanoid'
+import { normalizeDisplayStates } from '@/utils/displayStates'
 import { FabricText, TextProps } from 'fabric'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useLayerStore } from '@/stores/layerStore'
@@ -42,6 +43,7 @@ export async function createTime(
   renderContext?: ElementRenderContext,
 ): Promise<FabricElement> {
   config = normalizeHourFormatRenderConfig(config)
+  config = { ...config, displayStates: normalizeDisplayStates(config.displayStates, config) }
   assertElementRenderCurrent(renderContext)
   const canvasStore = useCanvasStore()
   const layerStore = useLayerStore()
@@ -98,6 +100,7 @@ export async function createTime(
     const timeOptions: Partial<TimeElementOptions> = {
       id,
       eleType: 'time',
+      displayStates: config.displayStates,
       left: config.left,
       top: config.top,
       originX: config.originX as any,

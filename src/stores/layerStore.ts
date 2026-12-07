@@ -48,7 +48,7 @@ export const useLayerStore = defineStore('layerStore', {
       let changed = false
       this.layers.forEach((layer) => {
         const previousVisible = layer.visible
-        const displayStates = normalizeDisplayStates(layer.displayStates)
+        const displayStates = normalizeDisplayStates(layer.displayStates, layer.element ?? layer)
         layer.displayStates = displayStates
         const tokenValues = useExpressionPreviewStore().tokenValues
         layer.visible = resolveElementVisibility({
@@ -100,7 +100,7 @@ export const useLayerStore = defineStore('layerStore', {
       }
       const id = String(element.id)
       const storedConfig = useElementDataStore().getElementConfig(id) as any
-      const displayStates = normalizeDisplayStates((element as any).displayStates ?? storedConfig?.displayStates)
+      const displayStates = normalizeDisplayStates((element as any).displayStates ?? storedConfig?.displayStates, storedConfig ?? element)
       const visibility = (element as any).visibility ?? storedConfig?.visibility
       element.layoutVisibility = element.layoutVisibility ?? storedConfig?.layoutVisibility
       ;(element as any).displayStates = displayStates
@@ -134,7 +134,7 @@ export const useLayerStore = defineStore('layerStore', {
     setLayers(nextLayers: LayerElement[]): void {
       this.layers = nextLayers.filter(l => !l.element?.excludeFromExport).map((l) => ({
         ...l,
-        displayStates: normalizeDisplayStates(l.displayStates ?? (l.element as any)?.displayStates),
+        displayStates: normalizeDisplayStates(l.displayStates ?? (l.element as any)?.displayStates, l.element ?? l),
         visibility: l.visibility ?? (l.element as any)?.visibility,
         visible: true,
         element: markRaw(l.element),

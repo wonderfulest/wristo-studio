@@ -64,7 +64,7 @@ export const encodeElementByRegistry = (
 
   const normalized = normalizeFontSizeFields(encoded as unknown as Record<string, unknown>) as unknown as AnyElementConfig
   Object.assign(normalized as any, collectExplicitColorBindings(element as unknown as Record<string, unknown>))
-  ;(normalized as any).displayStates = normalizeDisplayStates((element as any).displayStates ?? (encoded as any).displayStates)
+  ;(normalized as any).displayStates = normalizeDisplayStates((element as any).displayStates ?? (encoded as any).displayStates, normalized)
   if ((element as any).layerName !== undefined) {
     ;(normalized as any).layerName = (element as any).layerName
   }
@@ -95,7 +95,7 @@ export const decodeElementConfig = (
   if (!decoder) {
     // 未提供专门的 decoder，则直接返回原始配置
     const normalized = normalizeFontSizeFields(config as unknown as Record<string, unknown>) as unknown as AnyElementConfig
-    ;(normalized as any).displayStates = normalizeDisplayStates((config as any).displayStates)
+    ;(normalized as any).displayStates = normalizeDisplayStates((config as any).displayStates, config)
     return normalized
   }
 
@@ -104,6 +104,6 @@ export const decodeElementConfig = (
     ...config,
     ...(partial as object),
   } as Record<string, unknown>) as unknown as AnyElementConfig
-  ;(normalized as any).displayStates = normalizeDisplayStates((partial as any)?.displayStates ?? (config as any).displayStates)
+  ;(normalized as any).displayStates = normalizeDisplayStates((partial as any)?.displayStates ?? (config as any).displayStates, normalized)
   return normalized
 }

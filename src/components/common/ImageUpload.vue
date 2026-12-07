@@ -1,6 +1,17 @@
 <template>
   <div class="image-upload">
+    <div v-if="backgroundOnly" class="background-preview">
+      <el-image v-if="displayPreviewUrl" :src="displayPreviewUrl" fit="contain" style="width: 120px; height: 120px" />
+      <el-button
+        v-if="displayPreviewUrl || modelValue"
+        type="danger"
+        size="small"
+        :aria-label="t('common.delete')"
+        @click="clear"
+      >{{ t('common.delete') }}</el-button>
+    </div>
     <el-upload
+      v-else
       class="upload"
       :show-file-list="false"
       :http-request="doUpload"
@@ -91,6 +102,9 @@ const props = defineProps({
     default: '',
   },
 })
+
+// Legacy background images can only be removed; new backgrounds use image elements.
+const backgroundOnly = computed(() => props.aspectCode === 'background')
 
 const emit = defineEmits(['update:modelValue', 'uploaded'])
 
@@ -249,6 +263,7 @@ watch(
 )
 
 const beforeUpload = (file) => {
+  if (backgroundOnly.value) return false
   const isImage = file.type.startsWith('image/')
   if (!isImage) {
     ElMessage.error(t('image.onlyImages'))
@@ -303,11 +318,11 @@ const doUpload = async (options) => {
 }
 
 const onDragEnter = () => {
-  if (uploading.value) return
+  if (backgroundOnly.value || uploading.value) return
   dragOver.value = true
 }
 const onDragOver = () => {
-  if (uploading.value) return
+  if (backgroundOnly.value || uploading.value) return
   dragOver.value = true
 }
 const onDragLeave = () => {
@@ -315,7 +330,7 @@ const onDragLeave = () => {
 }
 const onDrop = async (evt) => {
   dragOver.value = false
-  if (uploading.value) return
+  if (backgroundOnly.value || uploading.value) return
   const file = evt.dataTransfer?.files?.[0]
   if (!file) return
   await uploadRawFile(file)
@@ -330,6 +345,7 @@ const clear = () => {
 <style scoped src="@/assets/styles/image-remove.css"></style>
 
 <style scoped>
+.background-preview { display: flex; align-items: center; gap: 8px; }
 .image-upload { display: inline-flex; }
 .upload { display: inline-flex; }
 .box {

@@ -107,12 +107,12 @@ export async function addElement(
     throw new Error(`[ElementManager] addElement: unknown type ${type}`)
   }
   assertElementRenderCurrent(renderContext)
-  ;(config as any).displayStates = normalizeDisplayStates((config as any).displayStates)
+  ;(config as any).displayStates = normalizeDisplayStates((config as any).displayStates, config)
   // 标准化调用：由调用方保证 config.eleType 与 type 一致
   const element = await handler.add(config, renderContext) as FabricElement | null | undefined
   assertElementRenderCurrent(renderContext)
   if (element) {
-    ;(element as any).displayStates = normalizeDisplayStates((element as any).displayStates ?? (config as any).displayStates)
+    ;(element as any).displayStates = normalizeDisplayStates((config as any).displayStates, config)
     applySharedElementPatch(element, config)
     const canvas = useCanvasStore().canvas
     if (canvas && element.interaction?.action === 'complication') installInteractionGuides(canvas as any)

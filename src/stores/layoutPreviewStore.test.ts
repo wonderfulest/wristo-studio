@@ -30,6 +30,31 @@ describe('layout preview', () => {
     expect(layers.layers[0].visible).toBe(true)
   })
 
+  it('uses element defaults on creation and keeps toggles across preview switches', () => {
+    const layers = useLayerStore()
+    const configs = [
+      { id: 'hour', eleType: 'time', formatter: 2 },
+      { id: 'minute', eleType: 'time', formatter: 3 },
+      { id: 'second', eleType: 'time', formatter: 4 },
+      { id: 'date', eleType: 'date' },
+      { id: 'image', eleType: 'image' },
+    ]
+    configs.forEach(config => {
+      useElementDataStore().upsertElement(config as any)
+      layers.addLayer({ ...config } as any)
+    })
+    expect(layers.layers.map(layer => layer.visible)).toEqual([true, true, true, true, true])
+    layers.setPreviewMode('ambient')
+    expect(layers.layers.map(layer => layer.visible)).toEqual([true, true, false, true, false])
+    layers.toggleLayerVisibility('image')
+    layers.toggleLayerVisibility('hour')
+    layers.setPreviewMode('active')
+    layers.setPreviewMode('ambient')
+    expect(layers.layers.map(layer => layer.visible)).toEqual([false, true, false, true, true])
+    expect(useElementDataStore().getElementConfig('image')?.displayStates?.ambient).toBe(true)
+    expect(useElementDataStore().getElementConfig('hour')?.displayStates?.ambient).toBe(false)
+  })
+
   it('switches layers without changing the published default or dynamic expression', () => {
     const properties = usePropertiesStore()
     properties.loadProperties({ layout: config })
@@ -103,7 +128,7 @@ describe('layout preview', () => {
     const elements = useElementDataStore()
     const layers = useLayerStore()
     const make = (id: string, width: number, values: number[]) => {
-      const object = { id, eleType: 'text', text: id, left: 10, top: 20, width, height: 20, originX: 'center', originY: 'center', layoutVisibility: { propertyKey: 'layout', values }, set(patch: object) { Object.assign(this, patch) }, getBoundingRect() { return { left: this.left - width / 2, top: this.top - 10, width, height: 20 } } }
+      const object = { id, eleType: 'text', displayStates: { active: true, ambient: true }, text: id, left: 10, top: 20, width, height: 20, originX: 'center', originY: 'center', layoutVisibility: { propertyKey: 'layout', values }, set(patch: object) { Object.assign(this, patch) }, getBoundingRect() { return { left: this.left - width / 2, top: this.top - 10, width, height: 20 } } }
       elements.upsertElement(object as any)
       layers.addLayer(object as any)
       return object
