@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FileDropZone from '@/components/common/FileDropZone.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
@@ -275,7 +276,10 @@ async function download() {
     exporting.value = false
   }
 }
+const importingDesign = ref(false)
 async function load(event: Event) {
+  if (importingDesign.value) return
+  importingDesign.value = true
   const input = event.target as HTMLInputElement
   try {
     const file = input.files?.[0]
@@ -305,8 +309,10 @@ async function load(event: Event) {
   } catch (e) {
     applying = false
     message.value = String(e)
+  } finally {
+    importingDesign.value = false
+    input.value = ''
   }
-  input.value = ''
 }
 function duplicate() {
   clearTimeout(saveTimer)
@@ -425,6 +431,7 @@ onBeforeUnmount(() => {
         :design="design"
         :photo-index="photoIndex"
         :uploading="uploading"
+        :importing="importingDesign"
         @add="addPhotos"
         @remove="removePhoto"
         @move="movePhoto"
@@ -459,10 +466,10 @@ onBeforeUnmount(() => {
             <p class="muted">系统时间、布局和字体由 watchOS 管理。</p>
             <p v-if="design.template !== 'modular'" class="muted">新增模板导出为开发包，原生安装待验证；当前 iPhone App 尚不支持新增模板的自定义组件同步。</p>
           </div>
-          <label class="import">
+          <FileDropZone :disabled="importingDesign"><label class="import">
             导入 .watchface
-            <input type="file" accept=".watchface" @change="load" />
-          </label>
+            <input type="file" accept=".watchface" :disabled="importingDesign" @change="load" />
+          </label></FileDropZone>
         </aside>
         <section class="preview-area" :aria-label="`${template.name} 布局示意`">
           <div class="canvas-caption">

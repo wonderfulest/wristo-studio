@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { createPinia } from 'pinia'
 import { mount, flushPromises } from '@vue/test-utils'
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -21,7 +22,7 @@ import ModularEditor from './ModularEditor.vue'
 import { createDesign } from './modularDesign'
 let wrapper: ReturnType<typeof mount>
 const setup = (props: Record<string, any> = {}) => {
-  wrapper = mount(ModularEditor, { props: { templateId: 'modular', ...props }, global: { stubs: { RouterLink: { template: '<a><slot /></a>' }, AppleFacePreview: true, ComplicationBadge: true } } })
+  wrapper = mount(ModularEditor, { props: { templateId: 'modular', ...props }, global: { plugins: [createPinia()], stubs: { RouterLink: { template: '<a><slot /></a>' }, AppleFacePreview: true, ComplicationBadge: true } } })
   return wrapper
 }
 const button = (text: string) => wrapper.findAll('button').find((b) => b.text() === text)!

@@ -9,7 +9,7 @@
   >
     <div class="quick-import-dialog">
       <p class="quick-import-description">{{ t('dynamicImage.quickImportDescription') }}</p>
-      <div class="quick-import-actions">
+      <FileDropZone :disabled="busy"><div class="quick-import-actions">
         <el-button type="primary" plain :disabled="busy" @click="imageInput?.click()">
           {{ t('dynamicImage.quickImportChooseImages') }}
         </el-button>
@@ -17,8 +17,8 @@
           {{ t('dynamicImage.quickImportChooseFolder') }}
         </el-button>
       </div>
-      <input ref="imageInput" hidden type="file" accept=".png,.svg" multiple @change="handleInput" />
-      <input ref="folderInput" hidden type="file" accept=".png,.svg" multiple webkitdirectory @change="handleInput" />
+      <input ref="imageInput" hidden type="file" accept=".png,.svg" multiple :disabled="busy" @change="handleInput" />
+      <input ref="folderInput" hidden type="file" accept=".png,.svg" multiple webkitdirectory :disabled="busy" @change="handleInput" /></FileDropZone>
 
       <el-alert v-if="collectionErrors.length" type="error" :closable="false" show-icon>
         <template #title>{{ t('dynamicImage.quickImportReadErrors', { count: collectionErrors.length }) }}</template>
@@ -55,6 +55,7 @@
 </template>
 
 <script setup lang="ts">
+import FileDropZone from '@/components/common/FileDropZone.vue'
 import { showErrorOnce } from '@/utils/errorMessage'
 
 import { computed, ref } from 'vue'
@@ -92,7 +93,7 @@ const handleInput = async (event: Event) => {
   const input = event.target as HTMLInputElement
   const files = Array.from(input.files ?? [])
   input.value = ''
-  if (!files.length) return
+  if (!files.length || busy.value) return
   busy.value = true
   progress.value = 10
   try {

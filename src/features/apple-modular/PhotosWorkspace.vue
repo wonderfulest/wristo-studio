@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import FileDropZone from '@/components/common/FileDropZone.vue'
 import { computed, ref } from 'vue'
 import type { ModularDesign } from './modularDesign'
 import { photoAppearance, photoComplications, type PhotoAppearance } from './photoAppearance'
 import ComplicationPicker from './ComplicationPicker.vue'
 import { systemComplications, supportsFamily } from './systemComplications'
 import AppleFacePreview from './AppleFacePreview.vue'
-const props = defineProps<{ design: ModularDesign; photoIndex: number; uploading: boolean }>()
+const props = defineProps<{ design: ModularDesign; photoIndex: number; importing?: boolean; uploading: boolean }>()
 const emit = defineEmits<{
   (e: 'add', event: Event): void
   (e: 'remove', index: number): void
@@ -45,11 +46,11 @@ function update<K extends keyof PhotoAppearance>(key: K, value: PhotoAppearance[
             <button aria-label="删除照片" @click="emit('remove', index)">删除</button>
           </div>
         </div>
-        <label class="upload-tile" :class="{ disabled: uploading || (design.photos?.length || 0) >= 10 }">
+        <FileDropZone :disabled="uploading || (design.photos?.length || 0) >= 10"><label class="upload-tile" :class="{ disabled: uploading || (design.photos?.length || 0) >= 10 }">
           <span aria-hidden="true">＋</span>
           <small>{{ uploading ? '处理中…' : '添加照片' }}</small>
           <input aria-label="添加照片" type="file" accept="image/jpeg,image/png,image/webp" multiple :disabled="uploading || (design.photos?.length || 0) >= 10" @change="emit('add', $event)" />
-        </label>
+        </label></FileDropZone>
       </div>
       <section class="configuration">
         <h2>表盘配置</h2>
@@ -73,10 +74,10 @@ function update<K extends keyof PhotoAppearance>(key: K, value: PhotoAppearance[
 
         </div>
       </section>
-      <label class="import-design">
+      <FileDropZone :disabled="importing"><label class="import-design">
         导入设计或 .watchface
-        <input type="file" accept=".watchface,.wristomodular,.json" @change="emit('import', $event)" />
-      </label>
+        <input type="file" accept=".watchface,.wristomodular,.json" :disabled="importing" @change="emit('import', $event)" />
+      </label></FileDropZone>
     </aside>
     <section class="photo-canvas" aria-label="Photos 表盘画布">
       <div class="canvas-label">

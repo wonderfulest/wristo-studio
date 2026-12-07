@@ -21,6 +21,7 @@ describe('dynamic image quick import dialog', () => {
     const wrapper = shallowMount(DynamicImageQuickImportDialog, {
       props: { modelValue: true, applyGroups: vi.fn() },
       global: { stubs: {
+        FileDropZone: false,
         'el-dialog': { template: '<section><slot /><slot name="footer" /></section>' },
         'el-button': { template: '<button><slot /></button>' },
         'el-alert': true,
@@ -44,6 +45,7 @@ describe('dynamic image quick import dialog', () => {
     const wrapper = shallowMount(DynamicImageQuickImportDialog, {
       props: { modelValue: true, applyGroups },
       global: { stubs: {
+        FileDropZone: false,
         'el-dialog': { template: '<section><slot /><slot name="footer" /></section>' },
         'el-button': { template: '<button :disabled="$attrs.disabled" @click="$emit(\'click\')"><slot /></button>' },
         'el-alert': true,

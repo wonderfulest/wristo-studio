@@ -1,8 +1,8 @@
 <template>
   <div class="sequence-panel">
     <p>{{ t('imageSequence.hint') }}</p>
-    <input ref="input" type="file" accept="image/png,.png" multiple hidden @change="importFrames" />
-    <el-button :loading="busy" @click="input?.click()">{{ t('imageSequence.import') }}</el-button>
+    <FileDropZone :disabled="busy"><input ref="input" type="file" accept="image/png,.png" multiple hidden :disabled="busy" @change="importFrames" />
+    <el-button :loading="busy" @click="input?.click()">{{ t('imageSequence.import') }}</el-button></FileDropZone>
     <el-alert v-if="error" :title="error" type="error" :closable="false" />
     <div class="preview-controls">
       <el-button size="small" @click="control('play')">{{ t('imageSequence.play') }}</el-button>
@@ -36,6 +36,7 @@
   </div>
 </template>
 <script setup lang="ts">
+import FileDropZone from '@/components/common/FileDropZone.vue'
 import { computed, ref, onBeforeUnmount } from 'vue'
 import { nanoid } from 'nanoid'
 import { useI18n } from '@/i18n'

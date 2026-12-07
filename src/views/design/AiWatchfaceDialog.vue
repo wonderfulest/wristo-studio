@@ -6,7 +6,7 @@
     </div>
     <label class="prompt-label" for="watchface-prompt">{{ zh ? '设计描述' : 'Describe your design' }}</label>
     <el-input id="watchface-prompt" v-model="prompt" type="textarea" :rows="4" maxlength="2000" show-word-limit :disabled="pending || submitting" :placeholder="zh ? '例如：极简黑色表盘，醒目的数字时间，橙色点缀，显示日期和步数。' : 'Minimal black dial, bold time, a touch of orange…'" />
-    <div class="reference-card" :class="{ 'has-image': referenceImage, 'is-disabled': pending || submitting || readingImage }">
+    <FileDropZone :disabled="pending || submitting"><div class="reference-card" :class="{ 'has-image': referenceImage, 'is-disabled': pending || submitting || readingImage }">
       <input id="watchface-reference" ref="referenceInput" class="reference-input" type="file" accept="image/png,image/jpeg" :disabled="pending || submitting" aria-label="Reference image (optional)" @change="selectReference" />
       <img v-if="referenceImage" class="reference-thumbnail" :src="referenceImage" alt="Watch face design reference" />
       <div v-else class="reference-icon" aria-hidden="true">
@@ -15,7 +15,7 @@
       <div class="reference-copy"><strong>{{ readingImage ? (zh ? '正在处理图片…' : 'Preparing image…') : referenceImage ? (zh ? '已添加参考图' : 'Reference added') : (zh ? '点击上传参考图' : 'Add a reference') }}</strong><span>{{ referenceImage ? (zh ? '点击替换' : 'Click to replace') : (zh ? '选填 · PNG 或 JPG' : 'Optional · PNG or JPG') }}</span></div>
       <el-button v-if="referenceImage" class="reference-remove" text :disabled="pending || submitting" @click="clearReference">{{ zh ? '移除图片' : 'Remove image' }}</el-button>
       <span v-else class="reference-plus" aria-hidden="true">+</span>
-    </div>
+    </div></FileDropZone>
     <p v-if="imageError" role="alert" class="ai-error">{{ imageError }}</p>
     <div class="ai-price"><span v-if="embedded">{{ zh ? '本次使用' : 'Cost' }} {{ price ?? '—' }} {{ zh ? 'AI 点数' : 'AI points' }}</span><span v-else>Failed generations are refunded.</span><span>{{ zh ? '余额' : 'Available' }} {{ balance ?? '—' }} {{ zh ? 'AI 点数' : 'AI points' }}</span></div><p v-if="embedded" class="ai-hint">{{ zh ? '生成失败将退还 AI 点数。' : 'Failed generations are refunded.' }}</p>
     <p v-if="price != null && balance != null && balance < price" class="ai-hint">{{ zh ? 'AI 点数不足，本次需要' : 'This request needs' }} {{ price }} {{ zh ? 'AI 点数。' : 'AI points.' }} <a href="/credits" target="_blank" rel="noopener">{{ zh ? '获取 AI 点数 ↗' : 'Get AI points ↗' }}</a></p>
@@ -45,6 +45,7 @@
   </component>
 </template>
 <script setup lang="ts">
+import FileDropZone from '@/components/common/FileDropZone.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from '@/i18n'
 import { ElDialog } from 'element-plus'

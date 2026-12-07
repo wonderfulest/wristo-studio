@@ -114,6 +114,7 @@ declare module 'vue' {
     ExportPanel: typeof import('./src/components/panels/ExportPanel.vue')['default']
     ExpressionEditor: typeof import('./src/components/expression/ExpressionEditor.vue')['default']
     FeedbackDialog: typeof import('./src/components/dialogs/FeedbackDialog.vue')['default']
+    FileDropZone: typeof import('./src/components/common/FileDropZone.vue')['default']
     FontFamilyList: typeof import('./src/components/font-picker/FontFamilyList.vue')['default']
     FontImportDialog: typeof import('./src/components/font-picker/FontImportDialog.vue')['default']
     FontListItem: typeof import('./src/components/fonts/FontListItem.vue')['default']

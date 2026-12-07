@@ -1,15 +1,16 @@
 <template>
   <div class="image-upload">
-    <label class="upload-button" :class="{ busy: uploading }">
+    <FileDropZone :disabled="uploading"><label class="upload-button" :class="{ busy: uploading }">
       {{ uploading ? 'Uploading…' : '＋ Upload images' }}
       <input type="file" accept="image/png,image/jpeg,image/webp" multiple :disabled="uploading" aria-label="Upload images" @change="upload" />
-    </label>
+    </label></FileDropZone>
     <p class="hint">PNG, JPEG or WebP · Up to 10 MB each · 20 images per app</p>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-if="status" role="status">{{ status }}</p>
   </div>
 </template>
 <script setup lang="ts">
+import FileDropZone from '@/components/common/FileDropZone.vue'
 import { onBeforeUnmount, ref } from 'vue'
 import { contentError, uploadFaceImages, type FaceImages } from './content'
 const props = defineProps<{ appId: number }>()

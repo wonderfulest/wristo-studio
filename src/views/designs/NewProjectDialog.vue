@@ -10,15 +10,15 @@
     :z-index="4000"
   >
     <div class="dialog-body">
-      <template v-if="userStore.isAdminUser && !inheritSource">
+      <FileDropZone v-if="userStore.isAdminUser && !inheritSource" :disabled="busy">
         <div class="field-label">{{ t('editor.importWrt') }}</div>
-        <input ref="wrtInput" type="file" accept=".wrt" hidden @change="handleWrtSelected" />
+        <input ref="wrtInput" type="file" accept=".wrt" hidden :disabled="busy" @change="handleWrtSelected" />
         <div class="wrt-selection">
           <el-button :disabled="busy" @click="wrtInput?.click()">{{ t('editor.importWrt') }}</el-button>
           <el-button v-if="wrtFile" text :disabled="busy" @click="wrtFile = undefined">{{ t('common.cancel') }}</el-button>
         </div>
         <span v-if="wrtFile" class="wrt-file-name">{{ wrtFile.name }}</span>
-      </template>
+      </FileDropZone>
       <div class="field-label">{{ t('project.projectName') }}</div>
       <el-input
         v-model="localName"
@@ -92,6 +92,7 @@
 </template>
 
 <script setup lang="ts">
+import FileDropZone from '@/components/common/FileDropZone.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from '@/i18n'
 import DeviceSelector from '@/components/common/DeviceSelector.vue'
@@ -126,7 +127,7 @@ const handleWrtSelected = (event: Event) => {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (!file) return
+  if (!file || props.busy) return
   if (!/\.wrt$/i.test(file.name)) {
     ElMessage.error(t('editor.wrtImport.invalid-file'))
     return

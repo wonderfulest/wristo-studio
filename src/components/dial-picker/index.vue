@@ -1,10 +1,10 @@
 <template>
   <div class="image-selector">
-    <div class="hand-preview upload-preview" @click="triggerUpload">
+    <FileDropZone class="picker-drop-zone" :disabled="uploading"><div class="hand-preview upload-preview" @click="triggerUpload">
       <el-icon class="upload-icon"><Plus /></el-icon>
       <span>{{ t('asset.uploadDial') }}</span>
-      <input ref="uploadInput" type="file" accept=".svg" style="display: none" @change="handleUpload" />
-    </div>
+      <input ref="uploadInput" type="file" :disabled="uploading" accept=".svg" style="display: none" @change="handleUpload" />
+    </div></FileDropZone>
     <template v-for="(hand, index) in visibleDial" :key="index">
       <div class="hand-preview" 
            :class="{ active: selectedUrl === hand.url }" 
@@ -24,6 +24,7 @@
 </template>
 
 <script setup>
+import FileDropZone from '@/components/common/FileDropZone.vue'
 import { showErrorOnce } from '@/utils/errorMessage'
 
 import { ref, defineEmits, defineProps, computed } from 'vue'
@@ -77,14 +78,16 @@ const selectSVG = (url) => {
 }
 
 // 触发文件上传
+const uploading = ref(false)
 const triggerUpload = () => {
+  if (uploading.value) return
   uploadInput.value.click()
 }
 
 // 处理文件上传
 const handleUpload = async (event) => {
   const file = event.target.files[0]
-  if (!file) return
+  if (!file || uploading.value) return
 
   // 检查文件类型
   if (!isSvgFile(file)) {
@@ -92,12 +95,13 @@ const handleUpload = async (event) => {
     return
   }
 
-  if (await svgFileContainsRasterImage(file)) {
-    ElMessage.warning(t('asset.svgVectorOnly'))
-    return
-  }
-
+  uploading.value = true
   try {
+    if (await svgFileContainsRasterImage(file)) {
+      ElMessage.warning(t('asset.svgVectorOnly'))
+      return
+    }
+
     // 创建文件URL
     const fileUrl = URL.createObjectURL(file)
     
@@ -118,6 +122,7 @@ const handleUpload = async (event) => {
     console.error('上传刻度失败:', error)
     showErrorOnce(error, t('asset.dialUploadFailed'))
   } finally {
+    uploading.value = false
     // 清空文件输入
     event.target.value = ''
   }
@@ -125,6 +130,8 @@ const handleUpload = async (event) => {
 </script>
 
 <style scoped>
+.picker-drop-zone { width: 120px; padding: 8px; }
+.picker-drop-zone .upload-preview { width: 100%; box-sizing: border-box; }
 .image-selector {
   display: flex;
   gap: 5px;

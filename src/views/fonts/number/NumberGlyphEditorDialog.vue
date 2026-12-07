@@ -56,6 +56,7 @@
         >
           <el-upload
             class="glyph-upload-box"
+            drag
             :show-file-list="false"
             accept=".svg"
             :auto-upload="false"
@@ -319,6 +320,7 @@ defineExpose({ open, close })
 </script>
 
 <style scoped>
+.glyph-upload-box :deep(.el-upload-dragger) { width: 100%; padding: 0; }
 .glyph-dialog-body {
   padding: 8px 4px 0;
 }

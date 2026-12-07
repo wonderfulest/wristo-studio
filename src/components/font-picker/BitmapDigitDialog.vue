@@ -59,6 +59,7 @@
           <!-- 中间区域：本地上传 + 预览 -->
           <el-upload
             class="bitmap-upload"
+            drag
             :show-file-list="false"
             :auto-upload="false"
             accept="image/*"
@@ -95,6 +96,7 @@
         <div class="bitmap-row-preview" :class="{ empty: !row.imageUrl }">
           <el-upload
             class="bitmap-upload"
+            drag
             :show-file-list="false"
             :auto-upload="false"
             accept="image/*"
@@ -286,6 +288,7 @@ const handleClose = () => {
 </script>
 
 <style scoped>
+.bitmap-upload :deep(.el-upload-dragger) { width: 100%; padding: 0; }
 .bitmap-rows {
   margin-top: 12px;
 }

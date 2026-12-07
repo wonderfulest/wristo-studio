@@ -24,20 +24,20 @@
       <section v-if="form.platform !== 'apple'" class="creation-settings">
         <div class="section-label">{{ copy.creation }}</div>
         <div class="setting-row"><div><strong><span class="spark">✦</span> {{ copy.ai }}</strong><p class="hint">{{ copy.aiHint }}</p></div><el-switch v-model="form.useAi" :disabled="locked || busy" :aria-label="copy.ai" /></div>
-        <div v-if="!form.useAi" class="native-import">
+        <FileDropZone v-if="!form.useAi" class="native-import" :disabled="busy || retrying">
           <h3>{{ isChinese ? '导入已有设计' : 'Import a design' }}</h3>
           <p class="hint">{{ isChinese ? '选择 .wrt 文件，恢复表盘设计、字体和素材。' : 'Select a .wrt file to restore the design, fonts and assets.' }}</p>
           <el-button :disabled="busy || retrying" @click="wrtInput?.click()">{{ wrtFile ? (isChinese ? '重新选择 .wrt' : 'Choose another .wrt') : (isChinese ? '选择 .wrt 文件' : 'Choose .wrt file') }}</el-button>
           <input ref="wrtInput" type="file" accept=".wrt" hidden :disabled="busy || retrying" @change="selectWrt" />
           <p v-if="wrtFile" class="hint wrt-filename">{{ wrtFile.name }}</p>
           <el-button v-if="wrtFile && !created" text :disabled="locked" @click="wrtFile = undefined">{{ isChinese ? '移除' : 'Remove' }}</el-button>
-        </div>
+        </FileDropZone>
         <AiWatchfaceDialog v-if="visible && form.useAi" ref="ai" embedded :model-value="true" project-id="new-project" :width="width" :height="height" :canvas-version="canvasVersion" :import-file="completeImport" @update:model-value="closeAi" />
       </section>
       <section v-else class="creation-settings"><div class="section-label">APPLE WATCH</div><h3>选择系统模板，编辑复杂功能</h3><p class="hint">下一步选择 Modular 模板，进入苹果 Canvas。系统时间与布局固定，五个复杂功能位置可独立编辑。</p>
-        <div class="native-import"><h3>{{ isChinese ? '导入已有表盘' : 'Import a watch face' }}</h3><p class="hint">{{ isChinese ? '支持 Apple Watch 分享及 Wristo 导出的 .watchface 文件，保留原始配置和资源。' : 'Open .watchface files shared by Apple Watch or exported by Wristo, preserving their configuration and resources.' }}</p>
+        <FileDropZone class="native-import" :disabled="locked"><h3>{{ isChinese ? '导入已有表盘' : 'Import a watch face' }}</h3><p class="hint">{{ isChinese ? '支持 Apple Watch 分享及 Wristo 导出的 .watchface 文件，保留原始配置和资源。' : 'Open .watchface files shared by Apple Watch or exported by Wristo, preserving their configuration and resources.' }}</p>
         <el-button :disabled="locked" :loading="importingNative" @click="nativeInput?.click()">{{ isChinese ? '导入 .watchface' : 'Import .watchface' }}</el-button>
-        <input ref="nativeInput" type="file" accept=".watchface" hidden @change="importNative" /></div>
+        <input ref="nativeInput" type="file" accept=".watchface" hidden :disabled="locked" @change="importNative" /></FileDropZone>
       </section>
     </div>
     <p v-if="validation || error" class="validation" role="alert">{{ validation || error }}</p>
@@ -45,6 +45,7 @@
   </el-dialog>
 </template>
 <script setup lang="ts">
+import FileDropZone from '@/components/common/FileDropZone.vue'
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { readNativeWatchface, saveNativeWatchface } from '@/features/apple-modular/nativeWatchfaceImport'
 import { readModularWatchface } from '@/features/apple-modular/nativeModularPackage'
@@ -163,7 +164,7 @@ defineExpose({ show, initialized, failed })
 <style scoped>
 .wrt-filename { overflow-wrap: anywhere; }
 .native-import :deep(.el-button) { margin-top: 12px; }
-.native-import { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--el-border-color); }
+.native-import { margin-top: 28px; }
 h2 { margin: 0 0 8px; font-size: 23px; color: var(--el-text-color-primary); }
 .subtitle { margin: 0; font-size: 13px; color: var(--el-text-color-secondary); }
 .project-columns { display: grid; grid-template-columns: 1fr 1fr; margin: 16px -16px 0; border-top: 1px solid var(--el-border-color-lighter); }

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { createPinia } from 'pinia'
 import { mount } from '@vue/test-utils'
 import { expect, it } from 'vitest'
 import { randomUUID } from 'node:crypto'
@@ -17,7 +18,7 @@ it('preserves legacy defaults and round-trips new appearance settings', () => {
 it('changes complications, font and photo selection without replacing the design', async () => {
   const design = createDesign('photos')
   design.photos = [{ id: randomUUID(), data: 'data:image/jpeg;base64,/9j/2Q==' }]
-  const wrapper = mount(PhotosWorkspace, { props: { design, photoIndex: 0, uploading: false } })
+  const wrapper = mount(PhotosWorkspace, { global: { plugins: [createPinia()] }, props: { design, photoIndex: 0, uploading: false } })
   await wrapper.find('select').setValue('classic')
   await wrapper.findAll('.complication-control > button')[1].trigger('click')
   await wrapper.find('[aria-label="选择空气质量"]').trigger('click')
