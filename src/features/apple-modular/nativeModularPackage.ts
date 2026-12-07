@@ -1,3 +1,4 @@
+import { photoAppearance } from './photoAppearance'
 import JSZip from 'jszip'
 import { appleTemplate } from './appleTemplates'
 import { nativeTemplateFace, photoResources } from './nativeTemplateFaces'
@@ -55,11 +56,11 @@ export function nativeModularDocuments(design: ModularDesign) {
   const bundleIDs: Record<string, string> = hasDate ? { date: 'com.apple.nanotimekit.internal' } : {}
   const itemIDs: Record<string, number> = {}
   const names: Record<string, string> = hasDate ? { date: 'Date' } : {}
-  for (const { position, native: key } of appleTemplate(design.template).slots) {
+  for (const { position, native: key, family } of appleTemplate(design.template).slots) {
     const slot = design.slots.find((s) => s.position === position)!
     if (slot.source === 'off') continue
     if (slot.source === 'system') {
-      const item = nativeSystemComplication(slot.systemId!)
+      const item = nativeSystemComplication(slot.systemId!, key === 'bezel' ? 'bezel' : family)
       complications[key] = item.binding
       bundleIDs[key.replace(/ /g, '-')] = item.bundleID
       names[key.replace(/ /g, '-')] = slot.systemId!
@@ -74,6 +75,19 @@ export function nativeModularDocuments(design: ModularDesign) {
     }
     bundleIDs[key.replace(/ /g, '-')] = watchBundle
     names[key.replace(/ /g, '-')] = `Wristo Studio · ${labels[position]}`
+  }
+  if (design.template === 'photos') {
+    const appearance = photoAppearance(design)
+    for (const key of ['top', 'bottom'] as const) {
+      const id = appearance[key]
+      if (id === 'none') continue
+      if (id === 'heart') throw new Error('请替换照片表盘中的旧心率预览选项')
+      const item = nativeSystemComplication(id, 'inline')
+      complications[key] = item.binding
+      bundleIDs[key] = item.bundleID
+      names[key] = id
+      if (item.itemID) itemIDs[key] = item.itemID
+    }
   }
   return {
     face: { ...nativeTemplateFace(design.template), complications },
@@ -98,6 +112,7 @@ export async function buildModularWatchface(design: ModularDesign, previewPNG: U
       version: 2,
       design: 'Wristo/design.json',
       preview: 'local-render',
+      ...(design.template === 'photos' ? { photoComplications: 1 } : {}),
       validation: { structure: 'checked', systemImport: 'not_run', physicalWatch: 'not_run' },
       nativeTemplate: {
         source: design.template === 'modular-compact' || design.template === 'modular-duo' ? 'watchOS runtime schema; import unverified' : 'Apple system share schema',
@@ -135,7 +150,11 @@ export async function readModularWatchface(bytes: ArrayBuffer): Promise<ModularD
     if (actualBytes.length !== expectedBytes.length || actualBytes.some((v, i) => v !== expectedBytes[i])) throw new Error('照片资源与设计不一致')
   }
   const actual = JSON.parse(await zip.file('face.json')!.async('string'))
-  const expected = nativeModularDocuments(design).face
+  const manifest = JSON.parse(await zip.file('Wristo/export.json')!.async('string'))
+  const legacyPhotos = design.template === 'photos' && manifest.photoComplications === undefined
+  // Older Photos packages contained preview-only choices and no native complications.
+  const nativeDesign = legacyPhotos ? { ...design, photoAppearance: { ...photoAppearance(design), top: 'none' as const, bottom: 'none' as const } } : design
+  const expected = nativeModularDocuments(nativeDesign).face
   if (actual['face type'] !== expected['face type'] || actual.version !== 4) throw new Error('表盘模板不匹配')
   const same = (a: unknown, b: unknown): boolean => {
     if (a === b) return true
@@ -146,7 +165,7 @@ export async function readModularWatchface(bytes: ArrayBuffer): Promise<ModularD
   }
   if (!same(actual, expected)) throw new Error('表盘槽位绑定与设计不一致')
   const metadata = JSON.parse(await zip.file('metadata.json')!.async('string'))
-  const expectedMetadata = nativeModularDocuments(design).metadata
+  const expectedMetadata = nativeModularDocuments(nativeDesign).metadata
   for (const key of ['complications_bundle_ids', 'complications_item_ids'] as const) {
     if (!same(metadata[key], expectedMetadata[key])) throw new Error('表盘应用元数据与绑定不一致')
   }

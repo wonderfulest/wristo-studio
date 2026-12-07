@@ -14,6 +14,7 @@ function selectTemplate(id: TemplateID) {
   <main class="templates">
     <header>
       <p>WRISTO STUDIO / APPLE WATCH</p>
+      <RouterLink to="/apple-watch/designs">我的 Apple Watch 设计</RouterLink>
       <h1>选择系统表盘模板</h1>
       <p>从固定布局开始，编辑照片与复杂功能。</p>
     </header>

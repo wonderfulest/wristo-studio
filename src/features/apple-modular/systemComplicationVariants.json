@@ -1,0 +1,956 @@
+{
+  "date": {
+    "inline": {
+      "binding": {
+        "app": "com.apple.DateComplicationsHost",
+        "extension": "com.apple.DateComplicationsHost",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.CalendarWidget.CalendarDateComplication",
+          "containerBundleIdentifier": "com.apple.DateComplicationsHost",
+          "extensionBundleIdentifier": "com.apple.DateComplicationsHost.DateComplications"
+        }
+      },
+      "bundleID": "com.apple.DateComplicationsHost",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "extraLarge": {
+      "binding": {
+        "app": "com.apple.DateComplicationsHost",
+        "extension": "com.apple.DateComplicationsHost",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.CalendarWidget.CalendarDateComplication",
+          "containerBundleIdentifier": "com.apple.DateComplicationsHost",
+          "extensionBundleIdentifier": "com.apple.DateComplicationsHost.DateComplications"
+        }
+      },
+      "bundleID": "com.apple.DateComplicationsHost",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "bezel": {
+      "binding": {
+        "app": "com.apple.DateComplicationsHost",
+        "extension": "com.apple.DateComplicationsHost",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.CalendarWidget.CalendarDateComplication",
+          "containerBundleIdentifier": "com.apple.DateComplicationsHost",
+          "extensionBundleIdentifier": "com.apple.DateComplicationsHost.DateComplications"
+        }
+      },
+      "bundleID": "com.apple.DateComplicationsHost",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "circular": {
+      "binding": {
+        "app": "com.apple.DateComplicationsHost",
+        "extension": "com.apple.DateComplicationsHost",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.CalendarWidget.CalendarDateComplication",
+          "containerBundleIdentifier": "com.apple.DateComplicationsHost",
+          "extensionBundleIdentifier": "com.apple.DateComplicationsHost.DateComplications"
+        }
+      },
+      "bundleID": "com.apple.DateComplicationsHost",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "rectangular": {
+      "binding": {
+        "app": "com.apple.DateComplicationsHost",
+        "extension": "com.apple.DateComplicationsHost",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.CalendarWidget.CalendarDateComplication",
+          "containerBundleIdentifier": "com.apple.DateComplicationsHost",
+          "extensionBundleIdentifier": "com.apple.DateComplicationsHost.DateComplications"
+        }
+      },
+      "bundleID": "com.apple.DateComplicationsHost",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    }
+  },
+  "sunrise": {
+    "bezel": {
+      "binding": {
+        "app": "com.apple.NanoWorldClock",
+        "extension": "com.apple.NanoWorldClock",
+        "type": 56,
+        "descriptor": {
+          "kind": "SunriseSunsetWidget",
+          "containerBundleIdentifier": "com.apple.NanoWorldClock",
+          "extensionBundleIdentifier": "com.apple.NanoWorldClock.WorldClockWidgetExtension"
+        }
+      },
+      "bundleID": "com.apple.NanoWorldClock",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "inline": {
+      "binding": {
+        "app": "com.apple.NanoWorldClock",
+        "extension": "com.apple.NanoWorldClock",
+        "type": 56,
+        "descriptor": {
+          "kind": "SunriseSunsetWidget",
+          "containerBundleIdentifier": "com.apple.NanoWorldClock",
+          "extensionBundleIdentifier": "com.apple.NanoWorldClock.WorldClockWidgetExtension"
+        }
+      },
+      "bundleID": "com.apple.NanoWorldClock",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "extraLarge": {
+      "binding": {
+        "app": "com.apple.NanoWorldClock",
+        "extension": "com.apple.NanoWorldClock",
+        "type": 56,
+        "descriptor": {
+          "kind": "SunriseSunsetWidget",
+          "containerBundleIdentifier": "com.apple.NanoWorldClock",
+          "extensionBundleIdentifier": "com.apple.NanoWorldClock.WorldClockWidgetExtension"
+        }
+      },
+      "bundleID": "com.apple.NanoWorldClock",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "circular": {
+      "binding": {
+        "app": "com.apple.NanoWorldClock",
+        "extension": "com.apple.NanoWorldClock",
+        "type": 56,
+        "descriptor": {
+          "kind": "SunriseSunsetWidget",
+          "containerBundleIdentifier": "com.apple.NanoWorldClock",
+          "extensionBundleIdentifier": "com.apple.NanoWorldClock.WorldClockWidgetExtension"
+        }
+      },
+      "bundleID": "com.apple.NanoWorldClock",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "corner": {
+      "binding": {
+        "app": "com.apple.NanoWorldClock",
+        "extension": "com.apple.NanoWorldClock",
+        "type": 56,
+        "descriptor": {
+          "kind": "SunriseSunsetWidget",
+          "containerBundleIdentifier": "com.apple.NanoWorldClock",
+          "extensionBundleIdentifier": "com.apple.NanoWorldClock.WorldClockWidgetExtension"
+        }
+      },
+      "bundleID": "com.apple.NanoWorldClock",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "rectangular": {
+      "binding": {
+        "app": "com.apple.NanoWorldClock",
+        "extension": "com.apple.NanoWorldClock",
+        "type": 56,
+        "descriptor": {
+          "kind": "SunriseSunsetWidget",
+          "containerBundleIdentifier": "com.apple.NanoWorldClock",
+          "extensionBundleIdentifier": "com.apple.NanoWorldClock.WorldClockWidgetExtension"
+        }
+      },
+      "bundleID": "com.apple.NanoWorldClock",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    }
+  },
+  "air-quality": {
+    "corner": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.airquality",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "inline": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.airquality",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "extraLarge": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.airquality",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "bezel": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.airquality",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "circular": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.airquality",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "rectangular": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.airquality",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    }
+  },
+  "weather": {
+    "circular": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.conditions",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "bezel": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.conditions",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "extraLarge": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.conditions",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "rectangular": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.conditions",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "inline": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.conditions",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "corner": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.conditions",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    }
+  },
+  "uv": {
+    "inline": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.uv",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "circular": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.uv",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "extraLarge": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.uv",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "bezel": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.uv",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "corner": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.uv",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "rectangular": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.uv",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    }
+  },
+  "mindfulness": {
+    "bezel": {
+      "binding": {
+        "app": "com.apple.Mind",
+        "extension": "com.apple.Mind",
+        "type": 56,
+        "descriptor": {
+          "kind": "MindComplication",
+          "containerBundleIdentifier": "com.apple.Mind",
+          "extensionBundleIdentifier": "com.apple.Mind.MindComplication"
+        }
+      },
+      "bundleID": "com.apple.Mind",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "corner": {
+      "binding": {
+        "app": "com.apple.Mind",
+        "extension": "com.apple.Mind",
+        "type": 56,
+        "descriptor": {
+          "kind": "MindComplication",
+          "containerBundleIdentifier": "com.apple.Mind",
+          "extensionBundleIdentifier": "com.apple.Mind.MindComplication"
+        }
+      },
+      "bundleID": "com.apple.Mind",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "rectangular": {
+      "binding": {
+        "app": "com.apple.Mind",
+        "extension": "com.apple.Mind",
+        "type": 56,
+        "descriptor": {
+          "kind": "MindComplication",
+          "containerBundleIdentifier": "com.apple.Mind",
+          "extensionBundleIdentifier": "com.apple.Mind.MindComplication"
+        }
+      },
+      "bundleID": "com.apple.Mind",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "inline": {
+      "binding": {
+        "app": "com.apple.Mind",
+        "extension": "com.apple.Mind",
+        "type": 56,
+        "descriptor": {
+          "kind": "MindComplication",
+          "containerBundleIdentifier": "com.apple.Mind",
+          "extensionBundleIdentifier": "com.apple.Mind.MindComplication"
+        }
+      },
+      "bundleID": "com.apple.Mind",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "extraLarge": {
+      "binding": {
+        "app": "com.apple.Mind",
+        "extension": "com.apple.Mind",
+        "type": 56,
+        "descriptor": {
+          "kind": "MindComplication",
+          "containerBundleIdentifier": "com.apple.Mind",
+          "extensionBundleIdentifier": "com.apple.Mind.MindComplication"
+        }
+      },
+      "bundleID": "com.apple.Mind",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "circular": {
+      "binding": {
+        "app": "com.apple.Mind",
+        "extension": "com.apple.Mind",
+        "type": 56,
+        "descriptor": {
+          "kind": "MindComplication",
+          "containerBundleIdentifier": "com.apple.Mind",
+          "extensionBundleIdentifier": "com.apple.Mind.MindComplication"
+        }
+      },
+      "bundleID": "com.apple.Mind",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    }
+  },
+  "wind": {
+    "circular": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.wind",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "corner": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.wind",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "inline": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.wind",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "bezel": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.wind",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "rectangular": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.wind",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "extraLarge": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.wind",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    }
+  },
+  "workout": {
+    "rectangular": {
+      "binding": {
+        "app": "com.apple.SessionTrackerApp",
+        "extension": "com.apple.SessionTrackerApp",
+        "type": 56,
+        "descriptor": {
+          "kind": "WorkoutWidget",
+          "containerBundleIdentifier": "com.apple.SessionTrackerApp",
+          "extensionBundleIdentifier": "com.apple.SessionTrackerApp.WorkoutWidgetExtension"
+        }
+      },
+      "bundleID": "com.apple.SessionTrackerApp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    }
+  },
+  "activity": {
+    "corner": {
+      "binding": {
+        "app": "com.apple.ActivityMonitorApp",
+        "extension": "com.apple.ActivityMonitorApp",
+        "type": 56,
+        "descriptor": {
+          "kind": "ActivityRingsComplication",
+          "containerBundleIdentifier": "com.apple.ActivityMonitorApp",
+          "extensionBundleIdentifier": "com.apple.ActivityMonitorApp.ActivityComplication"
+        }
+      },
+      "bundleID": "com.apple.ActivityMonitorApp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "circular": {
+      "binding": {
+        "app": "com.apple.ActivityMonitorApp",
+        "extension": "com.apple.ActivityMonitorApp",
+        "type": 56,
+        "descriptor": {
+          "kind": "ActivityRingsComplication",
+          "containerBundleIdentifier": "com.apple.ActivityMonitorApp",
+          "extensionBundleIdentifier": "com.apple.ActivityMonitorApp.ActivityComplication"
+        }
+      },
+      "bundleID": "com.apple.ActivityMonitorApp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "bezel": {
+      "binding": {
+        "app": "com.apple.ActivityMonitorApp",
+        "extension": "com.apple.ActivityMonitorApp",
+        "type": 56,
+        "descriptor": {
+          "kind": "ActivityRingsComplication",
+          "containerBundleIdentifier": "com.apple.ActivityMonitorApp",
+          "extensionBundleIdentifier": "com.apple.ActivityMonitorApp.ActivityComplication"
+        }
+      },
+      "bundleID": "com.apple.ActivityMonitorApp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "inline": {
+      "binding": {
+        "app": "com.apple.ActivityMonitorApp",
+        "extension": "com.apple.ActivityMonitorApp",
+        "type": 56,
+        "descriptor": {
+          "kind": "ActivityRingsComplication",
+          "containerBundleIdentifier": "com.apple.ActivityMonitorApp",
+          "extensionBundleIdentifier": "com.apple.ActivityMonitorApp.ActivityComplication"
+        }
+      },
+      "bundleID": "com.apple.ActivityMonitorApp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "extraLarge": {
+      "binding": {
+        "app": "com.apple.ActivityMonitorApp",
+        "extension": "com.apple.ActivityMonitorApp",
+        "type": 56,
+        "descriptor": {
+          "kind": "ActivityRingsComplication",
+          "containerBundleIdentifier": "com.apple.ActivityMonitorApp",
+          "extensionBundleIdentifier": "com.apple.ActivityMonitorApp.ActivityComplication"
+        }
+      },
+      "bundleID": "com.apple.ActivityMonitorApp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    }
+  },
+  "lunar-date": {
+    "bezel": {
+      "binding": {
+        "app": "com.apple.NanoCalendar",
+        "extension": "com.apple.NanoCalendar",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.CalendarWidget.CalendarLunarDateComplication",
+          "containerBundleIdentifier": "com.apple.NanoCalendar",
+          "extensionBundleIdentifier": "com.apple.NanoCalendar.WidgetExtension"
+        }
+      },
+      "bundleID": "com.apple.NanoCalendar",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "circular": {
+      "binding": {
+        "app": "com.apple.NanoCalendar",
+        "extension": "com.apple.NanoCalendar",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.CalendarWidget.CalendarLunarDateComplication",
+          "containerBundleIdentifier": "com.apple.NanoCalendar",
+          "extensionBundleIdentifier": "com.apple.NanoCalendar.WidgetExtension"
+        }
+      },
+      "bundleID": "com.apple.NanoCalendar",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "inline": {
+      "binding": {
+        "app": "com.apple.NanoCalendar",
+        "extension": "com.apple.NanoCalendar",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.CalendarWidget.CalendarLunarDateComplication",
+          "containerBundleIdentifier": "com.apple.NanoCalendar",
+          "extensionBundleIdentifier": "com.apple.NanoCalendar.WidgetExtension"
+        }
+      },
+      "bundleID": "com.apple.NanoCalendar",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "extraLarge": {
+      "binding": {
+        "app": "com.apple.NanoCalendar",
+        "extension": "com.apple.NanoCalendar",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.CalendarWidget.CalendarLunarDateComplication",
+          "containerBundleIdentifier": "com.apple.NanoCalendar",
+          "extensionBundleIdentifier": "com.apple.NanoCalendar.WidgetExtension"
+        }
+      },
+      "bundleID": "com.apple.NanoCalendar",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "corner": {
+      "binding": {
+        "app": "com.apple.NanoCalendar",
+        "extension": "com.apple.NanoCalendar",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.CalendarWidget.CalendarLunarDateComplication",
+          "containerBundleIdentifier": "com.apple.NanoCalendar",
+          "extensionBundleIdentifier": "com.apple.NanoCalendar.WidgetExtension"
+        }
+      },
+      "bundleID": "com.apple.NanoCalendar",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    }
+  },
+  "temperature": {
+    "extraLarge": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.temperature",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "corner": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.temperature",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "circular": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.temperature",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "bezel": {
+      "binding": {
+        "app": "com.apple.weather.watchapp",
+        "extension": "com.apple.weather.watchapp",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.weather.widget.temperature",
+          "containerBundleIdentifier": "com.apple.weather.watchapp",
+          "extensionBundleIdentifier": "com.apple.weather.watchapp.widgets"
+        }
+      },
+      "bundleID": "com.apple.weather.watchapp",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    }
+  },
+  "reminders": {
+    "rectangular": {
+      "binding": {
+        "app": "com.apple.NanoReminders",
+        "extension": "com.apple.NanoReminders",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.reminders.widget.today",
+          "containerBundleIdentifier": "com.apple.NanoReminders",
+          "extensionBundleIdentifier": "com.apple.NanoReminders.WidgetExtension"
+        }
+      },
+      "bundleID": "com.apple.NanoReminders",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "corner": {
+      "binding": {
+        "app": "com.apple.NanoReminders",
+        "extension": "com.apple.NanoReminders",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.reminders.widget.today",
+          "containerBundleIdentifier": "com.apple.NanoReminders",
+          "extensionBundleIdentifier": "com.apple.NanoReminders.WidgetExtension"
+        }
+      },
+      "bundleID": "com.apple.NanoReminders",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "bezel": {
+      "binding": {
+        "app": "com.apple.NanoReminders",
+        "extension": "com.apple.NanoReminders",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.reminders.widget.today",
+          "containerBundleIdentifier": "com.apple.NanoReminders",
+          "extensionBundleIdentifier": "com.apple.NanoReminders.WidgetExtension"
+        }
+      },
+      "bundleID": "com.apple.NanoReminders",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "extraLarge": {
+      "binding": {
+        "app": "com.apple.NanoReminders",
+        "extension": "com.apple.NanoReminders",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.reminders.widget.today",
+          "containerBundleIdentifier": "com.apple.NanoReminders",
+          "extensionBundleIdentifier": "com.apple.NanoReminders.WidgetExtension"
+        }
+      },
+      "bundleID": "com.apple.NanoReminders",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "circular": {
+      "binding": {
+        "app": "com.apple.NanoReminders",
+        "extension": "com.apple.NanoReminders",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.reminders.widget.today",
+          "containerBundleIdentifier": "com.apple.NanoReminders",
+          "extensionBundleIdentifier": "com.apple.NanoReminders.WidgetExtension"
+        }
+      },
+      "bundleID": "com.apple.NanoReminders",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    },
+    "inline": {
+      "binding": {
+        "app": "com.apple.NanoReminders",
+        "extension": "com.apple.NanoReminders",
+        "type": 56,
+        "descriptor": {
+          "kind": "com.apple.reminders.widget.today",
+          "containerBundleIdentifier": "com.apple.NanoReminders",
+          "extensionBundleIdentifier": "com.apple.NanoReminders.WidgetExtension"
+        }
+      },
+      "bundleID": "com.apple.NanoReminders",
+      "itemID": null,
+      "sourceSHA256": "6de329bd5d7de90f70a05c86ade79b43ee45cf8c083d6750d8411457cdd85391"
+    }
+  }
+}

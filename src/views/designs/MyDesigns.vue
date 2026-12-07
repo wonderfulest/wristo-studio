@@ -1,6 +1,7 @@
 <template>
   <div class="my-designs">
     <AppBuildVersion />
+    <nav class="design-platforms" aria-label="设计平台"><span>Garmin</span> · <RouterLink to="/apple-watch/designs">Apple Watch 设计</RouterLink></nav>
     <div v-if="userStore.studioMembership" class="design-capacity">
       <span v-if="userStore.isStudioConsumer">{{ t('membership.designCapacity', { used: userStore.studioMembership.designCount, limit: userStore.studioMembership.maxDesigns ?? '∞', unlocked: userStore.studioMembership.unlockedDesignCount ?? 0 }) }}</span>
       <span v-else>{{ userStore.studioMembership.designCount }} / {{ userStore.studioMembership.maxDesigns ?? '∞' }} {{ t('membership.appsUsed') }}</span>

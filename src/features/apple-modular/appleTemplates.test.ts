@@ -28,14 +28,14 @@ it('round trips all native template packages with the correct native slots', asy
     const bytes = await buildModularWatchface(design, png)
     expect(await readModularWatchface(bytes.slice().buffer as ArrayBuffer)).toEqual(design)
     const face = nativeModularDocuments(design).face
-    expect(Object.keys(face.complications)).toEqual([...(template.id === 'modular' ? ['date'] : []), ...template.slots.map((s) => s.native)])
+    expect(Object.keys(face.complications)).toEqual([...(template.id === 'modular' ? ['date'] : template.id === 'photos' ? ['top'] : []), ...template.slots.map((s) => s.native)])
   }
 })
 it('validates families by template rather than assuming center always means rectangular', () => {
   const weather = systemComplication('weather')!
   expect(supportsPosition(weather, 'upper', 'modular-duo')).toBe(true)
   expect(supportsPosition(weather, 'lower', 'modular-duo')).toBe(true)
-  expect(supportsPosition(weather, 'center', 'x-large')).toBe(false)
+  expect(supportsPosition(weather, 'center', 'x-large')).toBe(true)
   expect(supportsPosition(weather, 'center', 'modular-compact')).toBe(true)
   const design = createDesign('modular-duo')
   design.slots[1].source = 'system'

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import '@fontsource/roboto-condensed/700.css'
+import { photoAppearance, photoFonts, photoSample } from './photoAppearance'
 import { computed } from 'vue'
 import { appleTemplate, labels, slotDefinition, type Position } from './appleTemplates'
 import { symbolText, type ModularDesign } from './modularDesign'
@@ -7,6 +9,7 @@ import ComplicationBadge from './ComplicationBadge.vue'
 const props = defineProps<{ design: ModularDesign; selected?: Position; schematic?: boolean; photoIndex?: number }>()
 const emit = defineEmits<{ (e: 'select', position: Position): void }>()
 const template = computed(() => appleTemplate(props.design.template))
+const appearance = computed(() => photoAppearance(props.design))
 const photo = computed(() => props.design.photos?.[props.photoIndex || 0]?.data)
 function style(position: Position) {
   const def = slotDefinition(props.design.template, position)!
@@ -17,7 +20,7 @@ function style(position: Position) {
 <template>
   <div class="apple-face" :class="{ light: template.light }">
     <img v-if="photo" class="photo" :src="photo" alt="表盘照片" />
-    <div v-else-if="template.clock === 'photos'" class="photo-placeholder">{{ schematic ? '' : '添加照片' }}</div>
+    <div v-else-if="template.clock === 'photos'" class="photo-placeholder"></div>
     <svg v-if="template.dial" class="dial" viewBox="0 0 308 368" aria-hidden="true">
       <circle :cx="template.dial[0]" :cy="template.dial[1]" :r="template.dial[2]" :fill="template.light ? '#f1f0e9' : '#141416'" />
       <g v-for="i in 60" :key="i" :transform="`rotate(${i * 6} ${template.dial[0]} ${template.dial[1]})`">
@@ -30,7 +33,12 @@ function style(position: Position) {
           :stroke-width="i % 5 === 0 ? 3 : 1" />
       </g>
     </svg>
-    <div v-if="template.time" class="time" :style="{ left: `${template.time[0]}px`, top: `${template.time[1]}px`, fontSize: `${template.time[2]}px` }">
+    <div v-if="template.clock === 'photos'" class="photo-clock" :style="{ color: appearance.color, fontFamily: photoFonts[appearance.font] }">
+      <small>{{ photoSample(appearance.top) }}</small>
+      <strong>10:58</strong>
+      <small>{{ photoSample(appearance.bottom) }}</small>
+    </div>
+    <div v-else-if="template.time" class="time" :style="{ left: `${template.time[0]}px`, top: `${template.time[1]}px`, fontSize: `${template.time[2]}px` }">
       <small v-if="design.showDate">WED 2</small>
       <strong>10:10</strong>
     </div>
@@ -39,12 +47,12 @@ function style(position: Position) {
       v-for="s in design.slots"
       :key="s.position"
       class="face-slot"
-      :class="{ selected: selected === s.position, rectangular: slotDefinition(design.template, s.position)?.family === 'rectangular', schematic }"
+      :class="{ selected: selected === s.position, rectangular: slotDefinition(design.template, s.position)?.family === 'rectangular', extraLarge: slotDefinition(design.template, s.position)?.family === 'extraLarge', schematic }"
       :style="{ ...style(s.position), color: s.color }"
       :aria-label="`编辑${labels[s.position]}`"
       @click="emit('select', s.position)">
       <template v-if="!schematic">
-        <ComplicationBadge v-if="s.source === 'system'" :item="systemComplication(s.systemId)" :rectangular="slotDefinition(design.template, s.position)?.family === 'rectangular'" />
+        <ComplicationBadge v-if="s.source === 'system'" :item="systemComplication(s.systemId)" :family="slotDefinition(design.template, s.position)?.family" :rectangular="slotDefinition(design.template, s.position)?.family === 'rectangular'" />
         <span v-else-if="s.source === 'off'" class="off">关闭</span>
         <span v-else-if="s.kind === 'symbol'" class="symbol">{{ symbolText[s.symbol] }}</span>
         <template v-else>
@@ -65,6 +73,9 @@ function style(position: Position) {
   </div>
 </template>
 <style scoped>
+.extraLarge :deep(.badge) { width: 100%; height: 100%; }
+.extraLarge :deep(.reading strong) { font-size: 56px; }
+.extraLarge :deep(.reading small) { font-size: 20px; }
 .apple-face {
   width: 308px;
   height: 368px;
@@ -73,6 +84,27 @@ function style(position: Position) {
   background: #000;
   color: white;
   border-radius: 42px;
+}
+.photo-clock {
+  position: absolute;
+  top: 32px;
+  left: 12px;
+  right: 12px;
+  text-align: center;
+  text-shadow: 0 1px 6px #0007;
+}
+.photo-clock small {
+  display: block;
+  min-height: 25px;
+  font: 500 20px/25px sans-serif;
+}
+.photo-clock strong {
+  display: block;
+  font-size: 94px;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -4px;
+  margin: 3px 0 6px;
 }
 .photo,
 .dial,
@@ -90,7 +122,7 @@ function style(position: Position) {
   display: grid;
   place-items: center;
   color: #8c969f;
-  background: linear-gradient(145deg, #1b323b, #394954 45%, #101722);
+  background: #000;
   font-size: 16px;
 }
 .dial,

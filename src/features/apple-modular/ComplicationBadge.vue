@@ -1,10 +1,16 @@
 <script setup lang="ts">
-import type { SystemComplication } from './systemComplications'
-defineProps<{ item?: SystemComplication; mode?: 'custom' | 'off'; rectangular?: boolean }>()
+import { computed, ref } from 'vue'
+import { complicationImageUrl } from './complicationImages'
+import type { ComplicationFamily, SystemComplication } from './systemComplications'
+const props = defineProps<{ family?: ComplicationFamily; item?: SystemComplication; mode?: 'custom' | 'off'; rectangular?: boolean }>()
+const failedUrl = ref('')
+const imageUrl = computed(() => (props.mode ? undefined : complicationImageUrl(props.item?.id, props.family ?? (props.rectangular ? 'rectangular' : 'circular'))))
+const showImage = computed(() => imageUrl.value && failedUrl.value !== imageUrl.value)
 </script>
 <template>
-  <div class="badge" :class="[mode, { rectangular }]" :style="{ '--accent': item?.color || '#28afe0' }" aria-hidden="true">
-    <span v-if="mode === 'custom'" class="plus">+</span>
+  <div class="badge" :class="[mode, { rectangular, 'image-preview': showImage }]" :style="{ '--accent': item?.color || '#28afe0' }" aria-hidden="true">
+    <img v-if="showImage" :key="imageUrl" :src="imageUrl" alt="" class="native-image" @error="failedUrl = imageUrl || ''" />
+    <span v-else-if="mode === 'custom'" class="plus">+</span>
     <svg v-else-if="item?.glyph === 'rings'" viewBox="0 0 72 72">
       <g fill="none" stroke-width="6" transform="rotate(-90 36 36)">
         <circle cx="36" cy="36" r="27" stroke="#521126" />
@@ -46,10 +52,12 @@ defineProps<{ item?: SystemComplication; mode?: 'custom' | 'off'; rectangular?: 
       <div class="reading">
         <small v-if="item.glyph === 'date'">{{ item.id === 'calendar' ? '周日' : item.detail }}</small>
         <strong>{{ item.id === 'calendar' ? '06' : item.value }}</strong>
-        <small v-if="item.glyph !== 'date'">{{ item.id === 'temperature' ? '12° 21°' : item.id === 'uv' ? 'UV' : item.id === 'battery' ? '%' : '☀' }}</small>
+        <small v-if="item.glyph !== 'date'">
+          {{ item.id === 'temperature' ? '12° 21°' : item.id === 'uv' ? 'UV' : item.id === 'battery' ? '%' : item.id === 'weather' ? '晴' : item.id === 'wind' ? 'km/h' : item.detail }}
+        </small>
       </div>
     </template>
-    <div v-if="rectangular && item" class="wide-reading">
+    <div v-if="rectangular && item && !showImage" class="wide-reading">
       <small :style="{ color: item.color }">{{ item.name }}</small>
       <strong>{{ item.value }}</strong>
       <span>{{ item.detail }}</span>
@@ -57,6 +65,17 @@ defineProps<{ item?: SystemComplication; mode?: 'custom' | 'off'; rectangular?: 
   </div>
 </template>
 <style scoped>
+.native-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.image-preview {
+  border-radius: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
 .badge {
   --accent: #28afe0;
   position: relative;
@@ -101,6 +120,10 @@ defineProps<{ item?: SystemComplication; mode?: 'custom' | 'off'; rectangular?: 
   letter-spacing: -1px;
 }
 .reading small {
+  max-width: 60px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 10px;
   color: var(--accent);
   margin-top: 3px;

@@ -9,6 +9,9 @@ import { useUserStore } from '@/stores/user'
 
 export interface NewProjectOptions {
   platform?: 'garmin' | 'apple'
+  nativeWatchfaceId?: string
+  importedTemplate?: string
+  importedDesignId?: string
   name: string
   appLanguage: 'eng' | 'zhs'
   publiclyVisible: boolean
@@ -84,7 +87,11 @@ export function useEditorEntry(options: {
         return
       }
       if (settings?.platform === 'apple') {
-        await options.replace({ path: '/apple-watch/templates', query: { name: settings.name } })
+        await options.replace(settings.importedTemplate && settings.importedDesignId
+          ? { path: `/apple-watch/${settings.importedTemplate}`, query: { new: settings.importedDesignId } }
+          : settings.nativeWatchfaceId
+          ? { path: '/apple-watch/imported', query: { native: settings.nativeWatchfaceId } }
+          : { path: '/apple-watch/templates', query: { name: settings.name } })
         return
       }
       retrySettings = settings

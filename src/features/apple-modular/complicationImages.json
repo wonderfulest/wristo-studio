@@ -1,0 +1,166 @@
+{
+  "weather": {
+    "rectangle": {
+      "file": "weather_rectangle.png",
+      "sha256": "87672bea999a4236f0b3d903c9a8a7b1c3080aaf943ae6328a69229e653055a8"
+    },
+    "round": {
+      "file": "weather_round.png",
+      "sha256": "19d66e02b3361ed90f854f189d661e5c94f121f61896b0b4e26d6d4995d2b407"
+    },
+    "xlarge": {
+      "file": "weather_xlarge.png",
+      "sha256": "171f949792a24266d87ad9eed9a453f928099426cb4a64ccf3c9109cee9bbfff"
+    }
+  },
+  "temperature": {
+    "round": {
+      "file": "weathertemp_round.png",
+      "sha256": "8fb70439a5b873c5860c660c83c1a44fd1d48a3a8c3eb9d471f161f5f5a8ba53"
+    },
+    "xlarge": {
+      "file": "weathertemp_xlarge.png",
+      "sha256": "5532ddc5fef77f6669f3710254f40d01017daeb199d321915801daa2e8115e40"
+    }
+  },
+  "uv": {
+    "rectangle": {
+      "file": "weatheruvi_rectangle.png",
+      "sha256": "7d763d9ece59763ae9148ba0f24b758e1b8a2f4af24cde4b271a540bae906e9c"
+    },
+    "round": {
+      "file": "weatheruvi_round.png",
+      "sha256": "0e1f4c2f4292a403ebd0c864cdf8896f4a20830d50db51267eaf08144a33e309"
+    }
+  },
+  "activity": {
+    "rectangle": {
+      "file": "activity_rectangle.png",
+      "sha256": "95c896e62b6d770ee61eae25719b6e6716eb1c0051207d6d5018bf3d7c365afc"
+    },
+    "round": {
+      "file": "activity_round.png",
+      "sha256": "983f1e7c8624d346ee5aa435e1fd0805661913232acdf536fa98cb4e6066ac63"
+    },
+    "xlarge": {
+      "file": "activity_xlarge.png",
+      "sha256": "983f1e7c8624d346ee5aa435e1fd0805661913232acdf536fa98cb4e6066ac63"
+    }
+  },
+  "mindfulness": {
+    "round": {
+      "file": "breathing_round.png",
+      "sha256": "9d71ee39c86bae02b0256d6876c8f898be9276f9c9b44a4e2700bebb47304e3b"
+    },
+    "xlarge": {
+      "file": "breathing_xlarge.png",
+      "sha256": "9d71ee39c86bae02b0256d6876c8f898be9276f9c9b44a4e2700bebb47304e3b"
+    }
+  },
+  "heart-rate": {
+    "rectangle": {
+      "file": "heartrate_rectangle.png",
+      "sha256": "2e70718e7ab110c22714b23d0a63890a112724880209b67056bb5e934a3be4f3"
+    },
+    "round": {
+      "file": "heartrate_round.png",
+      "sha256": "1101d18d0ce3e7e2eb8ca7d4e634fbdfceaeaf8eaba7c67ac27e9dca2c2e1879"
+    },
+    "xlarge": {
+      "file": "heartrate_xlarge.png",
+      "sha256": "1101d18d0ce3e7e2eb8ca7d4e634fbdfceaeaf8eaba7c67ac27e9dca2c2e1879"
+    }
+  },
+  "timer": {
+    "rectangle": {
+      "file": "timer_rectangle.png",
+      "sha256": "919596f501a3e836957ddd3abf8e1e63772fe06145643bc3d0d482d081a0b840"
+    },
+    "round": {
+      "file": "timer_round.png",
+      "sha256": "6c39a1ee3c47f40c22aaae6a4bf93095ddfe1d25af9a28e2384707e67d2de2dc"
+    },
+    "xlarge": {
+      "file": "timer_xlarge.png",
+      "sha256": "6c39a1ee3c47f40c22aaae6a4bf93095ddfe1d25af9a28e2384707e67d2de2dc"
+    }
+  },
+  "battery": {
+    "round": {
+      "file": "battery_round.png",
+      "sha256": "63b18a846f561d4b72e2947969f9933e24b2ed3862e7a78fd7c34c185a735f37"
+    },
+    "xlarge": {
+      "file": "battery_xlarge.png",
+      "sha256": "041188458672a2371ec8a1a6fa4810786c672be3df7bd70802fa9ad5b8f9c90f"
+    }
+  },
+  "date": {
+    "round": {
+      "file": "date_round.png",
+      "sha256": "89f90fbf144e450269d938dab8c7085650eb5ef2b0f9e27aa8d3c9cbe78a35ff"
+    },
+    "xlarge": {
+      "file": "date_xlarge.png",
+      "sha256": "89f90fbf144e450269d938dab8c7085650eb5ef2b0f9e27aa8d3c9cbe78a35ff"
+    }
+  },
+  "calendar": {
+    "rectangle": {
+      "file": "calendar_rectangle.png",
+      "sha256": "7d78f1f2dfdfc075bec19b57c38c4a980d63b800b7352e75f06b82fde0e4c11d"
+    },
+    "xlarge": {
+      "file": "calendar_xlarge.png",
+      "sha256": "a98c067c76257b1b3f3573737ea9d9d430abab0ba55787dc6810037d75670b07"
+    }
+  },
+  "world-clock": {
+    "rectangle": {
+      "file": "worldclockla_rectangle.png",
+      "sha256": "60876216f56d73ec6cfb17374d9668396de8bba6bab0bb2ae001934b5b86bcc1"
+    },
+    "round": {
+      "file": "worldclockla_round.png",
+      "sha256": "7bf061b72d1ef23221d32a13650c27622f130682233aa495cc6be7920f1f8ea1"
+    },
+    "xlarge": {
+      "file": "worldclockla_xlarge.png",
+      "sha256": "7bf061b72d1ef23221d32a13650c27622f130682233aa495cc6be7920f1f8ea1"
+    }
+  },
+  "air-quality": {
+    "round": {
+      "file": "weatherairquality_round.png",
+      "sha256": "e3e9f1fb352942813dfa362823c221aaaf7562e9bcbb2d19b3a202d4c98b02cf"
+    },
+    "xlarge": {
+      "file": "weatherairquality_xlarge.png",
+      "sha256": "e3e9f1fb352942813dfa362823c221aaaf7562e9bcbb2d19b3a202d4c98b02cf"
+    }
+  },
+  "wind": {
+    "rectangle": {
+      "file": "weatherwind_rectangle.png",
+      "sha256": "571bebe6396b8e4ed6893785a331c14575ad0ebd3dcb97cc3c606b5782271a23"
+    },
+    "round": {
+      "file": "weatherwind_round.png",
+      "sha256": "4f86b40815e9190a46febaac5d4823dd6e63691e50a1b09fe0a0fe0fe44e1aee"
+    },
+    "xlarge": {
+      "file": "weatherwind_xlarge.png",
+      "sha256": "4f86b40815e9190a46febaac5d4823dd6e63691e50a1b09fe0a0fe0fe44e1aee"
+    }
+  },
+  "sunrise": {
+    "rectangle": {
+      "file": "sunrise_rectangle.png",
+      "sha256": "ee12ac45e7a86f1b8c8f2e58f691f75176e3e3e46ef7e56d16f7cadf31179f55"
+    },
+    "xlarge": {
+      "file": "sunrise_xlarge.png",
+      "sha256": "cec00c14511a91a050d8a35f96e010b250179d11668db196027b93a2049a6f6d"
+    }
+  }
+}

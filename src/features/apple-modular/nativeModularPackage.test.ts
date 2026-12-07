@@ -99,7 +99,7 @@ it('preserves every catalog binding and rejects placing it in an unsupported fam
       }
       const docs = nativeModularDocuments(d)
       const key = position.replace(/([A-Z])/g, ' $1').toLowerCase()
-      expect(docs.face.complications[key]).toEqual(nativeSystemComplication(item.id).binding)
+      expect(docs.face.complications[key]).toEqual(nativeSystemComplication(item.id, position === 'center' ? 'rectangular' : 'circular').binding)
       expect(await readModularWatchface(arrayBuffer(await buildModularWatchface(d, png)))).toEqual(d)
     }
   }

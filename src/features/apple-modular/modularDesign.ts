@@ -1,3 +1,5 @@
+import { photoComplications } from './photoAppearance'
+import type { PhotoAppearance } from './photoAppearance'
 import { systemComplication, supportsPosition, type SystemComplicationID } from './systemComplications'
 import { appleTemplate, slotDefinition, labels, type TemplateID, type Position } from './appleTemplates'
 export { labels, type Position } from './appleTemplates'
@@ -19,6 +21,7 @@ export interface ModularDesign {
   format: 'wristo-modular'
   version: 2
   template: TemplateID
+  photoAppearance?: PhotoAppearance
   photos?: { id: string; data: string }[]
   id: string
   revision: string
@@ -93,6 +96,18 @@ export function validateDesign(value: unknown): ModularDesign {
       const item = systemComplication(s.systemId)
       if (!item || !supportsPosition(item, s.position, d.template)) throw new Error('系统组件不支持此位置')
     } else if (s.systemId !== undefined) throw new Error('非系统槽位不能保留系统绑定')
+  }
+  if (d.photoAppearance !== undefined) {
+    const a = d.photoAppearance
+    if (
+      d.template !== 'photos' ||
+      !a ||
+      !/^#[0-9a-f]{6}$/i.test(a.color) ||
+      !['modern', 'rounded', 'classic'].includes(a.font) ||
+      !photoComplications.some(item => item.id === a.top) ||
+      !photoComplications.some(item => item.id === a.bottom)
+    )
+      throw new Error('照片表盘外观配置无效')
   }
   if (d.template === 'photos') {
     if (!Array.isArray(d.photos) || d.photos.length > 10 || new Set(d.photos.map((p) => p?.id)).size !== d.photos.length) throw new Error('照片列表无效')

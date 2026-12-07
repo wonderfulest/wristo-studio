@@ -1,15 +1,37 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
+import { useUserStore } from '@/stores/user'
+import { appleDesignApi } from './appleDesignApi'
+import { readNativeWatchface, saveNativeWatchface } from './nativeWatchfaceImport'
 import { buildModularWatchface, readModularWatchface } from './nativeModularPackage'
 import { renderModularPreview } from './modularPreview'
 import { createDesign, decodeDesign, exportDesign, labels, symbolText, symbols, type Position } from './modularDesign'
 import { supportsPosition, systemComplication, systemComplications, type SystemComplication } from './systemComplications'
-import ComplicationBadge from './ComplicationBadge.vue'
+import ComplicationPicker from './ComplicationPicker.vue'
+import PhotosWorkspace from './PhotosWorkspace.vue'
 import AppleFacePreview from './AppleFacePreview.vue'
 import { appleTemplate, slotDefinition, type TemplateID } from './appleTemplates'
 const router = useRouter()
-const props = defineProps<{ newDesignKey?: string; initialName?: string; templateId?: TemplateID }>()
+const user = useUserStore()
+const cloudVersion = ref(0)
+const cloudSaving = ref(false)
+const cloudLoading = ref(false)
+const cloudBaseline = ref('')
+const recovery = ref<string[]>([])
+let recoveryKey = ''
+let loadGeneration = 0
+let loadedOwner = ''
+const cloudDirty = computed(() => JSON.stringify(design.value) !== cloudBaseline.value)
+const owner = () => String(user.userInfo?.id || 'guest')
+function readLocal(key: string) {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+const props = defineProps<{ cloudDesignId?: string; newDesignKey?: string; initialName?: string; templateId?: TemplateID }>()
 const message = ref('')
 const exporting = ref(false)
 const zoom = ref(1)
@@ -19,7 +41,8 @@ const photoIndex = ref(0)
 const uploading = ref(false)
 const template = computed(() => appleTemplate(design.value.template))
 const selectedLabel = computed(() => (selected.value ? labels[selected.value] : '照片'))
-const rectangular = computed(() => selected.value && slotDefinition(design.value.template, selected.value)?.family === 'rectangular')
+const selectedFamily = computed(() => selected.value ? slotDefinition(design.value.template, selected.value)?.family : undefined)
+const familyLabel = computed(() => selectedFamily.value ? ({ circular: '圆形', rectangular: '矩形', corner: '角落', extraLarge: '大号' })[selectedFamily.value] : '')
 watch(
   () => design.value.template,
   () => {
@@ -28,71 +51,135 @@ watch(
   },
   { flush: 'sync' }
 )
-const query = ref('')
-const rail = ref<HTMLElement>()
 const ready = ref(false)
 const past = ref<string[]>([])
 const future = ref<string[]>([])
 let applying = false
 let saveTimer: ReturnType<typeof setTimeout> | undefined
-const draftKey = () => `wristo.apple-modular.draft.v1.${design.value.id}`
+const draftKey = () => `wristo.apple-modular.${owner()}.draft.v1.${design.value.id}`
 const slot = computed(() => design.value.slots.find((s) => s.position === selected.value)!)
 const selectedSystem = computed(() => systemComplication(slot.value?.systemId))
-const groups = computed(() =>
-  ['天气', '健康', '工具']
-    .map((name) => ({ name, items: systemComplications.filter((item) => item.group === name && `${item.name} ${item.id}`.toLowerCase().includes(query.value.trim().toLowerCase())) }))
-    .filter((g) => g.items.length)
-)
+const compatibleOptions = computed(() => selected.value ? systemComplications.filter(item => supportsPosition(item, selected.value!, design.value.template)).map(item => item.id) : [])
 const hasCustom = computed(() => design.value.slots.some((s) => s.source === 'wristo'))
 function persist(manual = false) {
-  if (!ready.value) return
+  if (!ready.value || loadedOwner !== owner()) return false
   try {
+    // Preserve every divergent draft before replacing the active local snapshot.
+    if (recoveryKey && recovery.value.length) localStorage.setItem(recoveryKey, JSON.stringify(recovery.value))
     localStorage.setItem(draftKey(), JSON.stringify(decodeDesign(JSON.stringify(design.value))))
-    localStorage.setItem(`wristo.apple-modular.latest.${design.value.template}`, design.value.id)
-    if (design.value.template === 'modular') localStorage.setItem('wristo.apple-modular.latest', design.value.id)
+    localStorage.setItem(`wristo.apple-modular.${owner()}.latest.${design.value.template}`, design.value.id)
+    localStorage.setItem(`${draftKey()}.version`, String(cloudVersion.value))
     if (manual) message.value = '草稿已保存在当前浏览器'
+    return true
   } catch {
     message.value = '本地保存失败，请导出文件备份。'
+    return false
   }
 }
 watch(
-  () => [props.newDesignKey, props.templateId],
-  () => {
-    // Saving/duplicating may update the URL; never reload over the active draft.
-    if (ready.value && props.newDesignKey === design.value.id) return
+  () => [props.cloudDesignId, props.newDesignKey, props.templateId, user.userInfo?.id],
+  async () => {
+    if (loadedOwner === owner() && ready.value && props.cloudDesignId === design.value.id && cloudVersion.value > 0 && !cloudLoading.value) return
+    if (loadedOwner === owner() && ready.value && !props.cloudDesignId && props.newDesignKey === design.value.id) return
+    persist()
+    const generation = ++loadGeneration
     clearTimeout(saveTimer)
     ready.value = false
-    applying = true
-    try {
-      const id =
-        props.newDesignKey ||
-        localStorage.getItem(`wristo.apple-modular.latest.${props.templateId || 'modular'}`) ||
-        (props.templateId === 'modular' ? localStorage.getItem('wristo.apple-modular.latest') : null)
-      const saved = id ? localStorage.getItem(`wristo.apple-modular.draft.v1.${id}`) : null
-      if (saved) {
-        const restored = decodeDesign(saved)
-        if (restored.template !== (props.templateId || 'modular')) throw new Error('草稿模板不匹配')
-        design.value = restored
-      } else {
-        design.value = createDesign(props.templateId || 'modular')
-        if (props.initialName?.trim()) design.value.name = props.initialName.trim().slice(0, 40)
-        if (props.newDesignKey && /^[0-9a-f-]{36}$/i.test(props.newDesignKey)) design.value.id = props.newDesignKey
-      }
-      selected.value = design.value.slots[0]?.position
-      ready.value = true
-    } catch {
-      message.value = '本地草稿无法读取，原文件未覆盖。请导入备份或另存副本。'
+    cloudLoading.value = true
+    cloudVersion.value = 0
+    recovery.value = []
+    recoveryKey = ''
+    message.value = ''
+    if (loadedOwner !== owner()) {
+      applying = true
+      design.value = createDesign(props.templateId || 'modular')
+      applying = false
     }
-    past.value = []
-    future.value = []
-    applying = false
+    try {
+      let next
+      if (props.cloudDesignId) {
+        const result = await appleDesignApi.get(props.cloudDesignId)
+        if (generation !== loadGeneration) return
+        next = decodeDesign(JSON.stringify(result.config))
+        if (next.id !== props.cloudDesignId || next.template !== props.templateId) throw new Error('云端设计与当前模板不匹配')
+        cloudVersion.value = result.version
+        cloudBaseline.value = JSON.stringify(next)
+        const key = `wristo.apple-modular.${owner()}.draft.v1.${next.id}`
+        const local = readLocal(key)
+        recoveryKey = `${key}.recovery`
+        const archived: unknown = JSON.parse(readLocal(recoveryKey) || '[]')
+        recovery.value = Array.isArray(archived) ? archived.filter((value): value is string => typeof value === 'string') : []
+        if (local && local !== cloudBaseline.value && !recovery.value.includes(local)) recovery.value.push(local)
+        message.value = '已加载账户中的设计'
+      } else {
+        const id = props.newDesignKey || readLocal(`wristo.apple-modular.${owner()}.latest.${props.templateId || 'modular'}`)
+        // Read legacy drafts only when explicitly opening their original local URL.
+        const key = `wristo.apple-modular.${owner()}.draft.v1.${id}`
+        const saved = id ? readLocal(key) || (props.newDesignKey ? readLocal(`wristo.apple-modular.draft.v1.${id}`) : null) : null
+        next = saved ? decodeDesign(saved) : createDesign(props.templateId || 'modular')
+        if (!saved) {
+          if (props.initialName?.trim()) next.name = props.initialName.trim().slice(0, 40)
+          if (props.newDesignKey && /^[0-9a-f-]{36}$/i.test(props.newDesignKey)) next.id = props.newDesignKey
+        }
+        cloudVersion.value = Number(readLocal(`${key}.version`) || 0)
+        cloudBaseline.value = ''
+      }
+      if (generation !== loadGeneration) return
+      if (next.template !== (props.templateId || 'modular')) throw new Error('草稿模板不匹配')
+      applying = true
+      design.value = next
+      selected.value = next.slots[0]?.position
+      past.value = []
+      future.value = []
+      loadedOwner = owner()
+      ready.value = true
+    } catch (e) {
+      if (generation === loadGeneration) message.value = e instanceof Error ? e.message : '设计读取失败，请刷新重试'
+    } finally {
+      if (generation === loadGeneration) {
+        applying = false
+        cloudLoading.value = false
+      }
+    }
   },
   { immediate: true }
 )
+function recoveryName(raw: string) {
+  try {
+    return decodeDesign(raw).name
+  } catch {
+    return '本地草稿'
+  }
+}
+function restoreRecovery(index: number) {
+  try {
+    const restored = decodeDesign(recovery.value[index])
+    clearTimeout(saveTimer)
+    persist()
+    applying = true
+    design.value = { ...restored, id: crypto.randomUUID(), revision: crypto.randomUUID() }
+    cloudVersion.value = 0
+    cloudBaseline.value = ''
+    past.value = []
+    future.value = []
+    applying = false
+    // Keep the archived original until the independent copy is durably saved locally.
+    if (persist()) {
+      recovery.value.splice(index, 1)
+      if (recoveryKey) localStorage.setItem(recoveryKey, JSON.stringify(recovery.value))
+    }
+    void router.replace({ path: `/apple-watch/${design.value.template}`, query: { new: design.value.id } })
+    message.value = '本地草稿已恢复为独立副本，请保存到账户'
+  } catch (e) {
+    applying = false
+    message.value = String(e)
+  }
+}
 watch(
   () => JSON.stringify(design.value),
   (_current, previous) => {
     if (applying || !ready.value) return
+    message.value = ''
     if (previous) past.value = [...past.value.slice(-49), previous]
     future.value = []
     clearTimeout(saveTimer)
@@ -111,17 +198,34 @@ watch(
   { flush: 'sync' }
 )
 // Update revisions without recursively creating history/autosave entries.
-function save() {
+async function save() {
+  if (!ready.value || cloudSaving.value || cloudLoading.value) return
   clearTimeout(saveTimer)
+  cloudSaving.value = true
+  const account = owner()
+  const generation = loadGeneration
   try {
-    applying = true
-    design.value = decodeDesign(exportDesign(design.value))
-    applying = false
-    persist(true)
-    void router.replace({ path: `/apple-watch/${design.value.template}`, query: { new: design.value.id } })
+    const snapshot = decodeDesign(JSON.stringify(design.value))
+    persist()
+    const bytes = await renderModularPreview(snapshot)
+    const cover = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result))
+      reader.onerror = () => reject(new Error('无法生成封面'))
+      reader.readAsDataURL(new Blob([bytes as BlobPart], { type: 'image/png' }))
+    })
+    if (account !== owner() || generation !== loadGeneration) return
+    const result = await appleDesignApi.save(snapshot, cloudVersion.value, cover)
+    if (account !== owner() || generation !== loadGeneration || snapshot.id !== design.value.id) return
+    cloudVersion.value = result.version
+    cloudBaseline.value = JSON.stringify(snapshot)
+    persist()
+    await router.replace({ path: `/apple-watch/${snapshot.template}`, query: { id: snapshot.id } })
+    message.value = cloudDirty.value ? '已保存到账户；后续修改尚未保存' : '已保存到账户，可在 Apple Watch 设计列表中继续编辑'
   } catch (e) {
-    applying = false
-    message.value = String(e)
+    if (account === owner() && generation === loadGeneration) message.value = `云端保存失败：${e instanceof Error ? e.message : String(e)}。当前修改仍保留在编辑器中。`
+  } finally {
+    cloudSaving.value = false
   }
 }
 function travel(direction: 'undo' | 'redo') {
@@ -176,8 +280,15 @@ async function load(event: Event) {
   try {
     const file = input.files?.[0]
     if (!file) return
-    if (file.size > 20_000_000) throw new Error('表盘文件过大')
-    const next = /\.watchface$/i.test(file.name) ? await readModularWatchface(await file.arrayBuffer()) : decodeDesign(await file.text())
+    await readNativeWatchface(file)
+    let next
+    try { next = await readModularWatchface(await file.arrayBuffer()) }
+    catch {
+      const id = await saveNativeWatchface(owner(), file)
+      await router.push({ path: '/apple-watch/imported', query: { native: id } })
+      input.value = ''
+      return
+    }
     clearTimeout(saveTimer)
     applying = true
     design.value = next
@@ -185,8 +296,12 @@ async function load(event: Event) {
     ready.value = true
     past.value = []
     future.value = []
-    save()
-    message.value = '已导入，系统组件和自定义内容均已保留'
+    design.value.id = crypto.randomUUID()
+    cloudVersion.value = 0
+    cloudBaseline.value = ''
+    persist()
+    void router.replace({ path: `/apple-watch/${design.value.template}`, query: { new: design.value.id } })
+    message.value = '已导入为新草稿，请保存到账户'
   } catch (e) {
     applying = false
     message.value = String(e)
@@ -201,18 +316,15 @@ function duplicate() {
   ready.value = true
   past.value = []
   future.value = []
-  save()
+  cloudVersion.value = 0
+  cloudBaseline.value = ''
+  persist()
+  void router.replace({ path: `/apple-watch/${design.value.template}`, query: { new: design.value.id } })
+  message.value = '已创建本地副本，请保存到账户'
 }
 function slotName(position: Position) {
   const s = design.value.slots.find((s) => s.position === position)!
   return s.source === 'off' ? '关闭' : s.source === 'system' ? systemComplication(s.systemId)?.name : 'Wristo 自定义'
-}
-function downloadDesign() {
-  try {
-    downloadBlob(new Blob([exportDesign(design.value)], { type: 'application/json' }), `${design.value.name}.wristomodular`)
-  } catch (e) {
-    message.value = String(e)
-  }
 }
 function removePhoto(index: number) {
   design.value.photos?.splice(index, 1)
@@ -256,7 +368,26 @@ async function addPhotos(event: Event) {
     input.value = ''
   }
 }
+function confirmLeave() {
+  if (cloudSaving.value) return window.confirm('正在保存，离开后请在列表确认保存结果。仍要离开吗？')
+  if (ready.value && cloudDirty.value) return window.confirm('修改尚未保存到账户，确定离开吗？本地草稿会保留在当前浏览器。')
+}
+onBeforeRouteLeave(confirmLeave)
+onBeforeRouteUpdate((to) => {
+  if ((to.query.id || to.query.new) === design.value.id) return
+  return confirmLeave()
+})
+function beforeUnload(event: BeforeUnloadEvent) {
+  persist()
+  if (ready.value && cloudDirty.value) {
+    event.preventDefault()
+    event.returnValue = ''
+  }
+}
+window.addEventListener('beforeunload', beforeUnload)
 onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', beforeUnload)
+  loadGeneration++
   clearTimeout(saveTimer)
   persist()
 })
@@ -275,189 +406,151 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="actions">
-        <button :disabled="!past.length" @click="travel('undo')">撤销</button>
-        <button :disabled="!future.length" @click="travel('redo')">重做</button>
-        <button @click="save">保存草稿</button>
-        <button @click="duplicate">另存副本</button>
-        <button @click="downloadDesign">导出设计</button>
-        <button class="primary" :disabled="exporting" @click="download">{{ exporting ? '正在导出…' : '导出 .watchface' }}</button>
+        <button :disabled="!ready || cloudSaving || !past.length" @click="travel('undo')">撤销</button>
+        <button :disabled="!ready || cloudSaving || !future.length" @click="travel('redo')">重做</button>
+        <RouterLink to="/apple-watch/designs">我的 Apple Watch 设计</RouterLink>
+        <button :disabled="!ready || cloudSaving || cloudLoading" @click="save">{{ cloudSaving ? '正在保存…' : '保存到账户' }}</button>
+        <button :disabled="!ready || cloudSaving" @click="duplicate">另存副本</button>
+        <button class="primary" :disabled="!ready || exporting" @click="download">{{ exporting ? '正在导出…' : '导出 .watchface' }}</button>
       </div>
     </header>
-    <div class="workspace">
-      <aside class="slot-panel">
-        <p class="section-label">布局 / LAYOUT</p>
-        <h2>{{ design.template === 'photos' ? '照片列表' : '复杂功能位置' }}</h2>
-        <p class="muted">{{ template.description }}</p>
-        <p class="muted">{{ template.compatibility }}</p>
-        <template v-if="design.template === 'photos'">
-          <label class="photo-upload">
-            {{ uploading ? '正在处理…' : '添加照片（最多 10 张）' }}
-            <input type="file" accept="image/jpeg,image/png,image/webp" multiple :disabled="uploading" @change="addPhotos" />
-          </label>
-          <div v-for="(photo, index) in design.photos" :key="photo.id" class="photo-row">
-            <button :aria-pressed="photoIndex === index" @click="photoIndex = index"><img :src="photo.data" :alt="`照片 ${index + 1}`" /></button>
-            <button :disabled="index === 0" aria-label="向前移动照片" @click="movePhoto(index)">↑</button>
-            <button aria-label="删除照片" @click="removePhoto(index)">删除</button>
-          </div>
-        </template>
-        <button v-for="s in design.slots" :key="s.position" class="position-button" :class="{ active: selected === s.position }" :aria-pressed="selected === s.position" @click="selected = s.position">
-          <span class="slot-mark" :class="{ wide: s.position === 'center' }"></span>
-          <span>
-            {{ labels[s.position] }}
-            <small>{{ slotName(s.position) }}</small>
-          </span>
-          <span v-if="selected === s.position" class="selected-dot"></span>
-        </button>
-        <div class="template-settings">
-          <label v-if="template.date && design.template !== 'photos'" class="check">
-            <input v-model="design.showDate" type="checkbox" />
-            显示系统日期
-          </label>
-          <p class="muted">系统时间、布局和字体由 watchOS 管理。</p>
-          <p v-if="design.template !== 'modular' && design.template !== 'photos'" class="muted">新增模板导出为开发包，原生安装待验证；当前 iPhone App 尚不支持新增模板的自定义组件同步。</p>
-        </div>
-        <label class="import">
-          导入设计或 .watchface
-          <input type="file" accept=".watchface,.wristomodular,.json" @change="load" />
-        </label>
-      </aside>
-      <section class="preview-area" :aria-label="`${template.name} 布局示意`">
-        <div class="canvas-caption">
-          <span>{{ template.name }}</span>
-          <span>布局示意 · 示例数据</span>
-        </div>
-        <div class="watch-stage">
-          <div class="watch-frame" :style="{ width: `${308 * zoom}px`, height: `${368 * zoom}px` }">
-            <AppleFacePreview :design="design" :selected="selected" :photo-index="photoIndex" :style="{ transform: `scale(${zoom})`, transformOrigin: 'top left' }" @select="selected = $event" />
-          </div>
-        </div>
-        <div class="canvas-tools">
-          <div class="zoom">
-            <button aria-label="缩小画布" @click="zoom = Math.max(0.75, zoom - 0.25)">−</button>
-            <span>{{ Math.round(zoom * 100) }}%</span>
-            <button aria-label="放大画布" @click="zoom = Math.min(1.25, zoom + 0.25)">＋</button>
-          </div>
-          <span>{{ selectedLabel }}{{ selected ? (rectangular ? ' · 矩形' : ' · 圆形') : '' }}</span>
-        </div>
-      </section>
-      <aside class="properties">
-        <p class="section-label">属性 / PROPERTIES</p>
-        <h2>{{ selectedLabel }}</h2>
-        <label>
-          设计名称
-          <input v-model="design.name" maxlength="40" />
-        </label>
-        <div v-if="selected" class="source-tag">{{ slotName(selected) }}</div>
-        <template v-if="slot && slot.source === 'wristo'">
-          <label>
-            内容类型
-            <select v-model="slot.kind">
-              <option value="text">文字</option>
-              <option value="symbol">符号</option>
-              <option value="progress">静态进度</option>
-            </select>
-          </label>
-          <label v-if="slot.kind !== 'symbol'">
-            标题
-            <input v-model="slot.title" maxlength="20" />
-          </label>
-          <label v-if="slot.kind === 'text'">
-            文字
-            <input v-model="slot.text" maxlength="40" />
-          </label>
-          <label v-if="slot.kind === 'symbol'">
-            符号
-            <select v-model="slot.symbol">
-              <option v-for="s in symbols" :key="s" :value="s">{{ symbolText[s] }}</option>
-            </select>
-          </label>
-          <label v-if="slot.kind === 'progress'">
-            进度 {{ Math.round(slot.progress * 100) }}%
-            <input v-model.number="slot.progress" type="range" min="0" max="1" step="0.01" />
-          </label>
-          <label>
-            Color 1
-            <input v-model="slot.color" type="color" />
-          </label>
-          <p class="muted">
-            {{
-              slot.kind === 'progress'
-                ? '手动设置的静态进度，不代表实时健康数据。'
-                : design.template === 'modular'
-                  ? '自定义内容通过 Wristo App 同步到手表。'
-                  : '自定义内容可保存与回导；新增模板的 App 同步尚未支持。'
-            }}
-          </p>
-        </template>
-        <template v-else-if="slot && selectedSystem && slot.source === 'system'">
-          <p class="system-description">{{ selectedSystem.note }}</p>
-          <dl>
-            <dt>提供方</dt>
-            <dd>Apple 系统应用</dd>
-            <dt>预览数据</dt>
-            <dd>示例，非实时数据</dd>
-            <dt>适配基线</dt>
-            <dd>watchOS 26.5 样本</dd>
-          </dl>
-          <p class="muted">外观和数据以手表实显为准。此混合配置尚待系统回导与真机验证。</p>
-        </template>
-        <p v-else-if="selected" class="muted">导出后此位置保持空白。点击下方组件可重新添加。</p>
-      </aside>
-    </div>
-    <section v-if="selected && slot" class="component-library" aria-label="复杂功能组件库">
-      <div class="library-toolbar">
-        <div>
-          <strong>组件库</strong>
-          <span>应用到 {{ selectedLabel }}</span>
-        </div>
-        <label class="search">
-          <span>搜索</span>
-          <input v-model="query" placeholder="组件名称…" aria-label="搜索组件" />
-        </label>
-        <div class="rail-actions">
-          <button aria-label="向左浏览组件" @click="rail?.scrollBy({ left: -350, behavior: 'smooth' })">‹</button>
-          <button aria-label="向右浏览组件" @click="rail?.scrollBy({ left: 350, behavior: 'smooth' })">›</button>
-        </div>
-      </div>
-      <div ref="rail" class="component-rail" tabindex="0" aria-label="横向浏览组件">
-        <div class="component-group fixed-group">
-          <h3>自定义</h3>
-          <button class="component-choice" :class="{ chosen: slot?.source === 'wristo' }" :aria-pressed="slot?.source === 'wristo'" @click="choose('custom')">
-            <ComplicationBadge mode="custom" />
-            <span>Wristo</span>
+    <p v-if="cloudLoading" role="status">正在加载云端设计…</p>
+    <p v-for="(draft, index) in recovery" :key="draft">
+      此浏览器中还有不同的本地草稿：{{ recoveryName(draft) }}。
+      <button :disabled="cloudSaving || cloudLoading" @click="restoreRecovery(index)">恢复为新副本</button>
+    </p>
+    <fieldset :disabled="!ready || cloudSaving || cloudLoading" style="border: 0; padding: 0; margin: 0; min-width: 0">
+      <PhotosWorkspace
+        v-if="design.template === 'photos'"
+        :design="design"
+        :photo-index="photoIndex"
+        :uploading="uploading"
+        @add="addPhotos"
+        @remove="removePhoto"
+        @move="movePhoto"
+        @select="photoIndex = $event"
+        @import="load" />
+      <div v-else class="workspace">
+        <aside class="slot-panel">
+          <p class="section-label">布局 / LAYOUT</p>
+          <h2>复杂功能位置</h2>
+          <p class="muted">{{ template.description }}</p>
+          <p class="muted">{{ template.compatibility }}</p>
+
+          <button
+            v-for="s in design.slots"
+            :key="s.position"
+            class="position-button"
+            :class="{ active: selected === s.position }"
+            :aria-pressed="selected === s.position"
+            @click="selected = s.position">
+            <span class="slot-mark" :class="{ wide: s.position === 'center' }"></span>
+            <span>
+              {{ labels[s.position] }}
+              <small>{{ slotName(s.position) }}</small>
+            </span>
+            <span v-if="selected === s.position" class="selected-dot"></span>
           </button>
-        </div>
-        <div class="component-group fixed-group">
-          <h3>关闭</h3>
-          <button class="component-choice" :class="{ chosen: slot?.source === 'off' }" :aria-pressed="slot?.source === 'off'" @click="choose('off')">
-            <ComplicationBadge mode="off" />
-            <span>Off</span>
-          </button>
-        </div>
-        <div v-for="group in groups" :key="group.name" class="component-group">
-          <h3>{{ group.name }}</h3>
-          <div class="group-items">
-            <button
-              v-for="item in group.items"
-              :key="item.id"
-              class="component-choice"
-              :class="{ chosen: slot?.source === 'system' && slot.systemId === item.id }"
-              :disabled="!supportsPosition(item, selected, design.template)"
-              :aria-label="`选择${item.name}`"
-              :aria-pressed="slot?.source === 'system' && slot.systemId === item.id"
-              :title="supportsPosition(item, selected, design.template) ? item.name : `${item.name}：当前槽位暂无对应原生样本`"
-              @click="choose(item)">
-              <ComplicationBadge :item="item" />
-              <span>{{ item.name }}</span>
-            </button>
+          <div class="template-settings">
+            <label v-if="template.date" class="check">
+              <input v-model="design.showDate" type="checkbox" />
+              显示系统日期
+            </label>
+            <p class="muted">系统时间、布局和字体由 watchOS 管理。</p>
+            <p v-if="design.template !== 'modular'" class="muted">新增模板导出为开发包，原生安装待验证；当前 iPhone App 尚不支持新增模板的自定义组件同步。</p>
           </div>
-        </div>
-        <p v-if="!groups.length" class="no-results">没有匹配的系统组件</p>
+          <label class="import">
+            导入 .watchface
+            <input type="file" accept=".watchface" @change="load" />
+          </label>
+        </aside>
+        <section class="preview-area" :aria-label="`${template.name} 布局示意`">
+          <div class="canvas-caption">
+            <span>{{ template.name }}</span>
+            <span>布局示意 · 示例数据</span>
+          </div>
+          <div class="watch-stage">
+            <div class="watch-frame" :style="{ width: `${308 * zoom}px`, height: `${368 * zoom}px` }">
+              <AppleFacePreview :design="design" :selected="selected" :photo-index="photoIndex" :style="{ transform: `scale(${zoom})`, transformOrigin: 'top left' }" @select="selected = $event" />
+            </div>
+          </div>
+          <div class="canvas-tools">
+            <div class="zoom">
+              <button aria-label="缩小画布" @click="zoom = Math.max(0.75, zoom - 0.25)">−</button>
+              <span>{{ Math.round(zoom * 100) }}%</span>
+              <button aria-label="放大画布" @click="zoom = Math.min(1.25, zoom + 0.25)">＋</button>
+            </div>
+            <span>{{ selectedLabel }}{{ familyLabel ? ` · ${familyLabel}` : '' }}</span>
+          </div>
+        </section>
+        <aside class="properties">
+          <p class="section-label">属性 / PROPERTIES</p>
+          <h2>{{ selectedLabel }}</h2>
+          <label>
+            设计名称
+            <input v-model="design.name" maxlength="40" />
+          </label>
+          <div v-if="selected" class="source-tag">{{ slotName(selected) }}</div>
+          <template v-if="slot && slot.source === 'wristo'">
+            <label>
+              内容类型
+              <select v-model="slot.kind">
+                <option value="text">文字</option>
+                <option value="symbol">符号</option>
+                <option value="progress">静态进度</option>
+              </select>
+            </label>
+            <label v-if="slot.kind !== 'symbol'">
+              标题
+              <input v-model="slot.title" maxlength="20" />
+            </label>
+            <label v-if="slot.kind === 'text'">
+              文字
+              <input v-model="slot.text" maxlength="40" />
+            </label>
+            <label v-if="slot.kind === 'symbol'">
+              符号
+              <select v-model="slot.symbol">
+                <option v-for="s in symbols" :key="s" :value="s">{{ symbolText[s] }}</option>
+              </select>
+            </label>
+            <label v-if="slot.kind === 'progress'">
+              进度 {{ Math.round(slot.progress * 100) }}%
+              <input v-model.number="slot.progress" type="range" min="0" max="1" step="0.01" />
+            </label>
+            <label>
+              Color 1
+              <input v-model="slot.color" type="color" />
+            </label>
+            <p class="muted">
+              {{
+                slot.kind === 'progress'
+                  ? '手动设置的静态进度，不代表实时健康数据。'
+                  : design.template === 'modular'
+                    ? '自定义内容通过 Wristo App 同步到手表。'
+                    : '自定义内容可保存与回导；新增模板的 App 同步尚未支持。'
+              }}
+            </p>
+          </template>
+          <template v-else-if="slot && selectedSystem && slot.source === 'system'">
+            <p class="system-description">{{ selectedSystem.note }}</p>
+            <dl>
+              <dt>提供方</dt>
+              <dd>Apple 系统应用</dd>
+              <dt>预览数据</dt>
+              <dd>示例，非实时数据</dd>
+              <dt>适配基线</dt>
+              <dd>watchOS 26.5 样本</dd>
+            </dl>
+            <p class="muted">外观和数据以手表实显为准。此混合配置尚待系统回导与真机验证。</p>
+          </template>
+          <p v-else-if="selected" class="muted">导出后此位置保持空白。点击下方组件可重新添加。</p>
+        </aside>
       </div>
-      <p class="library-note">灰色组件暂不支持当前槽位。仅列出已有原生绑定样本的组件；示例图形不代表系统最终外观。</p>
-    </section>
+      <ComplicationPicker v-if="selected && slot" :label="selectedLabel" :family="selectedFamily" :selected="slot.source === 'system' ? slot.systemId! : slot.source === 'wristo' ? 'custom' : 'off'" :options="compatibleOptions" custom @choose="value => { if (value !== 'original') choose(value === 'custom' || value === 'off' ? value : systemComplication(value)!) }" />
+    </fieldset>
     <footer>
-      <span class="status" role="status">{{ message || '草稿自动保存在当前浏览器' }}</span>
+      <span class="status" role="status">{{ message || (cloudDirty ? '有未保存到账户的修改 · 本地草稿自动保存' : '已保存到账户') }}</span>
       <span>本地开发版 · 安装兼容性待验证</span>
     </footer>
   </main>

@@ -1,3 +1,5 @@
+import { complicationImageUrl, loadComplicationImage } from './complicationImages'
+import { photoAppearance, photoFonts, photoSample } from './photoAppearance'
 import { appleTemplate, slotDefinition } from './appleTemplates'
 import { systemComplication } from './systemComplications'
 import { symbolText, type ModularDesign } from './modularDesign'
@@ -37,7 +39,18 @@ export async function renderModularPreview(design: ModularDesign): Promise<Uint8
       ctx.restore()
     }
   }
-  if (template.time) {
+  if (template.clock === 'photos') {
+    const a = photoAppearance(design)
+    await document.fonts?.load(`700 94px ${photoFonts[a.font]}`)
+    ctx.fillStyle = a.color
+    ctx.textAlign = 'center'
+    ctx.font = '500 20px sans-serif'
+    ctx.fillText(photoSample(a.top), 154, 52)
+    ctx.font = `700 94px ${photoFonts[a.font]}`
+    ctx.fillText('10:58', 154, 138, 270)
+    ctx.font = '500 20px sans-serif'
+    ctx.fillText(photoSample(a.bottom), 154, 180)
+  } else if (template.time) {
     const [x, y, size] = template.time
     ctx.fillStyle = '#fff'
     ctx.textAlign = 'center'
@@ -48,6 +61,10 @@ export async function renderModularPreview(design: ModularDesign): Promise<Uint8
     ctx.font = `500 ${size}px sans-serif`
     ctx.fillText('10:10', x, y + size + (design.showDate ? 19 : 0))
   }
+  const previewImages = await Promise.all(design.slots.map(slot => {
+    const url = slot.source === 'system' ? complicationImageUrl(slot.systemId, slotDefinition(design.template, slot.position)?.family) : undefined
+    return url ? loadComplicationImage(url) : Promise.resolve(undefined)
+  }))
   const fit = (text: string, max: number) => {
     let out = text
     while (out && ctx.measureText(out).width > max) out = out.slice(0, -1)
@@ -59,6 +76,13 @@ export async function renderModularPreview(design: ModularDesign): Promise<Uint8
     const slot = item ? { ...original, kind: 'text', title: item.name, text: item.value || item.detail, color: item.color } : original
     const def = slotDefinition(design.template, slot.position)!
     const [x, y, w, h] = def.box
+    const image = previewImages[design.slots.indexOf(original)]
+    if (image) {
+      const scale = Math.min(w / image.naturalWidth, h / image.naturalHeight)
+      const iw = image.naturalWidth * scale, ih = image.naturalHeight * scale
+      ctx.drawImage(image, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih)
+      continue
+    }
     const rectangular = def.family === 'rectangular'
     ctx.save()
     ctx.beginPath()
