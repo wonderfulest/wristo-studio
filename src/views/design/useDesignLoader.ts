@@ -565,6 +565,7 @@ export function useDesignLoader(options: UseDesignLoaderOptions) {
 
   // 加载设计配置
   const loadDesign = async (designUid: string) => {
+    baseStore.isProductPublished = false
     const generation = ++designLoadGeneration
     const importProgress = useWrtImportProgressStore()
     importProgress.begin('', 'load')
@@ -623,6 +624,7 @@ export function useDesignLoader(options: UseDesignLoaderOptions) {
         baseStore.setWatchFaceName(designData.name)
         designStore.setWatchFaceName(designData.name)
         baseStore.appId = designData.product?.appId || -1
+        baseStore.isProductPublished = designData.product?.status === 1 && !!designData.product.lastGoLive
         importProgress.finalize('applying')
         const projectConfig = { ...restoredConfig, designId: designUid, name: designData.name }
         const selectedConfig = options.resolveLoadedConfig

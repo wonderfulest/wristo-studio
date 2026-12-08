@@ -134,6 +134,7 @@ export const useBaseStore = defineStore('baseStore', {
     id: '' as string, // 表盘ID
     watchFaceName: '' as string,
     appId: -1 as number,
+    isProductPublished: false,
     screenshot: null as Screenshot, // 存储表盘截图数据
     watchFaceCircle: null as AnyObject | null,
     inCanvasWorkarea: false as boolean,

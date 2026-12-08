@@ -61,6 +61,10 @@
         />
         <!-- 缩放控件 -->
         <TimeSimulatorPanel v-if="editorStore.showTimeSimulator" />
+        <span
+          v-if="!baseStore.designLoading && baseStore.isProductPublished && baseStore.appId > 0"
+          class="published-app-id"
+        >#{{ baseStore.appId }}</span>
       </div>
       <!-- 右侧设置面板 -->
       <div class="right-panel" :class="{ 'show-ai-adjustment': aiAdjustmentVisible }" :style="{ width: `${rightPanelWidth}px` }">
@@ -676,6 +680,16 @@ defineExpose({
 .editor-entry-state a { color: var(--studio-primary); }
 .center-area {
   position: relative;
+}
+.published-app-id {
+  position: absolute;
+  left: 52px;
+  bottom: 16px;
+  z-index: var(--studio-z-canvas-surface);
+  color: var(--studio-text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 .canvas-stage {
   position: relative;
