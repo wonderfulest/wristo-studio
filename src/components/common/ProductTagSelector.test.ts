@@ -1,188 +1,112 @@
 // @vitest-environment jsdom
 import { mount } from '@vue/test-utils'
+import { defineComponent, h, ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
-
 const warning = vi.hoisted(() => vi.fn())
-
 vi.mock('element-plus', () => ({ ElMessage: { warning } }))
-vi.mock('@/i18n', () => ({
-  useI18n: () => ({
-    t: (key: string, params?: Record<string, number>) => (params?.limit === undefined ? key : `${key}:${params.limit}`)
-  })
-}))
-
+vi.mock('@/i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 import ProductTagSelector from './ProductTagSelector.vue'
-
 const tags = [
-  { id: 1, name: 'Minimal', slug: 'minimal', tagGroup: 'style', sort: 3, status: 1 },
+  { id: 1, name: 'Minimal', nameZh: '极简', slug: 'minimal', tagGroup: 'style', sort: 3, status: 1 },
   { id: 28, name: 'AMOLED', slug: 'amoled', tagGroup: 'function', sort: 2, status: 1 },
   { id: 38, name: 'Everyday', slug: 'everyday', tagGroup: 'scene', sort: 1, status: 1 }
 ]
-
-const stubs = {
-  ElFormItem: {
-    props: ['label', 'prop'],
-    template: '<section class="form-item" :data-label="label" :data-prop="prop"><slot /></section>'
-  },
-  ElSelect: {
-    props: ['modelValue', 'multiple', 'filterable', 'placeholder', 'loading', 'disabled'],
-    emits: ['change'],
-    template:
-      '<div class="select" :data-value="JSON.stringify(modelValue)" :data-multiple="multiple" :data-filterable="filterable" :data-placeholder="placeholder" :data-loading="loading" :data-disabled="disabled"><slot /></div>'
-  },
-  ElOptionGroup: {
-    props: ['label'],
-    template: '<div class="option-group" :data-label="label"><slot /></div>'
-  },
-  ElOption: {
-    props: ['value', 'label'],
-    template: '<span class="option" :data-value="value" :data-label="label" />'
-  }
-}
-
-const mountSelector = (props: Record<string, unknown> = {}) =>
-  mount(ProductTagSelector, {
-    props: { tagIds: [1], tags, ...props },
-    global: { stubs }
-  })
-
+const global = { stubs: { ElFormItem: { template: '<section><slot /></section>' } } }
+const mountSelector = (props = {}) => mount(ProductTagSelector, { props: { tagIds: [1], tags, ...props }, global })
+const edit = async (wrapper: ReturnType<typeof mountSelector>) => wrapper.get('.selection-action').trigger('click')
 describe('ProductTagSelector', () => {
-  it('hides all AI controls while keeping manual tags usable', () => {
-    const wrapper = mountSelector({ showGeneration: false, canGenerate: true, generationStatus: 'unavailable' })
+  it('starts collapsed, expands all API options in order and finishes without a save request', async () => {
+    const wrapper = mountSelector()
+    expect(wrapper.get('.selection-summary').text()).toBe('极简')
+    expect(wrapper.find('.selection-grid').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="generate-tags"]').exists()).toBe(false)
+    await edit(wrapper)
+    expect(wrapper.findAll('.selection-option').map(option => option.text())).toEqual(['极简 ✓', 'AMOLED', 'Everyday'])
+    await edit(wrapper)
+    expect(wrapper.find('.selection-grid').exists()).toBe(false)
+    expect(wrapper.emitted('update:tagIds')).toBeUndefined()
+  })
+  it('allows multiselection and removal, disables only unselected choices at the limit', async () => {
+    const wrapper = mountSelector({ limit: 2 })
+    await edit(wrapper)
+    await wrapper.findAll('.selection-option')[1].trigger('click')
+    expect(wrapper.emitted('update:tagIds')).toEqual([[[1, 28]]])
+    await wrapper.setProps({ tagIds: [1, 28] })
+    expect(wrapper.findAll('.selection-option')[2].attributes('disabled')).toBeDefined()
+    await wrapper.findAll('.selection-option')[2].trigger('click')
+    expect(wrapper.emitted('update:tagIds')).toHaveLength(1)
+    await wrapper.get('.selection-option').trigger('click')
+    expect(wrapper.emitted('update:tagIds')?.[1]).toEqual([[28]])
+  })
+  it.each([{ disabled: true }, { loading: true }, { generating: true }])('blocks all mutation while unavailable %j', async props => {
+    const wrapper = mountSelector(props)
+    await edit(wrapper)
+    await wrapper.get('.selection-option').trigger('click')
+    await wrapper.get('[data-testid="clear-tags"]').trigger('click')
+    await wrapper.get('.selection-paste').trigger('paste', { clipboardData: { getData: () => 'AMOLED' } })
+    expect(wrapper.emitted('update:tagIds')).toBeUndefined()
+  })
+  it('keeps assigned retired tags visible, excludes unassigned retired tags', async () => {
+    const wrapper = mountSelector({ tagIds: [1, 90], tags: [...tags,
+      { ...tags[0], id: 90, nameZh: '历史', status: 0 }, { ...tags[0], id: 91, nameZh: '停用', status: 0 }
+    ] })
+    await edit(wrapper)
+    expect(wrapper.findAll('.selection-option')).toHaveLength(4)
+    expect(wrapper.text()).toContain('历史')
+    expect(wrapper.text()).not.toContain('停用')
+    await wrapper.findAll('.selection-option')[3].trigger('click')
+    expect(wrapper.emitted('update:tagIds')).toEqual([[[1]]])
+  })
+  it('adds pasted matches and reports unmatched names', async () => {
+    const wrapper = mountSelector()
+    await edit(wrapper)
+    await wrapper.get('.selection-paste').trigger('paste', { clipboardData: { getData: () => 'AMOLED，Everyday,Unknown' } })
+    expect(wrapper.emitted('update:tagIds')).toEqual([[[1, 28, 38]]])
+    expect(warning).toHaveBeenCalledWith('productTags.noMatch: Unknown')
+  })
+  it('accepts typed Chinese labels on Enter and retains unmatched text', async () => {
+    const wrapper = mountSelector({ tagIds: [] })
+    await edit(wrapper)
+    const input = wrapper.get('.selection-paste')
+    await input.setValue('极简,Unknown')
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('update:tagIds')).toEqual([[[1]]])
+    expect((input.element as HTMLInputElement).value).toBe('Unknown')
+  })
+  it('caps pasted selections at eight', async () => {
+    const wrapper = mountSelector({ tagIds: [1, 2, 3, 4, 5, 6, 7, 8] })
+    await edit(wrapper)
+    await wrapper.get('.selection-paste').trigger('paste', { clipboardData: { getData: () => 'AMOLED' } })
+    expect(wrapper.emitted('update:tagIds')).toEqual([[[1, 2, 3, 4, 5, 6, 7, 8]]])
+    expect(warning).toHaveBeenCalledWith('productTags.limit')
+  })
+  it('clearing enables AI generation and finishing preserves the empty state', async () => {
+    const Host = defineComponent({ setup() {
+      const ids = ref([1])
+      return () => h(ProductTagSelector, { tagIds: ids.value, tags, canGenerate: true, 'onUpdate:tagIds': value => { ids.value = value } })
+    } })
+    const wrapper = mount(Host, { global })
+    await wrapper.get('.selection-action').trigger('click')
+    expect(wrapper.get('[data-testid="generate-tags"]').attributes('disabled')).toBeDefined()
+    await wrapper.get('[data-testid="clear-tags"]').trigger('click')
+    expect(wrapper.getComponent(ProductTagSelector).props('tagIds')).toEqual([])
+    expect(wrapper.get('[data-testid="generate-tags"]').attributes('disabled')).toBeUndefined()
+    await wrapper.get('[data-testid="generate-tags"]').trigger('click')
+    expect(wrapper.getComponent(ProductTagSelector).emitted('generate')).toHaveLength(1)
+    await wrapper.get('.selection-action').trigger('click')
+    expect(wrapper.getComponent(ProductTagSelector).props('tagIds')).toEqual([])
+  })
+  it('hides AI controls when unsupported', async () => {
+    const wrapper = mountSelector({ showGeneration: false, generationStatus: 'unavailable' })
+    await edit(wrapper)
     expect(wrapper.find('[data-testid="generate-tags"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('productTags.generateWhenEmpty')
     expect(wrapper.text()).not.toContain('productTags.generation.unavailable')
-    expect(wrapper.findAll('.option')).toHaveLength(3)
   })
-
-  it('renders every tag group in API order', () => {
-    const wrapper = mountSelector()
-
-    expect(wrapper.get('.form-item').attributes()).toMatchObject({
-      'data-label': 'productTags.label',
-      'data-prop': 'tagIds'
-    })
-    expect(wrapper.findAll('.option').map((option) => option.attributes('data-label'))).toEqual(['Minimal', 'AMOLED', 'Everyday'])
-    expect(wrapper.text()).toContain('productTags.tip:8')
+  it('blocks generation without permission', async () => {
+    const wrapper = mountSelector({ tagIds: [], canGenerate: false })
+    await edit(wrapper)
+    await wrapper.get('[data-testid="generate-tags"]').trigger('click')
+    expect(wrapper.emitted('generate')).toBeUndefined()
   })
-
-  it('emits unique IDs for a normal selection', async () => {
-    const wrapper = mountSelector()
-
-    wrapper.getComponent(stubs.ElSelect).vm.$emit('change', [28, 28, 38])
-    await wrapper.vm.$nextTick()
-
-    expect(wrapper.emitted('update:tagIds')).toEqual([[[28, 38]]])
-  })
-
-  it('keeps the previous five and warns when a sixth tag is selected', async () => {
-    warning.mockClear()
-    const wrapper = mountSelector({ tagIds: [1, 2, 3, 4, 5], limit: 5 })
-
-    wrapper.getComponent(stubs.ElSelect).vm.$emit('change', [1, 2, 3, 4, 5, 6])
-    await wrapper.vm.$nextTick()
-
-    expect(wrapper.emitted('update:tagIds')).toEqual([[[1, 2, 3, 4, 5]]])
-    expect(warning).toHaveBeenCalledWith('productTags.limit:5')
-  })
-
-  it('passes loading and disabled states to the select', () => {
-    const wrapper = mountSelector({ loading: true, disabled: true })
-
-    expect(wrapper.get('.select').attributes()).toMatchObject({
-      'data-loading': 'true',
-      'data-disabled': 'true'
-    })
-  })
-})
-
-it('adds pasted matches directly in the selector and reports unmatched names', async () => {
-  const wrapper = mountSelector()
-  await wrapper.get('.select').trigger('paste', { clipboardData: { getData: () => 'AMOLED，Everyday,Unknown' } })
-  expect(wrapper.emitted('update:tagIds')).toEqual([[[1, 28, 38]]])
-  expect(warning).toHaveBeenCalledWith('productTags.noMatch: Unknown')
-  expect(wrapper.find('.product-tag-bulk').exists()).toBe(false)
-})
-it.each([{ disabled: true }, { loading: true }, { generating: true }])('blocks pasting while unavailable', async props => {
-  const wrapper = mountSelector(props)
-  await wrapper.get('.select').trigger('paste', { clipboardData: { getData: () => 'AMOLED' } })
-  expect(wrapper.emitted('update:tagIds')).toBeUndefined()
-})
-it('accepts eight tags and rejects the ninth by default', async () => {
-  const ids = Array.from({ length: 8 }, (_, index) => index + 1)
-  const wrapper = mountSelector({ tagIds: ids })
-  wrapper.getComponent(stubs.ElSelect).vm.$emit('change', ids)
-  wrapper.getComponent(stubs.ElSelect).vm.$emit('change', [...ids, 9])
-  await wrapper.vm.$nextTick()
-  expect(wrapper.emitted('update:tagIds')).toEqual([[ids], [ids]])
-  expect(warning).toHaveBeenCalledWith('productTags.limit:8')
-})
-
-it('starts empty and only emits a generation request when clicked', async () => {
-  const wrapper = mountSelector({ tagIds: [], canGenerate: true })
-  expect(wrapper.emitted('generate')).toBeUndefined()
-  await wrapper.get('[data-testid="generate-tags"]').trigger('click')
-  expect(wrapper.emitted('generate')).toHaveLength(1)
-  expect(wrapper.emitted('update:tagIds')).toBeUndefined()
-})
-
-it.each([{ tagIds: [1], canGenerate: true }, { tagIds: [], canGenerate: false }, { tagIds: [], canGenerate: true, generating: true }])('disables AI generation for unavailable or nonempty selections', async (props) => {
-  const wrapper = mountSelector(props)
-  expect(wrapper.get('[data-testid="generate-tags"]').attributes('disabled')).toBeDefined()
-  await wrapper.get('[data-testid="generate-tags"]').trigger('click')
-  expect(wrapper.emitted('generate')).toBeUndefined()
-})
-
-it('allows clearing the final tag', async () => {
-  warning.mockClear()
-  const wrapper = mountSelector()
-  wrapper.getComponent(stubs.ElSelect).vm.$emit('change', [])
-  await wrapper.vm.$nextTick()
-  expect(wrapper.emitted('update:tagIds')).toEqual([[[]]])
-  expect(warning).not.toHaveBeenCalled()
-})
-
-it('clears the final tag and enables generation with the real Element Plus select', async () => {
-  const { defineComponent, h, ref } = await import('vue')
-  const { flushPromises } = await import('@vue/test-utils')
-  const ep = await vi.importActual<typeof import('element-plus')>('element-plus')
-  const Host = defineComponent({
-    setup() {
-      const ids = ref([1])
-      return () => h(ProductTagSelector, { tagIds: ids.value, tags, canGenerate: true, 'onUpdate:tagIds': value => { ids.value = value } })
-    }
-  })
-  const wrapper = mount(Host, { global: { components: { ElFormItem: ep.ElFormItem, ElSelect: ep.ElSelect, ElOption: ep.ElOption, ElOptionGroup: ep.ElOptionGroup } } })
-  await flushPromises()
-  await wrapper.get('.el-select__input').trigger('paste', { clipboardData: { getData: () => 'AMOLED,Everyday' } })
-  await flushPromises()
-  expect(wrapper.getComponent(ProductTagSelector).props('tagIds')).toEqual([1, 28, 38])
-  await wrapper.get('.el-tag__close').trigger('click')
-  await wrapper.get('.el-tag__close').trigger('click')
-  await wrapper.get('.el-tag__close').trigger('click')
-  await flushPromises()
-  expect(wrapper.findAll('.el-tag')).toHaveLength(0)
-  expect(wrapper.getComponent(ProductTagSelector).props('tagIds')).toEqual([])
-  expect(wrapper.get('[data-testid="generate-tags"]').attributes('disabled')).toBeUndefined()
-  wrapper.unmount()
-})
-
-it('shows flat tags without selectable parent groups', () => {
-  const wrapper = mountSelector({ tags: [
-    { ...tags[0], tagGroup: 'layout' },
-    { ...tags[1], tagGroup: 'display-type' },
-    { ...tags[2], tagGroup: 'layout' }
-  ] })
-  expect(wrapper.findAll('.option-group')).toHaveLength(0)
-  expect(wrapper.findAll('.option').map(option => option.attributes('data-value'))).toEqual(['1', '28', '38'])
-  expect(wrapper.findAll('.option')).toHaveLength(3)
-})
-
-it('keeps an assigned disabled tag visible without offering other disabled tags', () => {
-  const wrapper = mountSelector({tagIds:[1,90],tags:[...tags,
-    {id:90,name:'Historical',nameZh:'历史',slug:'historical',tagGroup:'layout',sort:0,status:0},
-    {id:91,name:'Retired',slug:'retired',tagGroup:'layout',sort:0,status:0}
-  ]})
-  expect(wrapper.findAll('.option').map(option => option.attributes('data-value'))).toEqual(['1','28','38','90'])
-  expect(wrapper.findAll('.option').map(option => option.attributes('data-label'))).toContain('历史')
 })

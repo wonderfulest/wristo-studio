@@ -1,31 +1,34 @@
 <template>
   <div class="category-selector">
     <el-form-item :label="t('category.categories')" prop="categoryIds">
-      <el-select
-        v-model="localCategoryIds"
-        multiple
-        filterable
-        :placeholder="t('category.selectCategories')"
-        :loading="loadingCategories"
-        style="width: 100%"
-        :multiple-limit="selectionLimit"
-      >
-        <el-option
-          v-for="category in filteredCategories"
-          :key="category.id"
-          :label="category.isActive === 0 ? `${category.name} (${t('category.inactive')})` : category.name"
-          :value="category.id"
-        />
-      </el-select>
-      <div class="form-tip">
-        {{ t('category.tip') }} {{ t('category.limit', { limit: selectionLimit }) }}
+      <div class="selection-panel" :aria-busy="loadingCategories">
+        <div class="selection-toolbar">
+          <div class="selection-summary">
+            <span v-for="category in selectedCategories" :key="category.id" class="selection-pill">{{ categoryLabel(category) }}</span>
+            <span v-if="!selectedCategories.length" class="selection-muted">{{ t(loadingCategories ? 'common.loading' : 'category.selectCategories') }}</span>
+          </div>
+          <span class="selection-count" aria-live="polite">{{ selectedCategories.length }} / {{ selectionLimit }}</span>
+          <button type="button" class="selection-action" :aria-expanded="editing" @click="editing = !editing">{{ t(editing ? 'common.done' : 'common.edit') }}</button>
+        </div>
+        <template v-if="editing">
+          <p class="selection-hint">{{ t('category.tip') }} {{ t('category.limit', { limit: selectionLimit }) }}</p>
+          <div class="selection-grid" role="group" :aria-label="t('category.categories')">
+            <button v-for="category in filteredCategories" :key="category.id" type="button" class="selection-option"
+              :class="{ 'is-selected': categoryIds.includes(category.id) }" :aria-pressed="categoryIds.includes(category.id)"
+              :disabled="loadingCategories || (!categoryIds.includes(category.id) && selectedCategories.length >= selectionLimit)"
+              @click="toggleCategory(category.id)">
+              <span>{{ categoryLabel(category) }}</span><span class="selection-check" aria-hidden="true">{{ categoryIds.includes(category.id) ? '✓' : '' }}</span>
+            </button>
+          </div>
+          <p v-if="!filteredCategories.length" class="selection-hint" role="status">{{ t(loadingCategories ? 'common.loading' : 'category.loadFailed') }}</p>
+        </template>
       </div>
     </el-form-item>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { Category } from '@/types/api/category'
 import { useI18n } from '@/i18n'
 
@@ -49,17 +52,15 @@ const emit = defineEmits<{
 
 const selectionLimit = computed(() => props.categoryLimit)
 const filteredCategories = computed(() => props.categories.filter((category) => category.slug !== 'whole'))
-const localCategoryIds = computed({
-  get: () => filteredCategories.value
-    .filter((category) => props.categoryIds.includes(category.id))
-    .map((category) => category.id),
-  set: (ids: number[]) => emit('update:categoryIds', ids),
-})
+const editing = ref(false)
+const selectedCategories = computed(() => filteredCategories.value.filter(category => props.categoryIds.includes(category.id)))
+const categoryLabel = (category: Category) => category.isActive === 0 ? `${category.name} (${t('category.inactive')})` : category.name
+const toggleCategory = (id: number) => {
+  if (props.loadingCategories) return
+  const ids = selectedCategories.value.map(category => category.id)
+  if (ids.includes(id)) emit('update:categoryIds', ids.filter(value => value !== id))
+  else if (ids.length < selectionLimit.value) emit('update:categoryIds', [...ids, id])
+}
 </script>
 
-<style scoped>
-.form-tip {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-}
-</style>
+<style scoped src="./selectionPanel.css"></style>

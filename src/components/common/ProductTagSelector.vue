@@ -36,14 +36,11 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const searchText = ref('')
-const visibleTags = computed(() =>
-  props.tags.filter(
-    (tag) =>
-      (tag.status === 1 || props.tagIds.includes(tag.id)) &&
-      (!searchText.value || [tag.name, tag.nameZh, tag.slug].some((value) => value?.toLocaleLowerCase().includes(searchText.value.toLocaleLowerCase())))
-  )
-)
+const editing = ref(false)
+const pastedText = ref('')
+const unavailable = computed(() => props.disabled || props.loading || props.generating)
+const visibleTags = computed(() => props.tags.filter(tag => tag.status === 1 || props.tagIds.includes(tag.id)))
+const selectedTags = computed(() => props.tags.filter(tag => props.tagIds.includes(tag.id)))
 const addTags = (ids: number[]) => {
   const next = [...new Set([...props.tagIds, ...ids])]
   if (next.length > props.limit) ElMessage.warning(t('productTags.limit', { limit: props.limit }))
@@ -51,16 +48,23 @@ const addTags = (ids: number[]) => {
   emit('update:tagIds', selected)
   return selected
 }
-const handlePaste = (event: ClipboardEvent) => {
-  if (props.disabled || props.loading || props.generating) return
-  const text = event.clipboardData?.getData('text') || ''
+const applyText = (text: string) => {
+  if (unavailable.value) return
   const ids = matchPastedTags(text, props.tags)
-  if (!ids.length) return // Leave unmatched text in the select's search input.
-  event.preventDefault()
-  const selected = addTags(ids)
-  const matched = new Set(props.tags.filter((tag) => selected.includes(tag.id)).flatMap((tag) => [tag.name.toLowerCase(), tag.slug.toLowerCase()]))
-  const unmatched = text.split(/[,，;；\n]+/).filter((value) => value.trim() && !matched.has(value.trim().replace(/^#/, '').toLowerCase()))
+  const selected = ids.length ? addTags(ids) : props.tagIds
+  const unmatched = text.split(/[,，;；\n]+/).filter(value => {
+    const matches = matchPastedTags(value, props.tags)
+    return value.trim() && !matches.some(id => selected.includes(id))
+  })
+  pastedText.value = unmatched.join(', ')
   if (unmatched.length) ElMessage.warning(`${t('productTags.noMatch')}: ${unmatched.join(', ')}`)
+}
+const handlePaste = (event: ClipboardEvent) => {
+  if (unavailable.value) return
+  const text = event.clipboardData?.getData('text') || ''
+  if (!text) return
+  event.preventDefault()
+  applyText(text)
 }
 const generate = () => {
   if (props.showGeneration && !props.disabled && !props.loading && !props.generating && props.canGenerate && !props.tagIds.length) emit('generate')
@@ -78,105 +82,37 @@ const handleChange = (next: number[]) => {
 
 <template>
   <el-form-item :label="t('productTags.label')" prop="tagIds">
-    <div class="product-tag-row" @paste.capture="handlePaste">
-      <el-select
-        :model-value="tagIds"
-        multiple
-        clearable
-        filterable
-        :filter-method="(value: string) => (searchText = value)"
-        class="product-tag-select"
-        popper-class="product-tag-options"
-        :multiple-limit="limit"
-        :placeholder="t('productTags.bulkPlaceholder')"
-        :loading="loading"
-        :disabled="disabled || loading || generating"
-        @change="handleChange">
-        <el-option v-for="tag in visibleTags" :key="tag.id" :value="tag.id" :label="tag.nameZh || tag.name" :disabled="tag.status !== 1 && !tagIds.includes(tag.id)">
-          {{ tag.nameZh || tag.name }}
-          <small v-if="tag.displayEnabled">{{ t('category.categories') }}</small>
-        </el-option>
-      </el-select>
-      <div class="product-tag-actions">
-        <button v-if="showGeneration" type="button" data-testid="generate-tags" :disabled="disabled || loading || generating || !canGenerate || tagIds.length > 0" @click="generate">
-          {{ t(generating ? 'productTags.generating' : 'productTags.generate') }}
-        </button>
-        <span>{{ tagIds.length }} / {{ limit }}</span>
+    <div class="selection-panel" :aria-busy="loading || generating">
+      <div class="selection-toolbar">
+        <div class="selection-summary">
+          <span v-for="tag in selectedTags" :key="tag.id" class="selection-pill">{{ tag.nameZh || tag.name }}</span>
+          <span v-if="!tagIds.length" class="selection-muted">{{ t(loading ? 'common.loading' : 'productTags.placeholder') }}</span>
+        </div>
+        <span class="selection-count" aria-live="polite">{{ tagIds.length }} / {{ limit }}</span>
+        <button type="button" class="selection-action" :aria-expanded="editing" @click="editing = !editing">{{ t(editing ? 'common.done' : 'common.edit') }}</button>
       </div>
-    </div>
-    <div class="product-tag-tip">
-      {{ t('productTags.tip', { limit }) }}
-      <template v-if="showGeneration">{{ t('productTags.generateWhenEmpty') }}</template>
-    </div>
-    <div v-if="showGeneration && (generationStatus === 'failed' || generationStatus === 'processing' || generationStatus === 'unavailable')" class="product-tag-tip" role="status">
-      {{ t(`productTags.generation.${generationStatus}`) }}
+      <div v-if="editing" @paste.capture="handlePaste">
+        <div class="selection-toolbar selection-edit-toolbar">
+          <p class="selection-hint">{{ t('productTags.tip', { limit }) }}</p>
+          <button type="button" class="selection-action" data-testid="clear-tags" :disabled="unavailable || !tagIds.length" @click="handleChange([])">{{ t('common.clearAll') }}</button>
+          <button v-if="showGeneration" type="button" class="selection-action" data-testid="generate-tags" :disabled="unavailable || !canGenerate || tagIds.length > 0" @click="generate">{{ t(generating ? 'productTags.generating' : 'productTags.generate') }}</button>
+        </div>
+        <div class="selection-grid" role="group" :aria-label="t('productTags.label')">
+          <button v-for="tag in visibleTags" :key="tag.id" type="button" class="selection-option"
+            :class="{ 'is-selected': tagIds.includes(tag.id) }" :aria-pressed="tagIds.includes(tag.id)"
+            :disabled="unavailable || (!tagIds.includes(tag.id) && tagIds.length >= limit)"
+            @click="handleChange(tagIds.includes(tag.id) ? tagIds.filter(id => id !== tag.id) : [...tagIds, tag.id])">
+            <span>{{ tag.nameZh || tag.name }} <small v-if="tag.displayEnabled">{{ t('category.categories') }}</small></span>
+            <span class="selection-check" aria-hidden="true">{{ tagIds.includes(tag.id) ? '✓' : '' }}</span>
+          </button>
+        </div>
+        <p v-if="!visibleTags.length" class="selection-hint" role="status">{{ t(loading ? 'common.loading' : 'common.noData') }}</p>
+        <input v-model="pastedText" class="selection-paste" type="text" :placeholder="t('productTags.bulkPlaceholder')" :aria-label="t('productTags.bulkPlaceholder')" :disabled="unavailable" @keydown.enter.prevent="applyText(pastedText)" />
+        <p v-if="showGeneration" class="selection-hint">{{ t('productTags.generateWhenEmpty') }}</p>
+      </div>
+      <p v-if="showGeneration && ['failed', 'processing', 'unavailable'].includes(generationStatus)" class="selection-hint" role="status">{{ t(`productTags.generation.${generationStatus}`) }}</p>
     </div>
   </el-form-item>
 </template>
 
-<style scoped>
-.product-tag-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-}
-.product-tag-select {
-  flex: 1;
-  min-width: 0;
-}
-
-.product-tag-tip {
-  margin-top: 4px;
-  color: var(--el-text-color-secondary);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.product-tag-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  flex: 0 0 auto;
-}
-.product-tag-actions button {
-  border: 1px solid var(--el-border-color);
-  border-radius: 4px;
-  padding: 7px 10px;
-  background: var(--el-fill-color-blank);
-  color: var(--el-color-primary);
-  cursor: pointer;
-}
-.product-tag-actions button:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-.product-tag-actions span {
-  color: var(--el-text-color-secondary);
-  font-size: 12px;
-}
-:global(.product-tag-options .el-select-group) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 10px;
-  max-width: min(760px, 85vw);
-}
-:global(.product-tag-options .el-select-dropdown__item) {
-  flex: 0 0 auto;
-  border: 1px solid var(--el-border-color-light);
-  border-radius: 6px;
-  padding: 0 28px 0 12px;
-}
-:global(.product-tag-options .el-select-dropdown__item.is-selected) {
-  background: var(--el-color-primary-light-9);
-  border-color: var(--el-color-primary);
-}
-</style>
-
-<style>
-.product-tag-options .el-select-group__wrap {
-  width: 100%;
-}
-</style>
+<style scoped src="./selectionPanel.css"></style>
