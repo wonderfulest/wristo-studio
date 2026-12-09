@@ -58,7 +58,7 @@
           <el-link type="primary" @click="openSettings" style="font-size: 12px;">{{ t('nav.settings') }}</el-link>
         </div>
       </el-form-item>
-      <CategorySelector v-model:category-ids="form.categoryIds" :categories="categories" :loading-categories="loadingCategories" :category-limit="3" />
+      <CategorySelector v-model:category-ids="form.categoryIds" :categories="categories" :loading-categories="loadingCategories" :category-limit="userStore.isAdminUser ? 3 : 1" />
       <ProductTagSelector
         :tag-ids="form.tagIds"
         :show-generation="aiCapabilities.TAGS"
@@ -83,13 +83,18 @@
                 <el-icon class="tip-icon-inline"><QuestionFilled /></el-icon>
               </el-tooltip>
             </div>
-            <el-image
-              class="primary-image-preview"
-              :src="form.garminImageUrl"
-              :alt="t('goLive.cropImage')"
-              fit="cover"
-              draggable="false"
-            />
+            <div class="primary-image-editor" :data-primary-image="'hero'">
+              <el-upload v-if="userStore.isAdminUser" action="#" :auto-upload="false" :show-file-list="false"
+                accept="image/png,image/jpeg,image/webp,image/gif" :disabled="loading || uploadingPrimaryImage"
+                :on-change="(file: UploadFile) => handlePrimaryImageChange('hero', file)">
+                <el-image v-if="form.garminImageUrl" class="primary-image-preview" :src="form.garminImageUrl" :alt="t('goLive.cropImage')" fit="cover" />
+                <div v-else class="primary-image-preview primary-image-empty"><el-icon><Plus /></el-icon><span>{{ t('common.upload') }}</span></div>
+              </el-upload>
+              <el-image v-else class="primary-image-preview" :src="form.garminImageUrl" :alt="t('goLive.cropImage')" fit="cover" />
+              <el-button v-if="userStore.isAdminUser && (form.garminImageUrl)" class="primary-image-remove" circle size="small" type="danger"
+                :disabled="loading || uploadingPrimaryImage" :title="t('goLive.removeImage')" :aria-label="t('goLive.removeImage')"
+                @click.stop="removePrimaryImage('hero')">×</el-button>
+            </div>
           </div>
 
           <div class="image-upload-container">
@@ -99,13 +104,18 @@
                 <el-icon class="tip-icon-inline"><QuestionFilled /></el-icon>
               </el-tooltip>
             </div>
-            <el-image
-              class="primary-image-preview"
-              :src="form.previewImageUrl || form.rawImageUrl"
-              :alt="t('goLive.rawImage')"
-              fit="cover"
-              draggable="false"
-            />
+            <div class="primary-image-editor" :data-primary-image="'raw'">
+              <el-upload v-if="userStore.isAdminUser" action="#" :auto-upload="false" :show-file-list="false"
+                accept="image/png,image/jpeg,image/webp,image/gif" :disabled="loading || uploadingPrimaryImage"
+                :on-change="(file: UploadFile) => handlePrimaryImageChange('raw', file)">
+                <el-image v-if="form.previewImageUrl || form.rawImageUrl" class="primary-image-preview" :src="form.previewImageUrl || form.rawImageUrl" :alt="t('goLive.rawImage')" fit="cover" />
+                <div v-else class="primary-image-preview primary-image-empty"><el-icon><Plus /></el-icon><span>{{ t('common.upload') }}</span></div>
+              </el-upload>
+              <el-image v-else class="primary-image-preview" :src="form.previewImageUrl || form.rawImageUrl" :alt="t('goLive.rawImage')" fit="cover" />
+              <el-button v-if="userStore.isAdminUser && (form.previewImageUrl || form.rawImageUrl)" class="primary-image-remove" circle size="small" type="danger"
+                :disabled="loading || uploadingPrimaryImage" :title="t('goLive.removeImage')" :aria-label="t('goLive.removeImage')"
+                @click.stop="removePrimaryImage('raw')">×</el-button>
+            </div>
           </div>
         </div>
       </el-form-item>
@@ -350,6 +360,7 @@ import { useMessageStore } from '@/stores/message'
 import { Design } from '@/types/api/design'
 import { getAiCapabilities, getAiPrices, type AiCapabilities, type AiPrices } from '@/api/wristo/studioAi'
 import { Plus, CopyDocument, Download, QuestionFilled, Refresh } from '@element-plus/icons-vue'
+import { uploadImage } from '@/api/image'
 import { uploadBase64Image } from '@/utils/image'
 import { ElMessage, ElMessageBox, ElLoading } from 'element-plus'
 import type { UploadFile } from 'element-plus'
@@ -829,7 +840,7 @@ const loadDesign = (design: Design) => {
 
 // 提交表单
 const handleConfirm = async (publish = true) => {
-  if (!currentDesign.value || loading.value || generatingBanner.value || lifecycleBusy.value) return
+  if (!currentDesign.value || loading.value || uploadingPrimaryImage.value || generatingBanner.value || lifecycleBusy.value) return
   if (!membershipGate.requirePublish()) return
   if (pointsLoading.value || pointsLoadFailed.value) {
     emit('section-change', 'distribution')
@@ -847,9 +858,9 @@ const handleConfirm = async (publish = true) => {
     messageStore.error(t('category.loadFailed'))
     return
   }
-  if (form.categoryIds.length > 3 || (publish && !form.categoryIds.length)) {
+  if (form.categoryIds.length > (userStore.isAdminUser ? 3 : 1) || (publish && !form.categoryIds.length)) {
     emit('section-change', 'listing')
-    messageStore.error(t('category.publishRequired'))
+    messageStore.error(t('category.publishRequired', { limit: userStore.isAdminUser ? 3 : 1 }))
     return
   }
 
@@ -1064,6 +1075,36 @@ onMounted(() => {
   loadProductTags()
   loadBundles()
 })
+
+const uploadingPrimaryImage = ref(false)
+const removePrimaryImage = (kind: 'hero' | 'raw') => {
+  if (!userStore.isAdminUser || loading.value || uploadingPrimaryImage.value) return
+  if (kind === 'hero') form.garminImageUrl = ''
+  else { form.rawImageUrl = ''; form.previewImageUrl = '' }
+}
+
+const handlePrimaryImageChange = async (kind: 'hero' | 'raw', file: UploadFile) => {
+  if (!userStore.isAdminUser || loading.value || uploadingPrimaryImage.value || !file.raw) return
+  if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.raw.type)) {
+    ElMessage.error(t('goLive.uploadImageOnly'))
+    return
+  }
+  const design = currentDesign.value
+  uploadingPrimaryImage.value = true
+  const overlay = ElLoading.service({ lock: true, text: t('image.productUploading') })
+  try {
+    const response = await uploadImage(file.raw)
+    if (!response.data?.url) throw new Error(t('image.invalidResponse'))
+    if (currentDesign.value !== design || !formReady.value) return
+    if (kind === 'hero') form.garminImageUrl = response.data.url
+    else { form.rawImageUrl = response.data.url; form.previewImageUrl = response.data.url }
+  } catch (error) {
+    showErrorOnce(error, t('common.uploadFailed'))
+  } finally {
+    uploadingPrimaryImage.value = false
+    overlay.close()
+  }
+}
 
 const beforeBannerUpload = (file: File) => {
   const isImage = file.type.startsWith('image/')
@@ -1461,6 +1502,10 @@ defineExpose({
   color: var(--el-text-color-secondary);
   vertical-align: middle;
 }
+
+.primary-image-editor { position: relative; width: 120px; height: 120px; }
+.primary-image-remove { position: absolute; top: 4px; right: 4px; z-index: 1; }
+.primary-image-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--el-text-color-secondary); }
 
 .primary-image-preview {
   width: 120px;

@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Design } from '@/types/api/design'
 
 const mocks = vi.hoisted(() => ({
+  isAdmin: false,
+  uploadImage: vi.fn(),
   getPointsRedemption: vi.fn(),
   getAiCapabilities: vi.fn(),
   getAiPrices: vi.fn(),
@@ -23,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   saveProductImageArchive: vi.fn(),
 }))
 
+vi.mock('@/api/image', () => ({ uploadImage: mocks.uploadImage }))
 vi.mock('@/api/wristo/categories', () => ({ getBasicCategories: async () => [{ id: 777, name: 'Category', slug: 'category' }] }))
 
 vi.mock('@/composables/useStudioMembershipGate', () => ({ useStudioMembershipGate: () => ({ requirePublish: () => true }) }))
@@ -51,7 +54,7 @@ vi.mock('@/stores/message', () => ({
 vi.mock('@/stores/user', () => ({
   useUserStore: () => ({
     isMerchantUser: true,
-    isAdminUser: false,
+    get isAdminUser() { return mocks.isAdmin },
     userInfo: { id: 10 },
     editorDevice: { deviceId: 'fenix7' },
   }),
@@ -156,7 +159,7 @@ const stubs = {
   ElLink: true,
   ElTooltip: { template: '<div><slot/></div>' },
   ElIcon: { template: '<span><slot/></span>' },
-  ElUpload: { template: '<div><slot/></div>' },
+  ElUpload: { name: 'ElUpload', props: ['onChange', 'disabled'], template: '<div><slot/></div>' },
   ElDropdown: ElDropdownStub,
   ElDropdownMenu: { template: '<div><slot/></div>' },
   ElDropdownItem: {
@@ -187,6 +190,7 @@ const confirmBanner = async (wrapper: ReturnType<typeof mountDialog>) => {
 describe('PublishForm product image behavior', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mocks.isAdmin = false
     mocks.getPointsRedemption.mockResolvedValue({ code: 0, data: { enabled: false, points: null, effectivePoints: 50, itemId: null } })
     mocks.getLatestBannerGeneration.mockResolvedValue({ code: 0, data: null })
     mocks.getAiPrices.mockResolvedValue({ code: 0, data: { TAGS: 2, DESCRIPTION: 3, BANNER: 7 } })
@@ -198,6 +202,41 @@ describe('PublishForm product image behavior', () => {
   })
 
   afterEach(() => { vi.useRealTimers() })
+
+  it('keeps primary images read-only for non-admins', async () => {
+    const wrapper = mountDialog()
+    await showDialog(wrapper)
+    expect(wrapper.find('.primary-image-remove').exists()).toBe(false)
+    expect(wrapper.get('[data-primary-image="hero"]').findComponent({ name: 'ElUpload' }).exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('lets administrators delete both original fields and the crop', async () => {
+    mocks.isAdmin = true
+    const wrapper = mountDialog()
+    await showDialog(wrapper, { ...design, product: { ...design.product, rawImageUrl: '/raw.png', previewImageUrl: '/preview.png' } } as Design)
+    await wrapper.get('[data-primary-image="raw"] .primary-image-remove').trigger('click')
+    await wrapper.get('[data-primary-image="hero"] .primary-image-remove').trigger('click')
+    await wrapper.get('[data-testid="save-details"]').trigger('click')
+    await flushPromises()
+    expect(mocks.saveDetails).toHaveBeenCalledWith(expect.objectContaining({ heroImage: '', rawImage: '', previewImage: '' }))
+    expect(wrapper.findAll('.primary-image-empty')).toHaveLength(2)
+    wrapper.unmount()
+  })
+
+  it('uploads directly and preserves the crop after an upload failure', async () => {
+    mocks.isAdmin = true
+    mocks.uploadImage.mockResolvedValueOnce({ data: { url: 'https://image.test/new.png' } }).mockRejectedValueOnce(new Error('Upload failed'))
+    const wrapper = mountDialog()
+    await showDialog(wrapper)
+    const file = { raw: new File(['image'], 'image.png', { type: 'image/png' }) }
+    await wrapper.get('[data-primary-image="raw"]').findComponent({ name: 'ElUpload' }).props('onChange')(file)
+    await wrapper.get('[data-primary-image="hero"]').findComponent({ name: 'ElUpload' }).props('onChange')(file)
+    await wrapper.get('[data-testid="save-details"]').trigger('click')
+    await flushPromises()
+    expect(mocks.saveDetails).toHaveBeenCalledWith(expect.objectContaining({ heroImage: 'https://image.test/hero.png', rawImage: 'https://image.test/new.png', previewImage: 'https://image.test/new.png' }))
+    wrapper.unmount()
+  })
 
   it('saves details without a Garmin image', async () => {
     mocks.saveDetails.mockResolvedValue(true)

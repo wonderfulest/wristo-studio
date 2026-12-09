@@ -15,7 +15,7 @@
           <div class="selection-grid" role="group" :aria-label="t('category.categories')">
             <button v-for="category in filteredCategories" :key="category.id" type="button" class="selection-option"
               :class="{ 'is-selected': categoryIds.includes(category.id) }" :aria-pressed="categoryIds.includes(category.id)"
-              :disabled="loadingCategories || (!categoryIds.includes(category.id) && selectedCategories.length >= selectionLimit)"
+              :disabled="loadingCategories || (selectionLimit > 1 && !categoryIds.includes(category.id) && selectedCategories.length >= selectionLimit)"
               @click="toggleCategory(category.id)">
               <span>{{ categoryLabel(category) }}</span><span class="selection-check" aria-hidden="true">{{ categoryIds.includes(category.id) ? '✓' : '' }}</span>
             </button>
@@ -58,7 +58,8 @@ const categoryLabel = (category: Category) => category.isActive === 0 ? `${categ
 const toggleCategory = (id: number) => {
   if (props.loadingCategories) return
   const ids = selectedCategories.value.map(category => category.id)
-  if (ids.includes(id)) emit('update:categoryIds', ids.filter(value => value !== id))
+  if (selectionLimit.value === 1) emit('update:categoryIds', props.categoryIds.length === 1 && props.categoryIds[0] === id ? [] : [id])
+  else if (ids.includes(id)) emit('update:categoryIds', ids.filter(value => value !== id))
   else if (ids.length < selectionLimit.value) emit('update:categoryIds', [...ids, id])
 }
 </script>
