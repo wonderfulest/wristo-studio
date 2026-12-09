@@ -63,7 +63,7 @@ describe('ProductTagSelector', () => {
       'data-prop': 'tagIds'
     })
     expect(wrapper.findAll('.option').map((option) => option.attributes('data-label'))).toEqual(['Minimal', 'AMOLED', 'Everyday'])
-    expect(wrapper.text()).toContain('productTags.tip:20')
+    expect(wrapper.text()).toContain('productTags.tip:8')
   })
 
   it('emits unique IDs for a normal selection', async () => {
@@ -108,14 +108,14 @@ it.each([{ disabled: true }, { loading: true }, { generating: true }])('blocks p
   await wrapper.get('.select').trigger('paste', { clipboardData: { getData: () => 'AMOLED' } })
   expect(wrapper.emitted('update:tagIds')).toBeUndefined()
 })
-it('accepts twenty tags and rejects the twenty-first by default', async () => {
-  const ids = Array.from({ length: 20 }, (_, index) => index + 1)
+it('accepts eight tags and rejects the ninth by default', async () => {
+  const ids = Array.from({ length: 8 }, (_, index) => index + 1)
   const wrapper = mountSelector({ tagIds: ids })
   wrapper.getComponent(stubs.ElSelect).vm.$emit('change', ids)
-  wrapper.getComponent(stubs.ElSelect).vm.$emit('change', [...ids, 21])
+  wrapper.getComponent(stubs.ElSelect).vm.$emit('change', [...ids, 9])
   await wrapper.vm.$nextTick()
   expect(wrapper.emitted('update:tagIds')).toEqual([[ids], [ids]])
-  expect(warning).toHaveBeenCalledWith('productTags.limit:20')
+  expect(warning).toHaveBeenCalledWith('productTags.limit:8')
 })
 
 it('starts empty and only emits a generation request when clicked', async () => {

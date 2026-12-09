@@ -14,7 +14,7 @@ describe('Go Live product tags', () => {
     expect(filterEnabledProductTags(tags).map((tag) => tag.id)).toEqual([1, 28, 38])
   })
 
-  it('restores selected enabled tags in API order and caps at twenty', () => {
+  it('preserves existing selections above the new limit for explicit correction', () => {
     const options = Array.from({ length: 21 }, (_, index) => ({
       ...tags[index % 3],
       id: index + 1,
@@ -26,14 +26,14 @@ describe('Go Live product tags', () => {
         options,
         options.map((tag) => tag.id)
       )
-    ).toEqual(options.slice(0, 20).map((tag) => tag.id))
+    ).toEqual(options.map((tag) => tag.id))
   })
 
-  it('requires one to twenty unique numeric IDs', () => {
+  it('allows zero to eight unique numeric IDs', () => {
     expect(validatePublishedTagIds([])).toBeNull()
     expect(validatePublishedTagIds([1, 1])).toBe('invalid')
-    expect(validatePublishedTagIds(Array.from({ length: 21 }, (_, i) => i + 1))).toBe('invalid')
-    expect(validatePublishedTagIds(Array.from({ length: 20 }, (_, i) => i + 1))).toBeNull()
+    expect(validatePublishedTagIds(Array.from({ length: 9 }, (_, i) => i + 1))).toBe('invalid')
+    expect(validatePublishedTagIds(Array.from({ length: 8 }, (_, i) => i + 1))).toBeNull()
     expect(validatePublishedTagIds([1, 28, 38])).toBeNull()
   })
 })

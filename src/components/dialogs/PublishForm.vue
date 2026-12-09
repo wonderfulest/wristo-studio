@@ -58,6 +58,7 @@
           <el-link type="primary" @click="openSettings" style="font-size: 12px;">{{ t('nav.settings') }}</el-link>
         </div>
       </el-form-item>
+      <CategorySelector v-model:category-ids="form.categoryIds" :categories="categories" :loading-categories="loadingCategories" :category-limit="3" />
       <ProductTagSelector
         :tag-ids="form.tagIds"
         :show-generation="aiCapabilities.TAGS"
@@ -359,6 +360,9 @@ import { designerDefaultConfigApi } from '@/api/wristo/designerDefaultConfig'
 import type { DesignerDefaultConfigVO } from '@/types/api/designer-default-config'
 import DesignerDefaultConfigDialog from '@/components/dialogs/DesignerDefaultConfigDialog.vue'
 import DescriptionExplanation from '@/components/common/DescriptionExplanation.vue'
+import CategorySelector from '@/components/common/CategorySelector.vue'
+import { getBasicCategories } from '@/api/wristo/categories'
+import type { Category } from '@/types/api/category'
 import ProductTagSelector from '@/components/common/ProductTagSelector.vue'
 import BundleSelector from '@/components/common/BundleSelector.vue'
 import ProductImagesEditor from '@/components/common/ProductImagesEditor.vue'
@@ -534,6 +538,9 @@ const openSettings = (): void => {
   }
 }
 
+const categories = ref<Category[]>([])
+const loadingCategories = ref(false)
+const categoriesLoadFailed = ref(false)
 const productTags = ref<ProductTag[]>([])
 const loadingProductTags = ref(false)
 const productTagsLoadFailed = ref(false)
@@ -560,6 +567,7 @@ const form = reactive({
   bannerImageUrl: '',
   garminStoreUrl: '',
   youtubeUrl: '',
+  categoryIds: [] as number[],
   tagIds: [] as number[],
   bundleIds: [] as number[],
   pointsEnabled: false,
@@ -768,6 +776,7 @@ const loadPointsRedemption = async (appId: number) => {
 const loadDesign = (design: Design) => {
   sourceAppId.value = null
   currentDesign.value = design
+  form.categoryIds = (design.product.categories || []).map(category => category.id)
   displayWeightDraft.value = design.product.storeWeight ?? 20
   
   // 设置表单数据
@@ -833,6 +842,17 @@ const handleConfirm = async (publish = true) => {
     return
   }
 
+  if (categoriesLoadFailed.value || loadingCategories.value) {
+    emit('section-change', 'listing')
+    messageStore.error(t('category.loadFailed'))
+    return
+  }
+  if (form.categoryIds.length > 3 || (publish && !form.categoryIds.length)) {
+    emit('section-change', 'listing')
+    messageStore.error(t('category.publishRequired'))
+    return
+  }
+
   if (productTagsLoadFailed.value) {
     emit('section-change', 'listing')
     messageStore.error(t('productTags.loadFailed'))
@@ -893,6 +913,7 @@ const handleConfirm = async (publish = true) => {
       appId: currentDesign.value.product.appId,
       garminStoreUrl: form.garminStoreUrl.trim(),
       youtubeUrl: form.youtubeUrl.trim(),
+      categoryIds: form.categoryIds,
       tagIds: form.tagIds,
       bundleIds: form.bundleIds
     }
@@ -989,6 +1010,19 @@ const copyDesignName = async (): Promise<void> => {
     showErrorOnce(caughtError, t('common.copyFailed'))
   }
 }
+const loadCategories = async () => {
+  loadingCategories.value = true
+  try {
+    categories.value = await getBasicCategories()
+    categoriesLoadFailed.value = false
+  } catch (error) {
+    categoriesLoadFailed.value = true
+    showErrorOnce(error, t('category.loadFailed'))
+  } finally {
+    loadingCategories.value = false
+  }
+}
+
 const loadProductTags = async () => {
   try {
     loadingProductTags.value = true
@@ -1026,6 +1060,7 @@ const loadBundles = async () => {
 }
 
 onMounted(() => {
+  void loadCategories()
   loadProductTags()
   loadBundles()
 })

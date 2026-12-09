@@ -1,7 +1,7 @@
 export type PublishSection = 'listing' | 'media' | 'distribution'
 
 export function publishSectionForInvalidFields(fields: Record<string, unknown>): PublishSection {
-  return Object.keys(fields).some(key => ['name', 'description', 'tagIds'].includes(key)) ? 'listing' : 'distribution'
+  return Object.keys(fields).some(key => ['name', 'description', 'categoryIds', 'tagIds'].includes(key)) ? 'listing' : 'distribution'
 }
 
 export const publishSectionCopy: Record<PublishSection, { title: string; description: string }> = {

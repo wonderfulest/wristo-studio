@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { nextTick } from 'vue'
 import { createPinia } from 'pinia'
 import { useLocaleStore } from '@/stores/locale'
 import { mount } from '@vue/test-utils'

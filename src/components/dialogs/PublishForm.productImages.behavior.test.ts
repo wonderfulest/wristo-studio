@@ -23,6 +23,8 @@ const mocks = vi.hoisted(() => ({
   saveProductImageArchive: vi.fn(),
 }))
 
+vi.mock('@/api/wristo/categories', () => ({ getBasicCategories: async () => [{ id: 777, name: 'Category', slug: 'category' }] }))
+
 vi.mock('@/composables/useStudioMembershipGate', () => ({ useStudioMembershipGate: () => ({ requirePublish: () => true }) }))
 vi.mock('@/api/wristo/designerDefaultConfig', () => ({ designerDefaultConfigApi: { getByUserId: vi.fn().mockResolvedValue({ code: 0, data: {} }) } }))
 vi.mock('@/api/wristo/studioAi', () => ({ getAiCapabilities: mocks.getAiCapabilities, getAiPrices: mocks.getAiPrices }))
@@ -79,7 +81,7 @@ const design = {
     appId: 200,
     name: 'Product',
     description: 'Description',
-    categories: [],
+    categories: [{ id: 777 }],
     tags: [],
     bundles: [],
     payment: null,

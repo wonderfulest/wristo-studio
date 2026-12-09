@@ -1,11 +1,11 @@
 import { designTagKeywords } from './designTagSuggestions'
 import type { ProductTag } from '@/types/api/productTag'
 
-export const MAX_PRODUCT_TAGS = 20
+export const MAX_PRODUCT_TAGS = 8
 
 export const filterEnabledProductTags = (items: ProductTag[]): ProductTag[] => items.filter((item) => item.status === 1)
 
-export const restorePublishedTagIds = (options: ProductTag[], selectedIds: number[], limit = MAX_PRODUCT_TAGS): number[] => {
+export const restorePublishedTagIds = (options: ProductTag[], selectedIds: number[], limit = Number.POSITIVE_INFINITY): number[] => {
   const selected = new Set(selectedIds)
   return options
     .filter((option) => selected.has(option.id))

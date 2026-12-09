@@ -15,7 +15,7 @@ const ElSelect = defineComponent({
   template: '<div><slot /></div>',
 })
 const ElOption = defineComponent({
-  props: ['label', 'value'],
+  props: ['label', 'value', 'disabled'],
   template: '<span>{{ label }}</span>',
 })
 
@@ -40,4 +40,15 @@ describe('CategorySelector', () => {
     select.vm.$emit('update:modelValue', [1])
     expect(wrapper.emitted('update:categoryIds')).toEqual([[[1]]])
   })
+})
+
+it('keeps website-hidden categories selectable before and after removal', async () => {
+  const wrapper = mount(CategorySelector, {
+    props: { categories: [{ id: 5, slug: 'old', name: 'Old', sort: 0, image: '', isActive: 0 }], categoryIds: [5] },
+    global: { stubs: { ElFormItem: { template: '<div><slot /></div>' }, ElSelect, ElOption } },
+  })
+  expect(wrapper.getComponent(ElSelect).props('modelValue')).toEqual([5])
+  expect(wrapper.getComponent(ElOption).props('disabled')).toBeFalsy()
+  await wrapper.setProps({ categoryIds: [] })
+  expect(wrapper.getComponent(ElOption).props('disabled')).toBeFalsy()
 })

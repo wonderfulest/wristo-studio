@@ -34,6 +34,8 @@ const mocks = vi.hoisted(() => ({
   messageWarning: vi.fn()
 }))
 
+vi.mock('@/api/wristo/categories', () => ({ getBasicCategories: async () => [{ id: 777, name: 'Category', slug: 'category' }, { id: 999, name: 'Hidden', slug: 'hidden', isActive: 0 }] }))
+
 vi.mock('@/api/wristo/paymentConfig', () => ({ paymentConfigApi: { get: mocks.getPayment, save: mocks.savePayment } }))
 
 vi.mock('@/composables/useStudioMembershipGate', () => ({ useStudioMembershipGate: () => ({ requirePublish: () => true }) }))
@@ -451,7 +453,7 @@ describe('PublishForm product tag behavior', () => {
     await confirm(wrapper)
 
     expect(mocks.publish).toHaveBeenCalledWith(expect.objectContaining({ tagIds: [28, 49], description: expect.stringContaining('#tag-28 #tag-49') }))
-    expect(mocks.publish.mock.calls[0][0]).not.toHaveProperty('categoryIds')
+    expect(mocks.publish.mock.calls[0][0].categoryIds).toEqual([777])
   })
 
   it.each(['', '   '])('blocks publishing with an empty description (%s)', async (description) => {
@@ -475,6 +477,38 @@ describe('PublishForm product tag behavior', () => {
     await wrapper.get('[data-testid="publish-details"]').trigger('click')
     await flushPromises()
     expect(mocks.publish).toHaveBeenCalledWith(expect.objectContaining({ garminStoreUrl: '' }))
+  })
+
+  it('preserves website-hidden categories in drafts and allows them when publishing', async () => {
+    const wrapper = mountDialog()
+    const value = structuredClone(design) as unknown as Design
+    value.product.categories = [{ id: 999, name: 'Archived', slug: 'archived', image: '', sort: 0, isActive: 0 }]
+    ;(wrapper.vm as unknown as { show: (value: Design) => void }).show(value)
+    await flushPromises()
+    await wrapper.get('[data-testid="save-details"]').trigger('click'); await flushPromises()
+    expect(mocks.saveDetails).toHaveBeenCalledWith(expect.objectContaining({ categoryIds: [999] }))
+    await confirm(wrapper)
+    expect(mocks.publish).toHaveBeenCalledWith(expect.objectContaining({ categoryIds: [999] }))
+  })
+  it('saves empty categories as a draft and requires categories to publish', async () => {
+    const wrapper = mountDialog()
+    await showDialog(wrapper)
+    wrapper.getComponent(ElFormStub).props('model').categoryIds = []
+    await wrapper.get('[data-testid="save-details"]').trigger('click')
+    await flushPromises()
+    expect(mocks.saveDetails).toHaveBeenCalledWith(expect.objectContaining({ categoryIds: [], tagIds: [28, 49] }))
+    await confirm(wrapper)
+    expect(mocks.publish).not.toHaveBeenCalled()
+  })
+
+  it('rejects four categories without changing the selected tags', async () => {
+    const wrapper = mountDialog()
+    await showDialog(wrapper)
+    const model = wrapper.getComponent(ElFormStub).props('model')
+    model.categoryIds = [1, 2, 3, 4]
+    await confirm(wrapper)
+    expect(mocks.publish).not.toHaveBeenCalled()
+    expect(model.tagIds).toEqual([28, 49])
   })
 
   it('allows publishing without tags', async () => {

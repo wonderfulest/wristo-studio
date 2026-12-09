@@ -176,6 +176,7 @@ export interface GoToLiveDto {
   /** 支付信息 */
   payment: ProductPaymentDto
   /** 标签ID列表 */
+  categoryIds: number[]
   tagIds: number[]
   /** Bundle ID列表 */
   bundleIds?: number[]

@@ -13,7 +13,7 @@
         <el-option
           v-for="category in filteredCategories"
           :key="category.id"
-          :label="category.name"
+          :label="category.isActive === 0 ? `${category.name} (${t('category.inactive')})` : category.name"
           :value="category.id"
         />
       </el-select>
@@ -40,7 +40,7 @@ const props = withDefaults(defineProps<{
   categoryIds: () => [],
   categories: () => [],
   loadingCategories: false,
-  categoryLimit: 5
+  categoryLimit: 3
 })
 
 const emit = defineEmits<{
