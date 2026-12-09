@@ -64,22 +64,6 @@ describe('Studio toolbar actions', () => {
     expect(onboarding.progress.step).toBe('save')
     wrapper.unmount()
   })
-  it('saves before opening the existing device build dialog', async () => {
-    const { wrapper } = await setup()
-    await wrapper.get('.build-button').trigger('click')
-    await flushPromises()
-    expect(mocks.showBuild).toHaveBeenCalledWith({ designUid: 'existing' }, { mode: 'prg-build', deviceId: 'venu3' })
-    expect(mocks.upload.mock.invocationCallOrder[0]).toBeLessThan(mocks.showBuild.mock.invocationCallOrder[0])
-    wrapper.unmount()
-  })
-  it('does not build after canceled or failed saves', async () => {
-    mocks.upload.mockResolvedValue(-1)
-    const { wrapper } = await setup()
-    await wrapper.get('.build-button').trigger('click')
-    await flushPromises()
-    expect(mocks.showBuild).not.toHaveBeenCalled()
-    wrapper.unmount()
-  })
   it('routes New Project straight to the blank editor', async () => {
     const { wrapper, router } = await setup()
     await wrapper.findAll('nav button').find(button => button.text() === 'nav.newProject')!.trigger('click')

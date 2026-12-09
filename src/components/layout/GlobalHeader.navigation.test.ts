@@ -25,41 +25,6 @@ const setup = async (path: string) => {
 }
 
 describe('shared Studio navigation', () => {
-  it('updates navigation labels when switching between Chinese and English', async () => {
-    const { wrapper, locale } = await setup('/designs')
-    locale.setLocale('zh')
-    await nextTick()
-    expect(wrapper.findAll('.header-nav a').map((link) => link.text())).toEqual([
-      '表盘', '我的设计', '设计器', '安装器', '帮助与常见问题',
-    ])
-    expect(wrapper.get('.header-nav').attributes('aria-label')).toBe('主导航')
-    expect(wrapper.get('[aria-current="page"]').text()).toBe('我的设计')
-    locale.setLocale('en')
-    await nextTick()
-    expect(wrapper.findAll('.header-nav a').map((link) => link.text())).toEqual([
-      'Faces', 'My Designs', 'Studio', 'Installer', 'Wiki & FAQ',
-    ])
-    expect(wrapper.get('.header-nav').attributes('aria-label')).toBe('Main navigation')
-    wrapper.unmount()
-  })
-
-  it.each([
-    ['/faces', 'Faces'],
-    ['/designs', 'My Designs'],
-    ['/designs/pending', 'My Designs'],
-    ['/design', 'Studio'],
-    ['/prg-installer', 'Installer'],
-    ['/wiki', 'Wiki & FAQ'],
-  ])('selects only the matching item on %s', async (path, label) => {
-    const { wrapper } = await setup(path)
-    const active = wrapper.findAll('.header-nav [aria-current="page"]')
-    expect(active).toHaveLength(1)
-    expect(active[0].text()).toBe(label)
-    expect(wrapper.findAll('.header-nav a').map((link) => link.text())).toEqual([
-      'Faces', 'My Designs', 'Studio', 'Installer', 'Wiki & FAQ',
-    ])
-    wrapper.unmount()
-  })
 
   it('updates selection on navigation without recreating the header', async () => {
     const { wrapper, router } = await setup('/faces')

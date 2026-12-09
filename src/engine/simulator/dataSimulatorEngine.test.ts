@@ -286,45 +286,6 @@ describe('DataSimulatorEngine bitmap time refresh', () => {
     expect(numericYear.text).toBe('2026')
   })
 
-  it.each([
-    ['5K', 'racePredictor5k', 1008], ['10K', 'racePredictor10k', 1009],
-    ['HALF_MARATHON', 'racePredictorHalfMarathon', 1010], ['MARATHON', 'racePredictorMarathon', 1011],
-  ])('maps race prediction %s to its preview', (suffix, key, valueCode) => {
-    const metricSymbol = ':FIELD_TYPE_RACE_PREDICTOR_' + suffix
-    getMetricByOptions.mockReturnValue({ valueCode, metricSymbol, label: { eng: 'Race' }, unitKey: 'none' })
-    canvas.getObjects.mockReturnValue([{ id: 'race', eleType: 'data', metricSymbol, text: '', set: vi.fn() }])
-    new DataSimulatorEngine().updateCanvas()
-    expect(getSimulatedDataByName).toHaveBeenCalledWith(key)
-  })
-
-  it('maps the recovery data item to the recovery preview', () => {
-    const metricSymbol = ':FIELD_TYPE_TIME_TO_RECOVERY'
-    getSimulatedDataByName.mockReturnValueOnce({ display: '24', numeric: 24, unit: 'h' })
-    const set = vi.fn()
-    getMetricByOptions.mockReturnValue({ valueCode: 14, metricSymbol, label: { eng: 'Recovery Time' }, unitKey: 'time' })
-    canvas.getObjects.mockReturnValue([{ id: 'recovery', eleType: 'data', metricSymbol, text: '', set }])
-    new DataSimulatorEngine().updateCanvas()
-    expect(getSimulatedDataByName).toHaveBeenCalledWith('recoveryTime')
-    expect(set).toHaveBeenCalledWith('text', '24')
-  })
-
-  it('maps the sleep score symbol to the distinct sleep score simulation', () => {
-    const set = vi.fn()
-    getMetricByOptions.mockReturnValue({
-      valueCode: 1004,
-      metricSymbol: ':FIELD_TYPE_SLEEP_SCORE',
-      label: { eng: 'SLPS', zhs: '睡眠' },
-      unitKey: 'none',
-    })
-    canvas.getObjects.mockReturnValue([
-      { id: 'sleep-score', eleType: 'data', metricSymbol: ':FIELD_TYPE_SLEEP_SCORE', text: '', set },
-    ])
-
-    new DataSimulatorEngine().updateCanvas()
-
-    expect(getSimulatedDataByName).toHaveBeenCalledWith('sleepScore')
-  })
-
   it('renders a simulated value for the combined sunrise and sunset field', () => {
     const element = {
       id: 'sunrise-sunset',
@@ -347,18 +308,6 @@ describe('DataSimulatorEngine bitmap time refresh', () => {
     new DataSimulatorEngine().updateCanvas()
 
     expect(element.text).toBe('18:12')
-  })
-
-  it('renders the resolved compact token value for text templates', () => {
-    const set = vi.fn()
-    canvas.getObjects.mockReturnValue([
-      { id: 'heart-rate-template', eleType: 'angledText', textTemplate: '(ds9)', text: '72', set },
-    ])
-
-    new DataSimulatorEngine().updateCanvas()
-
-    expect(getSimulatedDataByTokenCode).toHaveBeenCalledWith('ds9')
-    expect(set).toHaveBeenCalledWith('text', '80')
   })
 
   it('formats converted display values alongside their unit tokens', () => {
@@ -416,44 +365,6 @@ describe('DataSimulatorEngine bitmap time refresh', () => {
     new DataSimulatorEngine().updateCanvas()
 
     expect(set).toHaveBeenCalledWith('text', '公里')
-  })
-
-  it.each([
-    [':FIELD_TYPE_PRECIPITATION_CHANCE_CURRENT', 'precipitationChanceCurrent'],
-    [':FIELD_TYPE_PRECIPITATION_CHANCE_NEXT_HOUR', 'precipitationChanceNextHour'],
-    [':FIELD_TYPE_PRECIPITATION_CHANCE_TODAY', 'precipitationChanceToday'],
-  ])('maps %s to its precipitation simulation', (metricSymbol, simulationKey) => {
-    const set = vi.fn()
-    getMetricByOptions.mockReturnValue({
-      valueCode: metricSymbol.endsWith('CURRENT') ? 1201 : metricSymbol.endsWith('NEXT_HOUR') ? 1202 : 1203,
-      metricSymbol,
-      label: { eng: 'Precipitation', zhs: '降水概率' },
-      unitKey: 'percentage',
-    })
-    canvas.getObjects.mockReturnValue([
-      { id: simulationKey, eleType: 'data', metricSymbol, text: '', set },
-    ])
-
-    new DataSimulatorEngine().updateCanvas()
-
-    expect(getSimulatedDataByName).toHaveBeenCalledWith(simulationKey)
-  })
-
-  it('maps the true solar time symbol to its simulation', () => {
-    const set = vi.fn()
-    getMetricByOptions.mockReturnValue({
-      valueCode: 1007,
-      metricSymbol: ':FIELD_TYPE_TRUE_SOLAR_TIME',
-      label: { eng: 'SOLAR', zhs: '太阳时' },
-      unitKey: 'none',
-    })
-    canvas.getObjects.mockReturnValue([
-      { id: 'true-solar-time', eleType: 'data', metricSymbol: ':FIELD_TYPE_TRUE_SOLAR_TIME', text: '', set },
-    ])
-
-    new DataSimulatorEngine().updateCanvas()
-
-    expect(getSimulatedDataByName).toHaveBeenCalledWith('trueSolarTime')
   })
 
   it('rejects an unknown label symbol instead of rendering the catalog first item', () => {

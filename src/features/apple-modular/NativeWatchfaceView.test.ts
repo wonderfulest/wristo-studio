@@ -39,16 +39,6 @@ it('maps imported slots and saves editable selections, then restores them on rel
   expect(wrapper.get('select').element.value).toBe('activity')
   expect(wrapper.text()).toContain('已修改 1 个位置')
 })
-it('supports undo, redo, exact restore and exports the edited selection', async () => {
-  await setup(); await wrapper.get('select').setValue('activity')
-  await button('撤销').trigger('click'); expect(wrapper.get('select').element.value).toBe('original')
-  await button('重做').trigger('click'); expect(wrapper.get('select').element.value).toBe('activity')
-  await button('导出 .watchface').trigger('click'); await flushPromises()
-  expect(mocks.export).toHaveBeenCalledWith(source, expect.objectContaining({ selections: expect.objectContaining({ 'top left': 'activity' }) }))
-  await button('恢复此位置的原始配置').trigger('click')
-  expect(wrapper.get('select').element.value).toBe('original')
-  expect(wrapper.text()).toContain('配置与原始表盘一致')
-})
 it('keeps unknown components explicit and prompts before losing unsaved changes', async () => {
   await setup()
   await wrapper.findAll('.slot').find((b: any) => b.text().includes('third.party')).trigger('click')

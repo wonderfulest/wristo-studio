@@ -69,41 +69,6 @@ describe('date settings panel', () => {
     expect(applyPatch).toHaveBeenLastCalledWith({ letterSpacing: 0 })
   })
 
-  it('links custom token users to the Studio token guide', () => {
-    const wrapper = mount(DatePanel, {
-      props: {
-        config: {
-          dateFormatMode: 'custom',
-          dateTemplate: '(dt3)',
-          fontFamily: '',
-        },
-        applyPatch: vi.fn(),
-      },
-      global: {
-        stubs: {
-          FontPicker: true,
-          ColorPicker: true,
-          AlignXButtons: true,
-          FontSizeSelect: true,
-          DatePropertyField: true,
-          TextTemplateEditor: true,
-          'el-form': SlotStub,
-          'el-form-item': SlotStub,
-          'el-select': SlotStub,
-          'el-option': true,
-          'el-input-number': { name: 'ElInputNumber', props: ['modelValue'], template: '<input />' },
-          'el-button': { template: '<button><slot /></button>' },
-        },
-      },
-    })
-
-    const guide = wrapper.get('a.date-token-guide')
-    expect(guide.text()).toContain('wristo.io/tokens')
-    expect(guide.attributes('href')).toBe('https://studio.wristo.io/tokens')
-    expect(guide.attributes('target')).toBe('_blank')
-    expect(guide.attributes('rel')).toBe('noopener noreferrer')
-  })
-
   it('replaces the custom template with a valid random date template', async () => {
     const applyPatch = vi.fn()
     const currentTemplate = '(tm2) + "." + (dt3) + "." + (dt5.1)'

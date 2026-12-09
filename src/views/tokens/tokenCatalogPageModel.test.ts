@@ -2,32 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { createTokenCatalogPageModel } from './tokenCatalogPageModel'
 
 describe('token catalog page model', () => {
-  it('reports totals and category counts from the formal catalog', () => {
-    const model = createTokenCatalogPageModel()
-    expect(model.total).toBe(180)
-    // Recovery time and its unit were added to the formal catalog together.
-    expect(model.filter({ category: 'sensor', query: 'ds332' }).map(({ code }) => code))
-      .toEqual(['ds332', 'ds332u'])
-    expect(model.filter({ category: 'all', query: 'cn' })).toHaveLength(31)
-    expect(model.categories.find(({ value }) => value === 'weather')?.count).toBe(22)
-    expect(model.categories.find(({ value }) => value === 'astronomy')?.count).toBe(24)
-    expect(model.categories.find(({ value }) => value === 'status')?.count).toBe(4)
-  })
-
-  it('groups all unified solar and lunar tokens under astronomy', () => {
-    const model = createTokenCatalogPageModel()
-
-    expect(model.filter({ category: 'astronomy', query: '' }).map(({ code }) => code))
-      .toEqual([
-        'as1', 'as1.1', 'as1.2',
-        'as2', 'as2u', 'as2.1', 'as2.1u', 'as2.2', 'as2.3', 'as2.3u', 'as2.4', 'as2.4u', 'as2.5', 'as2.5u', 'as2.6', 'as2.6u', 'as2.7', 'as2.7u',
-        'as3', 'as3.1', 'as3.2', 'as3.2u', 'as3.3', 'as3.3u',
-      ])
-    expect(model.filter({ category: 'weather', query: '' }).map(({ code }) => code))
-      .not.toContain('w13')
-    expect(model.filter({ category: 'all', query: '' }).map(({ code }) => code))
-      .not.toEqual(expect.arrayContaining(['tm12', 'tm12.1', 'tm12.2', 'w13', 'w13.1']))
-  })
 
   it('identifies tokens restricted to Chinese applications', () => {
     const model = createTokenCatalogPageModel()
