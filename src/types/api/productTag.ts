@@ -1,6 +1,9 @@
 import type { ApiResponse } from './api'
 
 export interface ProductTag {
+  nameZh?: string | null
+  displayEnabled?: boolean
+  categoryId?: number | null
   id: number
   name: string
   slug: string

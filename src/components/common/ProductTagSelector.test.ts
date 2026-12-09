@@ -167,13 +167,22 @@ it('clears the final tag and enables generation with the real Element Plus selec
   wrapper.unmount()
 })
 
-it('groups base tags by parent without making parents selectable', () => {
+it('shows flat tags without selectable parent groups', () => {
   const wrapper = mountSelector({ tags: [
     { ...tags[0], tagGroup: 'layout' },
     { ...tags[1], tagGroup: 'display-type' },
     { ...tags[2], tagGroup: 'layout' }
   ] })
-  expect(wrapper.findAll('.option-group').map(group => group.attributes('data-label'))).toEqual(['styleTags.group.layout', 'styleTags.group.display-type'])
-  expect(wrapper.findAll('.option-group')[0].findAll('.option').map(option => option.attributes('data-value'))).toEqual(['1', '38'])
+  expect(wrapper.findAll('.option-group')).toHaveLength(0)
+  expect(wrapper.findAll('.option').map(option => option.attributes('data-value'))).toEqual(['1', '28', '38'])
   expect(wrapper.findAll('.option')).toHaveLength(3)
+})
+
+it('keeps an assigned disabled tag visible without offering other disabled tags', () => {
+  const wrapper = mountSelector({tagIds:[1,90],tags:[...tags,
+    {id:90,name:'Historical',nameZh:'历史',slug:'historical',tagGroup:'layout',sort:0,status:0},
+    {id:91,name:'Retired',slug:'retired',tagGroup:'layout',sort:0,status:0}
+  ]})
+  expect(wrapper.findAll('.option').map(option => option.attributes('data-value'))).toEqual(['1','28','38','90'])
+  expect(wrapper.findAll('.option').map(option => option.attributes('data-label'))).toContain('历史')
 })

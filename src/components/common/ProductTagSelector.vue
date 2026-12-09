@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { MAX_PRODUCT_TAGS, matchPastedTags } from '../dialogs/goLiveTags'
 import { ElMessage } from 'element-plus'
 import { useI18n } from '@/i18n'
@@ -36,15 +36,14 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const groupedTags = computed(() => {
-  const groups = new Map<string, ProductTag[]>()
-  for (const tag of props.tags) {
-    const parent = tag.tagGroup || ''
-    if (!groups.has(parent)) groups.set(parent, [])
-    groups.get(parent)!.push(tag)
-  }
-  return [...groups].map(([slug, tags]) => ({ slug, label: slug ? t(`styleTags.group.${slug}`) : 'Other tags', tags }))
-})
+const searchText = ref('')
+const visibleTags = computed(() =>
+  props.tags.filter(
+    (tag) =>
+      (tag.status === 1 || props.tagIds.includes(tag.id)) &&
+      (!searchText.value || [tag.name, tag.nameZh, tag.slug].some((value) => value?.toLocaleLowerCase().includes(searchText.value.toLocaleLowerCase())))
+  )
+)
 const addTags = (ids: number[]) => {
   const next = [...new Set([...props.tagIds, ...ids])]
   if (next.length > props.limit) ElMessage.warning(t('productTags.limit', { limit: props.limit }))
@@ -59,8 +58,8 @@ const handlePaste = (event: ClipboardEvent) => {
   if (!ids.length) return // Leave unmatched text in the select's search input.
   event.preventDefault()
   const selected = addTags(ids)
-  const matched = new Set(props.tags.filter(tag => selected.includes(tag.id)).flatMap(tag => [tag.name.toLowerCase(), tag.slug.toLowerCase()]))
-  const unmatched = text.split(/[,，;；\n]+/).filter(value => value.trim() && !matched.has(value.trim().replace(/^#/, '').toLowerCase()))
+  const matched = new Set(props.tags.filter((tag) => selected.includes(tag.id)).flatMap((tag) => [tag.name.toLowerCase(), tag.slug.toLowerCase()]))
+  const unmatched = text.split(/[,，;；\n]+/).filter((value) => value.trim() && !matched.has(value.trim().replace(/^#/, '').toLowerCase()))
   if (unmatched.length) ElMessage.warning(`${t('productTags.noMatch')}: ${unmatched.join(', ')}`)
 }
 const generate = () => {
@@ -85,6 +84,7 @@ const handleChange = (next: number[]) => {
         multiple
         clearable
         filterable
+        :filter-method="(value: string) => (searchText = value)"
         class="product-tag-select"
         popper-class="product-tag-options"
         :multiple-limit="limit"
@@ -92,9 +92,10 @@ const handleChange = (next: number[]) => {
         :loading="loading"
         :disabled="disabled || loading || generating"
         @change="handleChange">
-        <el-option-group v-for="group in groupedTags" :key="group.slug" :label="group.label">
-          <el-option v-for="tag in group.tags" :key="tag.id" :value="tag.id" :label="tag.name" />
-        </el-option-group>
+        <el-option v-for="tag in visibleTags" :key="tag.id" :value="tag.id" :label="tag.nameZh || tag.name" :disabled="tag.status !== 1 && !tagIds.includes(tag.id)">
+          {{ tag.nameZh || tag.name }}
+          <small v-if="tag.displayEnabled">{{ t('category.categories') }}</small>
+        </el-option>
       </el-select>
       <div class="product-tag-actions">
         <button v-if="showGeneration" type="button" data-testid="generate-tags" :disabled="disabled || loading || generating || !canGenerate || tagIds.length > 0" @click="generate">
@@ -103,13 +104,23 @@ const handleChange = (next: number[]) => {
         <span>{{ tagIds.length }} / {{ limit }}</span>
       </div>
     </div>
-    <div class="product-tag-tip">{{ t('productTags.tip', { limit }) }} <template v-if="showGeneration">{{ t('productTags.generateWhenEmpty') }}</template></div>
-    <div v-if="showGeneration && (generationStatus === 'failed' || generationStatus === 'processing' || generationStatus === 'unavailable')" class="product-tag-tip" role="status">{{ t(`productTags.generation.${generationStatus}`) }}</div>
+    <div class="product-tag-tip">
+      {{ t('productTags.tip', { limit }) }}
+      <template v-if="showGeneration">{{ t('productTags.generateWhenEmpty') }}</template>
+    </div>
+    <div v-if="showGeneration && (generationStatus === 'failed' || generationStatus === 'processing' || generationStatus === 'unavailable')" class="product-tag-tip" role="status">
+      {{ t(`productTags.generation.${generationStatus}`) }}
+    </div>
   </el-form-item>
 </template>
 
 <style scoped>
-.product-tag-row { display: flex; align-items: center; gap: 8px; width: 100%; }
+.product-tag-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
 .product-tag-select {
   flex: 1;
   min-width: 0;
@@ -165,5 +176,7 @@ const handleChange = (next: number[]) => {
 </style>
 
 <style>
-.product-tag-options .el-select-group__wrap { width: 100%; }
+.product-tag-options .el-select-group__wrap {
+  width: 100%;
+}
 </style>

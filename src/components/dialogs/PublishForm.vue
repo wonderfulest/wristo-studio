@@ -657,7 +657,10 @@ const updateProductTags = (ids: number[]) => {
 }
 
 const restoreCurrentProductTags = () => {
-  const selectedIds = currentDesign.value?.product?.tags?.map((tag) => tag.id) ?? []
+  const assigned = currentDesign.value?.product?.tags ?? []
+  // Keep historical disabled selections available for round trips, without offering them as new choices.
+  productTags.value = [...new Map([...productTags.value, ...assigned.filter(tag => !productTags.value.some(option => option.id === tag.id))].map(tag => [tag.id, tag])).values()]
+  const selectedIds = assigned.map((tag) => tag.id)
   descriptionTagSuffix = tagDescriptionSuffix(selectedIds, productTags.value)
   const restored = restorePublishedTagIds(productTags.value, selectedIds)
   updateProductTags(restored)

@@ -30,7 +30,7 @@ export const matchPastedTags = (text: string, tags: ProductTag[]): number[] => {
       .map(normalizeTag)
       .filter(Boolean)
   )
-  return tags.filter((tag) => tag.status === 1 && (names.has(normalizeTag(tag.name)) || names.has(normalizeTag(tag.slug)))).map((tag) => tag.id)
+  return tags.filter((tag) => tag.status === 1 && (names.has(normalizeTag(tag.name)) || names.has(normalizeTag(tag.slug)) || (!!tag.nameZh && names.has(normalizeTag(tag.nameZh))))).map((tag) => tag.id)
 }
 
 export const suggestProductTags = (text: string, tags: ProductTag[], config?: unknown): number[] => {
