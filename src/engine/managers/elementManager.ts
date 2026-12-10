@@ -8,7 +8,7 @@ import { installInteractionGuides } from '@/engine/interaction/interactionGuides
  * - 内部维护 `id -> FabricObject` 的 Map 或 Registry
  */
 import type { ElementType, FabricElement } from '@/types/element'
-import { getElementHandler } from '@/engine/registry/elementRegistry'
+import { getElementHandler, restoreElementRuntime } from '@/engine/registry/elementRegistry'
 import type { AnyElementConfig } from '@/types/elements'
 import { useLayerStore } from '@/stores/layerStore'
 import { useCanvasStore } from '@/stores/canvasStore'
@@ -43,6 +43,7 @@ export function registerElementInstance(element: FabricElement | null | undefine
   if (!element) return
   const id = (element as any).id
   if (id == null) return
+  restoreElementRuntime(element)
   elementMap.set(String(id), element)
 }
 

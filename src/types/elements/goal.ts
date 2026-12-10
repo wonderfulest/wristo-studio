@@ -33,6 +33,9 @@ export interface GoalArcElementConfig extends GoalElementConfig {
 
 export interface GoalBarElementConfig extends GoalElementConfig {
   eleType: 'goalBar'
+  /** Independent transverse thickness; omitted/null keeps legacy automatic sizing. */
+  strokeWidth?: number | null
+  bgStrokeWidth?: number | null
   left: number
   top: number
   width: number

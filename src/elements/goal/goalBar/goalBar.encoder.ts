@@ -1,5 +1,6 @@
 import type { FabricElement } from '@/types/element'
 import type { GoalBarElementConfig } from '@/types/elements/goal'
+import { normalizeGoalBarStrokeWidth } from './goalBar.thickness'
 import { ensureGoalElementId } from '../goal.common'
 import { isConvexPolygon, normalizeGoalBarPolygonConfig } from './goalBar.geometry'
 import { normalizeGoalBarDirection, resolveGoalBarOrientation } from './goalBar.direction'
@@ -36,7 +37,8 @@ export function encodeGoalBar(element: Partial<FabricElement>): GoalBarElementCo
 
   // Widget config 提供持久化回退；可能分叉的 live 字段在下方按字段优先读取。
   const widget = anyElement.__element as { config?: Partial<GoalBarElementConfig> } | undefined
-  const config = (widget?.config ?? {}) as Partial<GoalBarElementConfig> & LegacyGoalBarPolygonConfig & LegacyGoalBarDirectionConfig
+  const persistedConfig = widget?.config ?? anyElement.goalBarConfig
+  const config = (persistedConfig ?? {}) as Partial<GoalBarElementConfig> & LegacyGoalBarPolygonConfig & LegacyGoalBarDirectionConfig
 
   const id = ensureGoalElementId(anyElement.id as string | undefined)
   const polygonConfig = normalizePersistedPolygonConfig(
@@ -58,6 +60,8 @@ export function encodeGoalBar(element: Partial<FabricElement>): GoalBarElementCo
     top: anyElement.top ?? config.top,
     width: config.width ?? background?.width,
     height: config.height ?? background?.height,
+    strokeWidth: normalizeGoalBarStrokeWidth(persistedConfig ? config.strokeWidth : (typeof anyElement.getObjects === 'function' ? undefined : anyElement.strokeWidth)),
+    bgStrokeWidth: normalizeGoalBarStrokeWidth(persistedConfig ? config.bgStrokeWidth : anyElement.bgStrokeWidth),
     color: config.color ?? anyElement.color,
     bgColor: config.bgColor ?? anyElement.bgColor ?? '#333333',
     colorProperty: anyElement.colorProperty !== undefined
@@ -105,6 +109,8 @@ export function decodeGoalBar(config: GoalBarElementConfig): Partial<FabricEleme
     top: config.top,
     width: config.width,
     height: config.height,
+    strokeWidth: normalizeGoalBarStrokeWidth(config.strokeWidth),
+    bgStrokeWidth: normalizeGoalBarStrokeWidth(config.bgStrokeWidth),
     color: config.color,
     bgColor: config.bgColor,
     colorProperty: config.colorProperty,

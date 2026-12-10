@@ -6,7 +6,9 @@ import type { MinimalFabricLike } from '@/types/layer'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useLayerStore } from '@/stores/layerStore'
 import { useElementDataStore } from '@/stores/elementDataStore'
+import { goalBarLayerSize, normalizeGoalBarStrokeWidth, resolveGoalBarThickness } from './goalBar.thickness'
 import { encodeGoalBar } from './goalBar.encoder'
+import { registerFabricProps } from '@/utils/fabricProps'
 import { applyControlsToObject } from '@/utils/controlManager'
 import { clampProgress } from '@/elements/goal/goal.common'
 import type { ElementUpdateContext } from '@/engine/registry/elementRegistry'
@@ -26,6 +28,9 @@ import {
   resolveGoalBarOrientation,
   type GoalBarProgressDirection,
 } from './goalBar.direction'
+
+// Runtime children cannot be serialized; preserve only the business config for clone/history.
+registerFabricProps(['goalBarConfig'])
 
 type GoalBarVariant = NonNullable<GoalBarElementConfig['variant']>
 type GoalBarRuntimeConfig = Omit<GoalBarElementConfig, 'eleType'> & {
@@ -62,7 +67,15 @@ function attachWidget(group: Group, payload: any) {
 }
 
 function getElement(group: Group): any {
-  return (group as any).__element
+  const target = group as any
+  if (!target.__element && target.eleType === 'goalBar' && target.goalBarConfig) {
+    attachWidget(group, {
+      type: 'goalBar',
+      config: { ...target.goalBarConfig, id: target.id, left: target.left, top: target.top },
+      children: {},
+    })
+  }
+  return target.__element
 }
 
 function getConfig(group: Group): any | undefined {
@@ -189,6 +202,8 @@ function normalizeGoalBarConfig(
     top: Number(config.top ?? 0),
     width: Number(config.width ?? 200),
     height: Number(config.height ?? 10),
+    strokeWidth: normalizeGoalBarStrokeWidth(config.strokeWidth),
+    bgStrokeWidth: normalizeGoalBarStrokeWidth(config.bgStrokeWidth),
     padding: Number((config as Partial<GoalBarElementConfig>).padding ?? 0),
     progress: clampProgress(config.progress ?? 0),
     orientation: resolveGoalBarOrientation(progressDirection),
@@ -232,6 +247,7 @@ function syncGoalBarPosition(group: Group) {
   }
 
   elementMeta.config = nextConfig
+  ;(group as any).goalBarConfig = { ...nextConfig }
   useElementDataStore().patchElement(String(id), nextConfig as any)
 }
 
@@ -300,6 +316,10 @@ function layoutGoalBar(group: Group, options: GoalBarLayoutOptions = {}) {
     gradientEndColor,
   } = config
   const directionModel = resolveGoalBarDirection(progressDirection)
+  const vertical = directionModel.axis === 'vertical'
+  const thickness = resolveGoalBarThickness(config)
+  const backgroundSize = goalBarLayerSize(width, height, vertical, thickness.background)
+  const foregroundSize = goalBarLayerSize(width, height, vertical, thickness.foreground)
   const stableLeft = Number(config.left ?? (group as any).left ?? 0)
   const stableTop = Number(config.top ?? (group as any).top ?? 0)
   const restoreGroupPosition = () => {
@@ -309,6 +329,7 @@ function layoutGoalBar(group: Group, options: GoalBarLayoutOptions = {}) {
       return
     }
     const runtimeMetadata = syncRuntimeMetadata ? {
+      goalBarConfig: { ...config, polygonPoints: polygonPoints.map((point) => ({ ...point })) },
       goalProperty: config.goalProperty,
       progress: progressValue,
       variant,
@@ -350,10 +371,14 @@ function layoutGoalBar(group: Group, options: GoalBarLayoutOptions = {}) {
 
     for (let i = 0; i < segmentCount; i++) {
       const mainCenter = -mainLength / 2 + i * (segmentLength + segmentGap) + segmentLength / 2
-      const segmentWidth = directionModel.axis === 'horizontal' ? segmentLength : width
-      const segmentHeight = directionModel.axis === 'horizontal' ? height : segmentLength
+      const segmentWidth = vertical ? backgroundSize.width : segmentLength
+      const segmentHeight = vertical ? segmentLength : backgroundSize.height
+      const foregroundWidth = vertical ? foregroundSize.width : segmentLength
+      const foregroundHeight = vertical ? segmentLength : foregroundSize.height
       const x = directionModel.axis === 'horizontal' ? mainCenter : 0
       const y = directionModel.axis === 'horizontal' ? 0 : mainCenter
+      const foregroundLeft = x - foregroundWidth / 2
+      const foregroundTop = y - foregroundHeight / 2
       const segmentLeft = x - segmentWidth / 2
       const segmentTop = y - segmentHeight / 2
       const radius = Math.min(borderRadius, segmentWidth / 2, segmentHeight / 2)
@@ -391,8 +416,9 @@ function layoutGoalBar(group: Group, options: GoalBarLayoutOptions = {}) {
         : progressIndex === fullActive
           ? remainder
           : 0
-      if (segmentProgress > 0) {
-        const activeBounds = getGoalBarProgressBounds(segmentWidth, segmentHeight, segmentProgress, progressDirection)
+      backgroundObject.set({ visible: thickness.background > 0 })
+      if (segmentProgress > 0 && thickness.foreground > 0) {
+        const activeBounds = getGoalBarProgressBounds(foregroundWidth, foregroundHeight, segmentProgress, progressDirection)
         const gradientFill = createGoalBarGradientFill({
           enabled: Boolean(gradientEnabled),
           startColor: gradientStartColor,
@@ -406,9 +432,9 @@ function layoutGoalBar(group: Group, options: GoalBarLayoutOptions = {}) {
         const activeFill = gradientFill ?? color
         let activeObject: Rect | Polygon | undefined
         if (shape === 'rectangle') {
-          const activeLeft = segmentLeft + activeBounds.left + activeBounds.width / 2
-          const activeTop = segmentTop + activeBounds.top + activeBounds.height / 2
-          const activeRadius = Math.min(radius, activeBounds.width / 2, activeBounds.height / 2)
+          const activeLeft = foregroundLeft + activeBounds.left + activeBounds.width / 2
+          const activeTop = foregroundTop + activeBounds.top + activeBounds.height / 2
+          const activeRadius = Math.min(borderRadius, activeBounds.width / 2, activeBounds.height / 2)
           activeObject = new Rect({
             id: `${(group as any).id}_${i}_seg_active`,
             left: activeLeft,
@@ -427,7 +453,7 @@ function layoutGoalBar(group: Group, options: GoalBarLayoutOptions = {}) {
           if (isConvexPolygon(polygonPoints)) {
             const activePoints = denormalizePolygonPoints(
               clipGoalBarPolygon(polygonPoints, segmentProgress, progressDirection),
-              { left: segmentLeft, top: segmentTop, width: segmentWidth, height: segmentHeight },
+              { left: foregroundLeft, top: foregroundTop, width: foregroundWidth, height: foregroundHeight },
             )
             if (activePoints.length >= 3) {
               activeObject = createPolygonObject(`${(group as any).id}_${i}_seg_active`, activePoints, activeFill)
@@ -435,10 +461,10 @@ function layoutGoalBar(group: Group, options: GoalBarLayoutOptions = {}) {
           } else {
             activeObject = createPolygonProgressObject(
               `${(group as any).id}_${i}_seg_active`,
-              segmentPolygonPoints,
+              denormalizePolygonPoints(polygonPoints, { left: foregroundLeft, top: foregroundTop, width: foregroundWidth, height: foregroundHeight }),
               color,
-              segmentWidth,
-              segmentHeight,
+              foregroundWidth,
+              foregroundHeight,
               segmentProgress,
               progressDirection,
             )
@@ -450,7 +476,7 @@ function layoutGoalBar(group: Group, options: GoalBarLayoutOptions = {}) {
         }
       }
 
-      if (borderWidth > 0) {
+      if (borderWidth > 0 && thickness.background > 0) {
         const borderObject = shape === 'rectangle'
           ? new Rect({
               id: `${(group as any).id}_${i}_seg_border`,
@@ -495,10 +521,9 @@ function layoutGoalBar(group: Group, options: GoalBarLayoutOptions = {}) {
     const nextChildren: Record<string, any> = {}
     const boundsAnchor = createBoundsAnchor(group, width, height, borderWidth)
     const absolutePolygonPoints = denormalizePolygonPoints(polygonPoints, {
-      left: -width / 2,
-      top: -height / 2,
-      width,
-      height,
+      left: -backgroundSize.width / 2,
+      top: -backgroundSize.height / 2,
+      ...backgroundSize,
     })
     const background = createPolygonObject(
       `${(group as any).id}_background`,
@@ -506,16 +531,17 @@ function layoutGoalBar(group: Group, options: GoalBarLayoutOptions = {}) {
       bgColor,
     )
     nextChildren.boundsAnchor = boundsAnchor
+    background.set({ visible: thickness.background > 0 })
     nextChildren.background = background
     addGroupChild(group, boundsAnchor)
     addGroupChild(group, background)
 
-    if (progressValue > 0) {
+    if (progressValue > 0 && thickness.foreground > 0) {
       const polygonConvex = isConvexPolygon(polygonPoints)
       const activePoints = polygonConvex
         ? denormalizePolygonPoints(
             clipGoalBarPolygon(polygonPoints, progressValue, progressDirection),
-            { left: -width / 2, top: -height / 2, width, height },
+            { left: -foregroundSize.width / 2, top: -foregroundSize.height / 2, ...foregroundSize },
           )
         : []
       const progress = polygonConvex
@@ -527,16 +553,15 @@ function layoutGoalBar(group: Group, options: GoalBarLayoutOptions = {}) {
               startColor: gradientStartColor,
               endColor: gradientEndColor,
               progressDirection,
-              width,
-              height,
+              ...foregroundSize,
             }) ?? color,
           )
         : createPolygonProgressObject(
             `${(group as any).id}_progress`,
-            absolutePolygonPoints,
+            denormalizePolygonPoints(polygonPoints, { left: -foregroundSize.width / 2, top: -foregroundSize.height / 2, ...foregroundSize }),
             color,
-            width,
-            height,
+            foregroundSize.width,
+            foregroundSize.height,
             progressValue,
             progressDirection,
           )
@@ -544,7 +569,7 @@ function layoutGoalBar(group: Group, options: GoalBarLayoutOptions = {}) {
       addGroupChild(group, progress)
     }
 
-    if (borderWidth > 0) {
+    if (borderWidth > 0 && thickness.background > 0) {
       const border = createPolygonObject(
         `${(group as any).id}_border`,
         absolutePolygonPoints,
@@ -605,8 +630,8 @@ function layoutGoalBar(group: Group, options: GoalBarLayoutOptions = {}) {
   })
 
   background.set({
-    width,
-    height,
+    ...backgroundSize,
+    visible: thickness.background > 0,
     rx: borderRadius,
     ry: borderRadius,
     fill: bgColor,
@@ -614,12 +639,13 @@ function layoutGoalBar(group: Group, options: GoalBarLayoutOptions = {}) {
     strokeWidth: borderWidth ?? 0,
   })
 
-  const contentWidth = Math.max(0, width - padding * 2)
-  const contentHeight = Math.max(0, height - padding * 2)
+  const contentWidth = vertical ? thickness.foreground : Math.max(0, width - padding * 2)
+  const contentHeight = vertical ? Math.max(0, height - padding * 2) : thickness.foreground
   const progressBounds = getGoalBarProgressBounds(contentWidth, contentHeight, progressValue, progressDirection)
   progress.set({
-    left: -width / 2 + padding + progressBounds.left,
-    top: -height / 2 + padding + progressBounds.top,
+    left: -contentWidth / 2 + progressBounds.left,
+    top: -contentHeight / 2 + progressBounds.top,
+    visible: thickness.foreground > 0 && progressValue > 0,
     originX: 'left',
     originY: 'top',
     width: progressBounds.width,
@@ -872,7 +898,16 @@ export function updateGoalBar(
  * scale → width/height 转换
  * ===============================
  */
+const scaleHandlers = new WeakSet<Group>()
+
+export function restoreGoalBarRuntime(element: FabricElement): void {
+  const group = element as unknown as Group
+  if (getConfig(group)) attachScaleHandler(group)
+}
+
 function attachScaleHandler(group: Group) {
+  if (scaleHandlers.has(group)) return
+  scaleHandlers.add(group)
   let committing = false
 
   group.on('modified', () => {
@@ -901,6 +936,10 @@ function attachScaleHandler(group: Group) {
       updateGoalBar(group as any, {
         width: Math.round(nextW),
         height: Math.round(nextH),
+        ...(normalizeGoalBarStrokeWidth(config.strokeWidth) !== undefined
+          ? { strokeWidth: config.strokeWidth * (resolveGoalBarOrientation(config.progressDirection) === 'vertical' ? sx : sy) } : {}),
+        ...(normalizeGoalBarStrokeWidth(config.bgStrokeWidth) !== undefined
+          ? { bgStrokeWidth: config.bgStrokeWidth * (resolveGoalBarOrientation(config.progressDirection) === 'vertical' ? sx : sy) } : {}),
       })
     } finally {
       committing = false

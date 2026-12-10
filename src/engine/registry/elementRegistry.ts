@@ -21,6 +21,9 @@ export type ElementHandler = {
     context?: ElementUpdateContext,
   ) => void | Promise<void>
 
+  // Reattach non-serializable runtime behavior after Fabric clone/history restoration.
+  restore?: (element: FabricElement) => void
+
   // 运行时实例 -> 业务配置
   encode?: (element: FabricElement) => AnyElementConfig | null
 
@@ -46,6 +49,10 @@ export const getElementHandler = (elementType: ElementType): ElementHandler => {
     throw new Error(`Element handler not found: ${elementType}`)
   }
   return handler
+}
+
+export const restoreElementRuntime = (element: FabricElement): void => {
+  elementRegistry.get(element.eleType as ElementType)?.restore?.(element)
 }
 
 // 统一编码入口：根据元素上的 eleType 从注册表中找到对应的 encoder 并执行

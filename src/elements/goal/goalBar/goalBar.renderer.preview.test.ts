@@ -23,6 +23,9 @@ vi.mock('fabric', () => {
   }
   class Group extends FabricObject {
     objects: any[]
+    listeners: Record<string, Array<() => void>> = {}
+    on(name: string, handler: () => void) { (this.listeners[name] ??= []).push(handler) }
+    fire(name: string) { this.listeners[name]?.forEach(handler => handler()) }
     failAfterObjectsChangeOnce = false
     constructor(objects: any[] = [], options = {}) { super(options); this.objects = [...objects] }
     getObjects() { return this.objects }
@@ -45,12 +48,14 @@ vi.mock('@/stores/layerStore', () => ({ useLayerStore: () => ({ addLayer: vi.fn(
 vi.mock('@/stores/elementDataStore', () => ({
   useElementDataStore: () => ({ patchElement, upsertElement }),
 }))
+vi.mock('@/utils/fabricProps', () => ({ registerFabricProps: vi.fn() }))
 vi.mock('@/utils/controlManager', () => ({ applyControlsToObject: vi.fn() }))
 
 import { Group, Rect, Polygon } from 'fabric'
 import {
   previewGoalBarPolygon,
   restoreGoalBarPreview,
+  restoreGoalBarRuntime,
   updateGoalBar,
 } from './goalBar.renderer'
 
@@ -250,4 +255,75 @@ describe('goal bar polygon preview', () => {
     expect(plainObject.set).not.toHaveBeenCalled()
     expect(requestRenderAll).not.toHaveBeenCalled()
   })
+})
+
+
+describe('goal bar independent thickness', () => {
+  it.each(['leftToRight', 'rightToLeft', 'topToBottom', 'bottomToTop'])('centers continuous layers for %s', (progressDirection) => {
+    const { group } = createRectangleGoalBar()
+    const vertical = ['topToBottom', 'bottomToTop'].includes(progressDirection)
+    updateGoalBar(group, { width: vertical ? 20 : 200, height: vertical ? 200 : 20,
+      progressDirection: progressDirection as any, padding: 2, strokeWidth: 6, bgStrokeWidth: 12 } as any)
+    const { background, progress } = group.__element.children
+    expect(background[vertical ? 'width' : 'height']).toBe(12)
+    expect(progress[vertical ? 'width' : 'height']).toBe(6)
+    expect(progress[vertical ? 'left' : 'top']).toBe(-3)
+    expect(progress[vertical ? 'height' : 'width']).toBe(98)
+    expect(group.left).toBe(17)
+    expect(group.top).toBe(29)
+  })
+
+  it('preserves legacy padding and dimensions', () => {
+    const { group } = createRectangleGoalBar()
+    updateGoalBar(group, { padding: 2 })
+    expect(group.__element.children.background.height).toBe(20)
+    expect(group.__element.children.progress.height).toBe(16)
+  })
+
+  it.each(['leftToRight', 'rightToLeft', 'topToBottom', 'bottomToTop'])('uses independent segment thickness for %s', (progressDirection) => {
+    const { group } = createRectangleGoalBar()
+    const vertical = ['topToBottom', 'bottomToTop'].includes(progressDirection)
+    updateGoalBar(group, { variant: 'segmented', segments: 2, width: vertical ? 20 : 200,
+      height: vertical ? 200 : 20, progressDirection: progressDirection as any,
+      strokeWidth: 14, bgStrokeWidth: 6 } as any)
+    const { segmentBg0, segmentActive0, segmentActive1 } = group.__element.children
+    expect(segmentBg0[vertical ? 'width' : 'height']).toBe(6)
+    expect((segmentActive0 ?? segmentActive1)[vertical ? 'width' : 'height']).toBe(14)
+  })
+
+  it('scales polygon layers across the direction while preserving their center', () => {
+    const { group } = createRectangleGoalBar()
+    updateGoalBar(group, { shape: 'customPolygon', polygonPoints, strokeWidth: 6, bgStrokeWidth: 12 } as any)
+    const { background, progress } = group.__element.children
+    expect(Math.max(...background.points.map((p: any) => p.y))).toBe(6)
+    expect(Math.min(...background.points.map((p: any) => p.y))).toBe(-6)
+    expect(Math.max(...progress.points.map((p: any) => p.y))).toBe(3)
+  })
+})
+
+
+it('rehydrates an editable widget after a Fabric snapshot restore', () => {
+  const { group } = createRectangleGoalBar()
+  updateGoalBar(group, { strokeWidth: 6, bgStrokeWidth: 12 })
+  const snapshot = JSON.parse(JSON.stringify(group.goalBarConfig))
+  delete group.__element
+  group.goalBarConfig = snapshot
+  updateGoalBar(group, { strokeWidth: 8 })
+  expect(group.__element.children.progress.height).toBe(8)
+  expect(group.__element.children.background.height).toBe(12)
+  expect(group.goalBarConfig.strokeWidth).toBe(8)
+})
+
+
+it('restores scaling behavior exactly once after a Fabric clone/history snapshot', () => {
+  const { group } = createRectangleGoalBar()
+  updateGoalBar(group, { strokeWidth: 6, bgStrokeWidth: 12 })
+  delete group.__element
+  restoreGoalBarRuntime(group)
+  restoreGoalBarRuntime(group)
+  expect(group.listeners.modified).toHaveLength(1)
+  group.set({ scaleX: 1, scaleY: 2 })
+  group.fire('modified')
+  expect(group.goalBarConfig).toMatchObject({ height: 40, strokeWidth: 12, bgStrokeWidth: 24 })
+  expect(group.scaleY).toBe(1)
 })

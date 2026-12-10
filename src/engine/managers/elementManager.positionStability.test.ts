@@ -38,7 +38,7 @@ vi.mock('@/stores/historyStore', () => ({
 }))
 
 import { registerElement } from '@/engine/registry/elementRegistry'
-import { updateElement } from './elementManager'
+import { updateElement, registerElementInstance, syncElementInstancesFromCanvas } from './elementManager'
 
 type FakeElement = {
   id: string
@@ -284,4 +284,15 @@ describe('ElementManager position stability', () => {
     expect(runtime.upsertElement).not.toHaveBeenCalled()
     expect(runtime.patchElement).not.toHaveBeenCalled()
   })
+})
+
+
+it('restores element runtime behavior for a cloned instance and a loaded canvas snapshot', () => {
+  const restore = vi.fn()
+  registerElement('runtime-restore-test', { add: () => ({}) as any, restore })
+  const clone = { id: 'clone', eleType: 'runtime-restore-test' } as any
+  const restored = { id: 'restored', eleType: 'runtime-restore-test' } as any
+  registerElementInstance(clone)
+  syncElementInstancesFromCanvas([restored])
+  expect(restore.mock.calls.map(([element]) => element.id)).toEqual(['clone', 'restored'])
 })

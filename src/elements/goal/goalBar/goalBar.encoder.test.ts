@@ -326,3 +326,33 @@ describe('goalBar encoder compatibility', () => {
     expect(decoded.borderColorProperty).toBeUndefined()
   })
 })
+
+
+it('roundtrips independent thickness including zero through JSON', () => {
+  const config = createConfig({ strokeWidth: 0, bgStrokeWidth: 12 })
+  const decoded = decodeGoalBar(JSON.parse(JSON.stringify(config)))
+  const encoded = encodeGoalBar(decoded)
+  expect(encoded.strokeWidth).toBe(0)
+  expect(encoded.bgStrokeWidth).toBe(12)
+})
+
+
+it('does not mistake the Fabric group default stroke for a legacy foreground width', () => {
+  const encoded = encodeGoalBar({ id: 'legacy', strokeWidth: 1,
+    __element: { config: createConfig() } } as any)
+  expect(encoded.strokeWidth).toBeUndefined()
+  expect(encoded.bgStrokeWidth).toBeUndefined()
+})
+
+
+it('uses the persisted business snapshot after Fabric clone/history restoration', () => {
+  const encoded = encodeGoalBar({ id: 'clone', strokeWidth: 0, getObjects: () => [],
+    goalBarConfig: createConfig({ strokeWidth: 6, bgStrokeWidth: 12 }) } as any)
+  expect(encoded.strokeWidth).toBe(6)
+  expect(encoded.bgStrokeWidth).toBe(12)
+})
+
+it('never exports a legacy Fabric group stroke as foreground thickness', () => {
+  const encoded = encodeGoalBar({ id: 'legacy', strokeWidth: 0, getObjects: () => [] } as any)
+  expect(encoded.strokeWidth).toBeUndefined()
+})

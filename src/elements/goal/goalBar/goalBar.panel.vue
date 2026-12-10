@@ -119,6 +119,25 @@
         </el-button>
       </el-form-item>
 
+      <el-form-item :label="t('elementSettings.foregroundStrokeWidth')">
+        <el-input-number
+          data-testid="goal-bar-foreground-width"
+          :model-value="currentThickness.foreground"
+          :min="0"
+          :max="currentThickness.max"
+          @change="setStrokeWidth('strokeWidth', $event)"
+        />
+      </el-form-item>
+      <el-form-item :label="t('elementSettings.backgroundStrokeWidth')">
+        <el-input-number
+          data-testid="goal-bar-background-width"
+          :model-value="currentThickness.background"
+          :min="0"
+          :max="currentThickness.max"
+          @change="setStrokeWidth('bgStrokeWidth', $event)"
+        />
+      </el-form-item>
+
       <el-form-item v-if="!isSegmentMode && !isPolygonShape" :label="t('elementSettings.padding')">
         <el-input-number 
           v-model="currentModel.padding" 
@@ -312,6 +331,8 @@ import {
 } from './goalBar.panelSession'
 
 const emit = defineEmits(['close'])
+import { resolveGoalBarThickness } from './goalBar.thickness'
+
 const { t } = useI18n()
 
 const props = defineProps<{
@@ -338,6 +359,10 @@ const currentModel = computed<any>(() => {
   console.log('[GoalBarPanel] currentModel', props.config, props.element)
   return props.config ?? props.element ?? {}
 })
+const currentThickness = computed(() => resolveGoalBarThickness(currentModel.value))
+const setStrokeWidth = async (field: 'strokeWidth' | 'bgStrokeWidth', value: number | undefined) => {
+  await applyUpdate({ [field]: value ?? null })
+}
 const currentProgressDirection = computed(() => normalizeGoalBarDirection(currentModel.value.progressDirection))
 const currentOrientation = computed<GoalBarOrientation>(() => resolveGoalBarOrientation(currentProgressDirection.value))
 const availableProgressDirections = computed<readonly GoalBarProgressDirection[]>(() =>

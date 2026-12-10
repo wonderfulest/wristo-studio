@@ -42,7 +42,7 @@ const mountPanel = (
       Icon: true,
       'el-form': SlotStub,
       'el-form-item': SlotStub,
-      'el-input-number': true,
+      'el-input-number': { name: 'ElInputNumber', props: ['modelValue', 'min', 'max'], emits: ['change'], template: '<input />' },
       'el-slider': true,
       'el-alert': true,
       'el-button': { template: '<button><slot /></button>' },
@@ -102,4 +102,25 @@ describe('goal bar segment mode interaction', () => {
     expect(wrapper.get('.segment-mode-toggle-target').attributes('aria-pressed')).toBe('true')
     expect(wrapper.find('.progress-bar-segment-body').exists()).toBe(true)
   })
+  it('shows automatic widths and patches each thickness independently', async () => {
+    const applyPatch = vi.fn()
+    const wrapper = mountPanel(applyPatch, { config: {
+      width: 200, height: 20, padding: 2, progressDirection: 'leftToRight',
+    } })
+    const inputs = wrapper.findAllComponents({ name: 'ElInputNumber' })
+    const foreground = inputs.find(input => input.attributes('data-testid') === 'goal-bar-foreground-width')!
+    const background = inputs.find(input => input.attributes('data-testid') === 'goal-bar-background-width')!
+    expect(foreground.props('modelValue')).toBe(16)
+    expect(background.props('modelValue')).toBe(20)
+    foreground.vm.$emit('change', 6)
+    await wrapper.vm.$nextTick()
+    expect(applyPatch).toHaveBeenLastCalledWith({ strokeWidth: 6 })
+    background.vm.$emit('change', 12)
+    await wrapper.vm.$nextTick()
+    expect(applyPatch).toHaveBeenLastCalledWith({ bgStrokeWidth: 12 })
+    foreground.vm.$emit('change', undefined)
+    await wrapper.vm.$nextTick()
+    expect(applyPatch).toHaveBeenLastCalledWith({ strokeWidth: null })
+  })
+
 })
