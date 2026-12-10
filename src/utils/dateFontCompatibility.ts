@@ -1,4 +1,4 @@
-import { DateFormatConstants } from '@/config/settings'
+import { DateFormatConstants } from '@/config/elements/options/dateFormats'
 import { FontTypes } from '@/config/fonts'
 
 export type DateContentLanguage = 'numeric' | 'en' | 'zh' | 'mixed'

@@ -44,3 +44,13 @@ describe('design duplicate language', () => {
     expect(canChooseDuplicateLanguage({ localization: { appLanguage: 'zhs' } })).toBe(false)
   })
 })
+
+it('converts Chinese date presets and their shared properties when copying to English', () => {
+  const result = withDuplicateLanguage({
+    localization: { appLanguage: 'zhs' },
+    properties: { date_left: { type: 'date', title: 'Left', value: 28, options: [{ value: 28, label: '星期' }] } },
+    elements: [{ id: 'weekday', eleType: 'date', dateProperty: 'date_left', formatter: 28, fontFamily: 'noto-sans-sc-regular' }],
+  }, 'eng')
+  expect(result.properties.date_left.value).toBe(29)
+  expect(result.elements[0]).toMatchObject({ formatter: 29, fontFamily: 'roboto-condensed-regular' })
+})

@@ -1,3 +1,4 @@
+import { migrateLegacyDateProperties } from '@/engine/services/datePropertyConfig'
 import { normalizeAppLanguage, type AppLanguage } from '@/types/localization'
 import { toRaw } from 'vue'
 
@@ -29,6 +30,9 @@ export const withDuplicateLanguage = (config: unknown, appLanguage: AppLanguage)
   const parsed = parseConfig(config)
   return {
     ...parsed,
+    ...(Array.isArray(parsed.elements)
+      ? migrateLegacyDateProperties(parsed, appLanguage)
+      : {}),
     localization: {
       ...(parsed.localization && typeof parsed.localization === 'object' ? parsed.localization : {}),
       appLanguage,

@@ -1,3 +1,5 @@
+import { DateFormatConstants as DateFormat, DateFormatOptions } from '@/config/elements/options/dateFormats'
+import { getDateContentLanguage, isChineseDateFormatter } from '@/utils/dateFontCompatibility'
 import { getCatalogDateFormatOptions } from '@/domain/dateFormatCatalog'
 import type { DataTypeOption } from '@/types/dataCatalog'
 import type { AppLanguage } from '@/types/localization'
@@ -113,5 +115,50 @@ export function migrateLegacyDateProperties(
     }
   })
 
-  return { properties, elements }
+  if (appLanguage !== 'eng') return { properties, elements }
+
+  // Older cross-language copies changed localization but retained Chinese presets.
+  // Convert the shared property first so active and ambient elements stay in sync.
+  for (const [key, property] of Object.entries(properties)) {
+    if (property.type !== 'date') continue
+    const values = [Number(property.value), ...propertyFormatterOptions(property)]
+    if (!values.some(isChineseDateFormatter)) continue
+    const value = englishDateFormatter(Number(property.value))
+    const options = numericValues(values.map(englishDateFormatter)).map(formatter => {
+      const existing = property.options?.find(option => Number(option.value) === formatter)
+      return existing || {
+        value: formatter,
+        label: DateFormatOptions.find(option => option.value === formatter)?.label || String(formatter),
+      }
+    })
+    properties[key] = { ...property, value, options }
+  }
+  return {
+    properties,
+    elements: elements.map(element => {
+      if (element.eleType !== 'date' || element.dateFormatMode === 'custom') return element
+      const previousFormatter = Number(element.formatter)
+      const resolved = resolveDatePropertyConfig(element, properties)
+      const formatter = englishDateFormatter(resolved.formatter)
+      return {
+        ...element,
+        ...resolved,
+        formatter,
+        formatterOptions: numericValues(resolved.formatterOptions.map(englishDateFormatter)),
+        ...(isChineseDateFormatter(previousFormatter) && getDateContentLanguage(formatter) === 'en'
+          ? { fontFamily: 'roboto-condensed-regular' }
+          : {}),
+      }
+    }),
+  }
+}
+
+function englishDateFormatter(formatter: number): number {
+  if (!isChineseDateFormatter(formatter)) return formatter
+  if (formatter === DateFormat.CHINESE_WEEKDAY_SHORT) return DateFormat.DDD
+  if (formatter === DateFormat.CHINESE_WEEKDAY_LONG) return DateFormat.WEEKDAY_LONG
+  if ([DateFormat.SOLAR_YEAR_LABEL, DateFormat.LUNAR_YEAR].includes(formatter)) return DateFormat.YEAR
+  if ([DateFormat.SOLAR_MONTH_LABEL, DateFormat.SOLAR_MONTH_ZH, DateFormat.LUNAR_MONTH, DateFormat.LUNAR_MONTH_PREFIX].includes(formatter)) return DateFormat.MMMM
+  if ([DateFormat.SOLAR_DAY_LABEL, DateFormat.SOLAR_DAY_ZH, DateFormat.LUNAR_DAY].includes(formatter)) return DateFormat.DD
+  return DateFormat.MM_DD_SLASH
 }

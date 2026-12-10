@@ -72,3 +72,26 @@ describe('date property config', () => {
     })
   })
 })
+
+it('repairs Chinese date presets copied into an English design without losing shared bindings', () => {
+  const source = {
+    properties: {
+      date_top: { type: 'date' as const, title: 'Top', value: 20, options: [{ label: '农历', value: 20 }, { label: '月日', value: 32 }] },
+      date_left: { type: 'date' as const, title: 'Left', value: 28, options: [{ label: '星期', value: 28 }] },
+    },
+    elements: [
+      { id: 'active', eleType: 'date', dateProperty: 'date_top', formatter: 20, fontFamily: 'noto-sans-sc-regular' },
+      { id: 'ambient', eleType: 'date', dateProperty: 'date_top', formatter: 20, fontFamily: 'noto-sans-sc-regular' },
+      { id: 'weekday', eleType: 'date', dateProperty: 'date_left', formatter: 28, fontFamily: 'noto-sans-sc-regular' },
+    ],
+  }
+  const result = migrateLegacyDateProperties(source, 'eng')
+  expect(result.properties.date_top.value).toBe(32)
+  expect(result.properties.date_top.options?.map(o => o.value)).toEqual([32])
+  expect(result.properties.date_left.value).toBe(29)
+  expect(result.elements.map(e => e.formatter)).toEqual([32, 32, 29])
+  expect(result.elements[2].fontFamily).toBe('roboto-condensed-regular')
+  expect(source.properties.date_top.value).toBe(20)
+  expect(migrateLegacyDateProperties(result, 'eng')).toEqual(result)
+  expect(migrateLegacyDateProperties(source, 'zhs').properties).toEqual(source.properties)
+})
