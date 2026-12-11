@@ -69,6 +69,20 @@
           </el-select>
         </div>
 
+        <div class="filter-field published-date-field">
+          <span class="filter-label">{{ t('project.publishedDate') }}</span>
+          <el-date-picker
+            v-model="publishedDateRange"
+            type="daterange"
+            value-format="YYYY-MM-DD"
+            :start-placeholder="t('project.publishedStartDate')"
+            :end-placeholder="t('project.publishedEndDate')"
+            :aria-label="t('project.publishedDate')"
+            range-separator="–"
+            clearable
+            @change="handleSearch"
+          />
+        </div>
         <div class="filter-field">
           <span class="filter-label">{{ t('submitDesign.paymentMethod') }}</span>
           <el-select
@@ -278,7 +292,7 @@ import type { DesignListItem, DesignStatus, LaunchStatus, DesignPageParams } fro
 import DesignCard from '@/views/designs/DesignCard.vue'
 import { useI18n } from '@/i18n'
 import { useDesignPagination } from './useDesignPagination'
-import { normalizePositiveAppId, isPackagedVersion, versionOperators, type VersionOperator } from '@/views/designs/designSearch'
+import { normalizePositiveAppId, normalizePublishedDateRange, publishedDateParams, isPackagedVersion, versionOperators, type VersionOperator } from '@/views/designs/designSearch'
 import { normalizeDesignSort, toDesignOrderBy, type DesignSortField, type DesignSortOrder } from '@/views/designs/designSort'
 const router = useRouter()
 const messageStore = useMessageStore()
@@ -356,6 +370,7 @@ const deleteDesign = async (design: DesignListItem) => {
 
 // 搜索相关状态
 interface DesignSearchPreference {
+  publishedDateRange: [string, string] | null
   searchName: string
   iqPackagingFailed: string
   packagedVersion: string
@@ -401,6 +416,7 @@ const defaultDesignSearchPreference = (): DesignSearchPreference => ({
   selectedCreatorUserId: undefined,
   selectedStatus: '',
   selectedLaunchStatus: '',
+  publishedDateRange: null,
   selectedPaymentMethod: '',
   sortField: 'updated_at',
   sortOrder: 'desc'
@@ -424,6 +440,7 @@ const readDesignSearchPreference = (): DesignSearchPreference => {
       selectedPaymentMethod: parsed.selectedPaymentMethod === 'free' || parsed.selectedPaymentMethod === 'wpay' || parsed.selectedPaymentMethod === 'garmin' ? parsed.selectedPaymentMethod : '',
       selectedCreatorUserId: normalizeCreatorUserId(parsed.selectedCreatorUserId),
       selectedStatus: isDesignStatusValue(parsed.selectedStatus) ? parsed.selectedStatus : defaults.selectedStatus,
+      publishedDateRange: normalizePublishedDateRange(parsed.publishedDateRange),
       selectedLaunchStatus: isLaunchStatusValue(parsed.selectedLaunchStatus) ? parsed.selectedLaunchStatus : defaults.selectedLaunchStatus,
       sortField: isDesignSortField(parsed.sortField) ? parsed.sortField : defaults.sortField,
       sortOrder: isDesignSortOrder(parsed.sortOrder) ? parsed.sortOrder : defaults.sortOrder
@@ -457,6 +474,7 @@ const searchAppId = ref(initialDesignSearch.searchAppId)
 const selectedCreatorUserId = ref<number | undefined>(initialDesignSearch.selectedCreatorUserId)
 const selectedStatus = ref<DesignStatus | ''>(initialDesignSearch.selectedStatus)
 const selectedPaymentMethod = ref(initialDesignSearch.selectedPaymentMethod)
+const publishedDateRange = ref<[string, string] | null>(initialDesignSearch.publishedDateRange)
 const selectedLaunchStatus = ref<LaunchStatus | ''>(initialDesignSearch.selectedLaunchStatus)
 const sortField = ref<DesignSortField>(initialDesignSearch.sortField)
 const sortOrder = ref<DesignSortOrder>(initialDesignSearch.sortOrder)
@@ -541,6 +559,7 @@ const resetSearch = () => {
   selectedCreatorUserId.value = undefined
   selectedStatus.value = ''
   selectedLaunchStatus.value = ''
+  publishedDateRange.value = null
   selectedPaymentMethod.value = ''
   iqPackagingFailed.value = ''
   packagedVersion.value = ''
@@ -599,7 +618,7 @@ watch(isAdminUser, (isAdmin) => {
 })
 
 watch(
-  [iqPackagingFailed, packagedVersion, packagedVersionOperator, searchName, searchAppId, selectedCreatorUserId, selectedStatus, selectedLaunchStatus, selectedPaymentMethod, sortField, sortOrder],
+  [publishedDateRange, iqPackagingFailed, packagedVersion, packagedVersionOperator, searchName, searchAppId, selectedCreatorUserId, selectedStatus, selectedLaunchStatus, selectedPaymentMethod, sortField, sortOrder],
   () => {
     writeDesignSearchPreference({
       iqPackagingFailed: iqPackagingFailed.value,
@@ -610,6 +629,7 @@ watch(
       selectedCreatorUserId: selectedCreatorUserId.value,
       selectedStatus: selectedStatus.value,
       selectedLaunchStatus: selectedLaunchStatus.value,
+      publishedDateRange: normalizePublishedDateRange(publishedDateRange.value),
       selectedPaymentMethod: selectedPaymentMethod.value,
       sortField: sortField.value,
       sortOrder: sortOrder.value
@@ -665,6 +685,7 @@ watch(refreshVersion, () => {
     iqPackagingFailed: iqPackagingFailed.value === 'failed' || undefined,
     designStatus: selectedStatus.value || undefined,
     launchStatus: selectedLaunchStatus.value || undefined,
+    ...publishedDateParams(publishedDateRange.value),
     paymentMethod: selectedPaymentMethod.value || undefined,
     name: searchName.value,
     appId: normalizePositiveAppId(searchAppId.value),
@@ -681,7 +702,7 @@ const requestParams = computed<DesignPageParams>(() => ({
   summaryOnly: true,
 }))
 const batchContextKey = computed(() => JSON.stringify([
-  requestParams.value, refreshVersion.value, searchName.value, searchAppId.value,
+  requestParams.value, publishedDateRange.value, refreshVersion.value, searchName.value, searchAppId.value,
   packagedVersion.value, packagedVersionOperator.value, selectedCreatorUserId.value,
   iqPackagingFailed.value, selectedStatus.value, selectedLaunchStatus.value, selectedPaymentMethod.value,
   sortField.value, sortOrder.value, designScope.value,
@@ -891,6 +912,8 @@ onUnmounted(() => {
   .admin-filters > .version-field { flex: 1 1 100%; width: 100%; }
 }
 .sort-icon { flex-shrink: 0; font-size: 18px; color: var(--studio-text-muted); }
+.published-date-field { width: 300px; max-width: 100%; }
+.published-date-field :deep(.el-date-editor) { width: 100%; box-sizing: border-box; min-height: 40px; }
 .name-filter { width: 200px; }
 .app-id-filter { width: 144px; }
 .designer-filter { width: 180px; }

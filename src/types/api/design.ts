@@ -171,6 +171,8 @@ export interface ProductPaymentUpdateParams {
 }
 
 export interface DesignPageParams {
+  publishedFrom?: string
+  publishedBefore?: string
   iqPackagingFailed?: boolean
   dynamicImageKind?: 'all' | 'weekday' | 'weather'
   packagedVersion?: string

@@ -32,7 +32,7 @@ beforeEach(() => {
 afterEach(() => { wrapper?.unmount(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers() })
 async function setup() {
   wrapper = mount(MyDesigns, { global: { stubs: {
-    Icon: true, RouterLink: true, ElInput: true, ElSelect: true, ElOption: true, ElButton: true, ElSegmented: true, ElSwitch: true, ElCheckbox: true, ElInputNumber: true,
+    Icon: true, RouterLink: true, ElInput: true, ElDatePicker: true, ElSelect: true, ElOption: true, ElButton: true, ElSegmented: true, ElSwitch: true, ElCheckbox: true, ElInputNumber: true,
     ElDialog: true, ElPagination: { name: 'ElPagination', props: ['pageSize', 'currentPage', 'pageSizes'], template: '<div />' },
   } } })
   await flushPromises()
@@ -75,6 +75,43 @@ describe('My Designs request coordination', () => {
     await flushPromises()
     expect(wrapper.findAll('.design-selection')).toHaveLength(0)
     expect(wrapper.find('.batch-actions').exists()).toBe(false)
+  })
+  it('applies publication dates, resets pagination, persists them and clears them on reset', async () => {
+    await setup()
+    const vm = wrapper.vm as any
+    vm.currentPage = 2
+    await flushPromises()
+    const picker = wrapper.findComponent({ name: 'ElDatePicker' })
+    picker.vm.$emit('update:modelValue', ['2026-12-11', '2026-12-11'])
+    picker.vm.$emit('change')
+    await flushPromises()
+    const expected = {
+      publishedFrom: new Date(2026, 11, 11).toISOString(),
+      publishedBefore: new Date(2026, 11, 12).toISOString(),
+    }
+    expect(mocks.get.mock.lastCall?.[0]).toMatchObject({ pageNum: 1, ...expected })
+    expect(JSON.parse(localStorage.getItem('wristo-studio:my-designs:search')!).publishedDateRange)
+      .toEqual(['2026-12-11', '2026-12-11'])
+    vm.currentPage = 2
+    await flushPromises()
+    expect(mocks.get.mock.lastCall?.[0]).toMatchObject({ pageNum: 2, ...expected })
+    vm.resetSearch()
+    await flushPromises()
+    expect(mocks.get.mock.lastCall?.[0].publishedFrom).toBeUndefined()
+    expect(mocks.get.mock.lastCall?.[0].publishedBefore).toBeUndefined()
+    expect(vm.publishedDateRange).toBeNull()
+  })
+  it('restores dates for regular users and clears both request boundaries with the picker', async () => {
+    mocks.user.isAdminUser = false
+    localStorage.setItem('wristo-studio:my-designs:search', JSON.stringify({ publishedDateRange: ['2026-12-01', '2026-12-11'] }))
+    await setup()
+    expect(mocks.get.mock.lastCall?.[0].publishedFrom).toBe(new Date(2026, 11, 1).toISOString())
+    const picker = wrapper.findComponent({ name: 'ElDatePicker' })
+    picker.vm.$emit('update:modelValue', null)
+    picker.vm.$emit('change')
+    await flushPromises()
+    expect(mocks.get.mock.lastCall?.[0].publishedFrom).toBeUndefined()
+    expect(mocks.get.mock.lastCall?.[0].publishedBefore).toBeUndefined()
   })
   it('applies IQ failure filtering across pages and clears it on reset', async () => {
     await setup()
