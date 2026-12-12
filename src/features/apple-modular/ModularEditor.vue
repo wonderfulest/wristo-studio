@@ -11,6 +11,7 @@ import { createDesign, decodeDesign, exportDesign, labels, symbolText, symbols, 
 import { supportsPosition, systemComplication, systemComplications, type SystemComplication } from './systemComplications'
 import ComplicationPicker from './ComplicationPicker.vue'
 import PhotosWorkspace from './PhotosWorkspace.vue'
+import ProductSubmission from './ProductSubmission.vue'
 import AppleFacePreview from './AppleFacePreview.vue'
 import { appleTemplate, slotDefinition, type TemplateID } from './appleTemplates'
 const router = useRouter()
@@ -221,8 +222,20 @@ async function save() {
     cloudVersion.value = result.version
     cloudBaseline.value = JSON.stringify(snapshot)
     persist()
+    let syncMessage = ''
+    if (result.packageSync) {
+      try {
+        const pack = await buildModularWatchface(snapshot, bytes)
+        if (account !== owner() || generation !== loadGeneration || snapshot.id !== design.value.id) return
+        await appleDesignApi.syncPackage(snapshot.id, result.version, pack)
+        syncMessage = '已保存到账户，已同步到 iPhone「我的 Studio 设计」'
+      } catch {
+        syncMessage = '已保存到账户，安装包同步失败。请检查模板资源后重新保存。'
+      }
+      if (account !== owner() || generation !== loadGeneration || snapshot.id !== design.value.id) return
+    }
     await router.replace({ path: `/apple-watch/${snapshot.template}`, query: { id: snapshot.id } })
-    message.value = cloudDirty.value ? '已保存到账户；后续修改尚未保存' : '已保存到账户，可在 Apple Watch 设计列表中继续编辑'
+    message.value = cloudDirty.value ? '已保存到账户；后续修改尚未保存' : syncMessage || '已保存到账户，可在 Apple Watch 设计列表中继续编辑'
   } catch (e) {
     if (account === owner() && generation === loadGeneration) message.value = `云端保存失败：${e instanceof Error ? e.message : String(e)}。当前修改仍保留在编辑器中。`
   } finally {
@@ -416,6 +429,7 @@ onBeforeUnmount(() => {
         <button :disabled="!ready || cloudSaving || !future.length" @click="travel('redo')">重做</button>
         <RouterLink to="/apple-watch/designs">我的 Apple Watch 设计</RouterLink>
         <button :disabled="!ready || cloudSaving || cloudLoading" @click="save">{{ cloudSaving ? '正在保存…' : '保存到账户' }}</button>
+        <ProductSubmission v-if="user.isAdminUser" :snapshot="cloudBaseline" :version="cloudVersion" :disabled="!ready || cloudDirty || !cloudVersion || cloudSaving || cloudLoading" />
         <button :disabled="!ready || cloudSaving" @click="duplicate">另存副本</button>
         <button class="primary" :disabled="!ready || exporting" @click="download">{{ exporting ? '正在导出…' : '导出 .watchface' }}</button>
       </div>

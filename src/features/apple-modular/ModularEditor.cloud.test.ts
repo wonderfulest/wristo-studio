@@ -44,6 +44,14 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 describe('Apple Watch cloud editing', () => {
+  it('keeps the private save when package generation fails and hides editorial controls for regular users', async () => {
+    setup({ templateId: 'meridian', newDesignKey: randomUUID() })
+    mocks.save.mockResolvedValueOnce({ version: 1, packageSync: true })
+    await button('保存到账户').trigger('click')
+    await settle()
+    expect(wrapper.text()).toContain('已保存到账户，安装包同步失败')
+    expect(wrapper.text()).not.toContain('加入运营草稿')
+  })
   it('persists an extra-large official choice locally and in the account save payload', async () => {
     setup({ templateId: 'x-large', newDesignKey: randomUUID() })
     await wrapper.find('[aria-label="选择空气质量"]').trigger('click')
