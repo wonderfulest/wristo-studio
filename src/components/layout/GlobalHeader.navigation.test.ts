@@ -33,3 +33,14 @@ describe('shared Studio navigation', () => {
     wrapper.unmount()
   })
 })
+
+it('switches lists and hides Garmin-only tools for Apple', async () => {
+  const {wrapper,router} = await setup('/designs')
+  await wrapper.get('.platforms button:nth-child(2)').trigger('click')
+  await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/apple-watch/designs'))
+  expect(wrapper.find('a[href="/prg-installer"]').exists()).toBe(false)
+  expect(wrapper.get('.platforms button:nth-child(2)').attributes('aria-pressed')).toBe('true')
+  await wrapper.get('.platforms button').trigger('click')
+  await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/designs'))
+  wrapper.unmount()
+})

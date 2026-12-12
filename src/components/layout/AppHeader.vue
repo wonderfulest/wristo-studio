@@ -3,7 +3,7 @@
     <div class="studio-leading">
       <button type="button" class="brand" :title="t('nav.workspace')" @click="showDesignsListConfirm">
         <img src="https://cdn.wristo.io/brands/wristo-logo/svg/wristo-mark.svg" alt="" />
-        <span>WRISTO <strong>STUDIO</strong></span>
+        <span>WRISTO <strong>STUDIO</strong> · Garmin</span>
       </button>
       <AppMenu :disabled="!editorReady || busy">
         <template #file-actions>

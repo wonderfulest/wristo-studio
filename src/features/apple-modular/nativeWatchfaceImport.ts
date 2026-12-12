@@ -89,3 +89,22 @@ export async function loadNativeDraft(owner: string, id: string): Promise<unknow
     })
   } finally { db.close() }
 }
+
+export async function listNativeFiles(owner: string) {
+  const db = await database()
+  const prefix = owner + ':'
+  try {
+    return await new Promise<Array<{id:string; name:string}>>((resolve, reject) => {
+      const files: Array<{id:string; name:string}> = []
+      const request = db.transaction('files').objectStore('files').openCursor(IDBKeyRange.bound(prefix, prefix + '\uffff'))
+      request.onerror = () => reject(request.error)
+      request.onsuccess = () => {
+        const cursor = request.result
+        if (!cursor) return resolve(files)
+        const id = String(cursor.key).slice(prefix.length)
+        if (!id.includes(':') && cursor.value instanceof File) files.push({ id, name: cursor.value.name })
+        cursor.continue()
+      }
+    })
+  } finally { db.close() }
+}

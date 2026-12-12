@@ -35,7 +35,7 @@ beforeEach(() => {
 afterEach(() => { wrappers.splice(0).forEach(w => w.unmount()); vi.useRealTimers() })
 it('defaults to English and hides AI fields without fetching AI services', async () => {
   const s = setup(); await flushPromises()
-  expect(s.wrapper.findAll('[role="group"]')[1].attributes('data-value')).toBe('eng')
+  expect(s.wrapper.findAll('[role="group"]')[0].attributes('data-value')).toBe('eng')
   expect(s.wrapper.find('textarea').exists()).toBe(false)
   expect(mocks.capabilities).not.toHaveBeenCalled()
   await s.button('取消').trigger('click')
@@ -44,7 +44,7 @@ it('defaults to English and hides AI fields without fetching AI services', async
 it('submits the selected name, language and independent sharing switches once', async () => {
   const s = setup(); await flushPromises()
   await s.wrapper.get('#new-project-name').setValue('  Orbit  ')
-  s.wrapper.findAllComponents({ name: 'ElRadioGroup' })[1].vm.$emit('update:modelValue', 'zhs')
+  s.wrapper.findAllComponents({ name: 'ElRadioGroup' })[0].vm.$emit('update:modelValue', 'zhs')
   await s.wrapper.get('[aria-label="对外公开"]').trigger('click')
   await s.wrapper.get('[aria-label="允许他人复制"]').trigger('click')
   await s.button('创建项目').trigger('click')
@@ -89,27 +89,6 @@ it('prevents AI submission with insufficient points but allows blank creation', 
   expect(s.button('创建项目').attributes('disabled')).toBeUndefined()
 })
 
-it('routes Apple creation to template selection without AI controls', async () => {
-  const s = setup(); await flushPromises()
-  s.wrapper.findAllComponents({ name: 'ElRadioGroup' })[0].vm.$emit('update:modelValue', 'apple')
-  await flushPromises()
-  expect(s.wrapper.find('[aria-label="使用 AI 生成"]').exists()).toBe(false)
-  await s.button('选择模板').trigger('click')
-  expect(await s.choice).toMatchObject({ platform: 'apple', useAi: false })
-})
-it('shows native watchface import only for Apple Watch and keeps invalid files in the dialog', async () => {
-  const s = setup(); await flushPromises()
-  expect(s.wrapper.find('input[accept=".watchface"]').exists()).toBe(false)
-  s.wrapper.findAllComponents({ name: 'ElRadioGroup' })[0].vm.$emit('update:modelValue', 'apple')
-  await flushPromises()
-  const input = s.wrapper.get('input[accept=".watchface"]')
-  Object.defineProperty(input.element, 'files', { value: [new File(['bad'], 'bad.zip')], configurable: true })
-  await input.trigger('change'); await flushPromises()
-  expect(s.wrapper.get('[role="alert"]').text()).toContain('请选择 .watchface')
-  expect(s.wrapper.find('[role="dialog"]').exists()).toBe(true)
-  expect(s.button('选择模板').attributes('disabled')).toBeUndefined()
-})
-
 async function selectWrt(s: ReturnType<typeof setup>, name = 'design.wrt') {
   const file = new File(['package'], name)
   const input = s.wrapper.get('input[accept=".wrt"]')
@@ -150,9 +129,6 @@ it('rejects other file types and clears WRT selection when switching creation mo
   await s.wrapper.get('[aria-label="使用 AI 生成"]').trigger('click'); await flushPromises()
   expect(s.wrapper.text()).not.toContain('design.wrt')
   expect(s.button('创建项目')).toBeDefined()
-  s.wrapper.findAllComponents({ name: 'ElRadioGroup' })[0].vm.$emit('update:modelValue', 'apple')
-  await flushPromises()
-  expect(s.wrapper.find('input[accept=".wrt"]').exists()).toBe(false)
 })
 it('routes dropped WRT files through validation and imports only after project creation', async () => {
   const s = setup(); await flushPromises()

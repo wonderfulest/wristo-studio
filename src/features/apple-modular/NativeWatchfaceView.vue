@@ -92,7 +92,7 @@ onBeforeUnmount(() => { generation++; cleanup(); window.removeEventListener('bef
 </script>
 <template>
   <main class="native-watchface">
-    <RouterLink to="/design?new=1">返回新建项目</RouterLink>
+    <RouterLink to="/apple-watch/designs">Apple Watch · 我的设计</RouterLink>
     <header v-if="model && edits">
       <div><p class="eyebrow">APPLE WATCH · 原生表盘编辑</p><h1>{{ edits.name }}</h1></div>
       <div class="actions">

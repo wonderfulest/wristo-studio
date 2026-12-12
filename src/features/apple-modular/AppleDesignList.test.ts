@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { mount, flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+vi.mock('@/i18n', () => ({ useI18n: () => ({ locale: { value: 'zh' } }) }))
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 const mocks = vi.hoisted(() => ({ list: vi.fn(), delete: vi.fn(), user: null as any }))
 vi.mock('./appleDesignApi', () => ({ appleDesignApi: mocks }))
 vi.mock('@/stores/user', async () => {
@@ -17,6 +19,8 @@ const mountList = () => {
 }
 beforeEach(() => {
   vi.clearAllMocks()
+  sessionStorage.clear()
+  localStorage.clear()
   mocks.user.userInfo = { id: 7 }
   mocks.list.mockResolvedValue({ records: [row], total: 21 })
   mocks.delete.mockResolvedValue(true)
@@ -39,7 +43,7 @@ it('paginates and resets page when searching', async () => {
     .trigger('click')
   await flushPromises()
   expect(mocks.list).toHaveBeenLastCalledWith(2, '')
-  await wrapper.find('input').setValue('照片')
+  await wrapper.find('form input').setValue('照片')
   await wrapper.find('form').trigger('submit')
   await flushPromises()
   expect(mocks.list).toHaveBeenLastCalledWith(1, '照片')
@@ -81,4 +85,39 @@ it('shows list errors and supports retry', async () => {
     .trigger('click')
   await flushPromises()
   expect(wrapper.text()).toContain(row.name)
+})
+it('keeps invalid Apple imports in the list and reports validation errors', async () => {
+  await mountList()
+  const input = wrapper.get('input[type=file]')
+  Object.defineProperty(input.element, 'files', { value: [new File(['bad'], 'bad.zip')] })
+  await input.trigger('change')
+  await flushPromises()
+  expect(wrapper.get('[role=alert]').text()).toContain('请选择 .watchface')
+})
+it('restores search only for the same account', async () => {
+  sessionStorage.setItem('studio:apple-list:7', JSON.stringify({ page: 2, search: 'Blue' }))
+  await mountList()
+  expect(mocks.list).toHaveBeenCalledWith(2, 'Blue')
+  mocks.user.userInfo = { id: 8 }
+  await flushPromises()
+  expect(mocks.list).toHaveBeenLastCalledWith(1, '')
+})
+
+it('shows unsynced drafts only for their owner and omits saved copies', async () => {
+  const { createDesign } = await import('./modularDesign')
+  for (const [id, owner, version] of [['Local', 7, 0], ['Other', 8, 0], ['Synced', 7, 2]] as const) {
+    const design = createDesign()
+    design.name = id
+    const key = `wristo.apple-modular.${owner}.draft.v1.${design.id}`
+    localStorage.setItem(key, JSON.stringify(design))
+    localStorage.setItem(key + '.version', String(version))
+  }
+  await mountList()
+  expect(wrapper.text()).toContain('Local')
+  expect(wrapper.text()).not.toContain('Other')
+  expect(wrapper.text()).not.toContain('Synced')
+  mocks.user.userInfo = { id: 8 }
+  await flushPromises()
+  expect(wrapper.text()).not.toContain('Local')
+  expect(wrapper.text()).toContain('Other')
 })

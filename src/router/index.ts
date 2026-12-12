@@ -1,3 +1,4 @@
+import { designsPath, routePlatform, useDesignPlatform } from '@/stores/designPlatform'
 import { appleWatchRoutes } from '@/features/apple-modular/appleWatchRoutes'
 import { ElMessageBox } from 'element-plus'
 import { useI18n } from '@/i18n'
@@ -26,10 +27,6 @@ const ensureDesignDataCatalog = (to: { path: string; fullPath: string }) =>
 
 const routes: RouteRecordRaw[] = [
   ...appleWatchRoutes,
-  {
-    path: '/',
-    redirect: (to) => ({ path: '/faces', query: to.query, hash: to.hash }),
-  },
   ...searchPages.filter(page => page.path !== '/').map(page => ({
     path: page.path,
     component: () => import('@/views/public/SearchPage.vue'),
@@ -126,6 +123,11 @@ const routes: RouteRecordRaw[] = [
     component: Layout,
     meta: { requiresAuth: true },
     children: [
+      {
+        path: '',
+        name: 'PlatformSelect',
+        component: () => import('@/views/PlatformSelect.vue'),
+      },
       {
         path: 'data-catalog-unavailable',
         name: 'DataCatalogUnavailable',
@@ -317,6 +319,11 @@ router.beforeEach(async (to, from) => {
     return accessResult
   }
 
+  if (to.path === '/') {
+    const platform = useDesignPlatform().current
+    if (platform) return { path: designsPath(platform), query: to.query, hash: to.hash }
+  }
+
   if (userStore.isAuthenticated && userStore.isStudioConsumer && ['/credits', '/design-slots', '/pricing'].includes(to.path)) {
     return '/designs'
   }
@@ -331,6 +338,8 @@ router.beforeEach(async (to, from) => {
 })
 
 router.afterEach((to, _from, failure) => {
+  const platform = routePlatform(to.path)
+  if (!failure && platform) useDesignPlatform().remember(platform)
   if (!failure) applySearchSeo(to.path)
   if (!failure && to.path === '/design') trackConversion('design_start', useUserStore().token || '')
 })

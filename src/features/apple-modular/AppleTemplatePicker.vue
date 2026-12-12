@@ -14,13 +14,12 @@ function selectTemplate(id: TemplateID) {
   <main class="templates">
     <header>
       <p>WRISTO STUDIO / APPLE WATCH</p>
-      <RouterLink to="/apple-watch/designs">我的 Apple Watch 设计</RouterLink>
       <h1>选择系统表盘模板</h1>
       <p>从固定布局开始，编辑照片与复杂功能。</p>
     </header>
     <div class="filters">
       <span class="selected">Apple Watch</span>
-      <span>系统模板 · 8 款</span>
+      <span>系统模板 · {{ cards.length }} 款</span>
     </div>
     <section class="template-grid">
       <button v-for="{ template, design } in cards" :key="template.id" class="template-card" @click="selectTemplate(template.id)">
@@ -36,18 +35,18 @@ function selectTemplate(id: TemplateID) {
 </template>
 <style scoped>
 .templates {
-  min-height: 100vh;
+  min-height: 100%;
   box-sizing: border-box;
   padding: 48px 6vw;
-  background: #f5f6f8;
-  color: #20272c;
+  background: var(--studio-bg);
+  color: var(--studio-text);
   font:
     14px -apple-system,
     BlinkMacSystemFont,
     sans-serif;
 }
 header p {
-  color: #637783;
+  color: var(--studio-text-muted);
   line-height: 1.7;
 }
 header p:first-child {
@@ -61,14 +60,14 @@ h1 {
 .filters {
   display: flex;
   gap: 16px;
-  border-top: 1px solid #dde3e8;
+  border-top: 1px solid var(--studio-border);
   margin-top: 32px;
   padding: 24px 0;
 }
 .filters span {
   padding: 10px 20px;
   border-radius: 24px;
-  background: #e9edf0;
+  background: var(--studio-surface-raised);
 }
 .filters .selected {
   background: #dceef4;
@@ -80,9 +79,9 @@ h1 {
   text-align: left;
   padding: 28px;
   width: 100%;
-  border: 1px solid #dde3e8;
+  border: 1px solid var(--studio-border);
   border-radius: 18px;
-  background: white;
+  background: var(--studio-surface-raised);
   color: inherit;
 }
 .template-card:hover {
@@ -142,12 +141,12 @@ h2 {
 }
 .template-card p,
 .note {
-  color: #65747d;
+  color: var(--studio-text-muted);
   line-height: 1.7;
 }
 .open {
   display: block;
-  color: #155e75;
+  color: var(--studio-primary);
   margin-top: 20px;
   font-weight: 600;
 }
@@ -177,7 +176,7 @@ h2 {
 }
 .template-card small {
   display: block;
-  color: #73808a;
+  color: var(--studio-text-muted);
   min-height: 32px;
   line-height: 1.5;
 }

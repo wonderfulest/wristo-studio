@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { useI18n } from '@/i18n'
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useUserStore } from '@/stores/user'
 import { appleDesignApi, type AppleDesignSummary } from './appleDesignApi'
+import AppleLocalDesigns from './AppleLocalDesigns.vue'
 import { appleTemplate } from './appleTemplates'
+const { locale } = useI18n()
+const zh = computed(() => locale.value.startsWith('zh'))
 const user = useUserStore()
 const rows = ref<AppleDesignSummary[]>([])
 const page = ref(1)
@@ -11,15 +15,35 @@ const search = ref('')
 const busy = ref(false)
 const error = ref('')
 let generation = 0
-async function refresh(reset = false) {
+const stateKey = () => 'studio:apple-list:' + user.userInfo?.id
+function restore() {
+  page.value = 1
+  search.value = ''
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(stateKey()) || '{}')
+    if (Number.isSafeInteger(saved.page) && saved.page > 0) page.value = saved.page
+    if (typeof saved.search === 'string') search.value = saved.search
+  } catch {
+    /* optional preferences */
+  }
+  void refresh()
+}
+async function refresh(reset = false): Promise<void> {
   if (reset) page.value = 1
   const current = ++generation
+  const keyword = search.value.trim()
   rows.value = []
   busy.value = true
   error.value = ''
   try {
-    const result = await appleDesignApi.list(page.value, search.value.trim())
+    const result = await appleDesignApi.list(page.value, keyword)
     if (current !== generation) return
+    if (page.value > 1 && !result.records.length) return refresh(true)
+    try {
+      sessionStorage.setItem(stateKey(), JSON.stringify({ page: page.value, search: keyword }))
+    } catch {
+      /* optional preferences */
+    }
     rows.value = result.records
     total.value = result.total
   } catch (e) {
@@ -33,7 +57,7 @@ function changePage(delta: number) {
   void refresh()
 }
 async function remove(row: AppleDesignSummary) {
-  if (!window.confirm(`删除「${row.name}」？`)) return
+  if (!window.confirm(zh.value ? `删除「${row.name}」？` : `Delete “${row.name}”?`)) return
   try {
     await appleDesignApi.delete(row.uid, row.version)
     if (rows.value.length === 1 && page.value > 1) page.value--
@@ -46,12 +70,10 @@ watch(
   () => user.userInfo?.id,
   () => {
     total.value = 0
-    void refresh(true)
+    restore()
   }
 )
-onMounted(() => {
-  void refresh()
-})
+onMounted(restore)
 onBeforeUnmount(() => {
   generation++
 })
@@ -59,41 +81,48 @@ onBeforeUnmount(() => {
 <template>
   <main class="apple-design-list">
     <header>
-      <h1>Apple Watch 设计</h1>
-      <RouterLink to="/designs">返回设计列表</RouterLink>
-      <RouterLink to="/apple-watch/templates">新建设计</RouterLink>
+      <h1>
+        {{ zh ? '我的设计' : 'My designs' }}
+        <small>Apple Watch · {{ total }}</small>
+      </h1>
+      <RouterLink class="create" to="/apple-watch/templates">{{ zh ? '＋ 新建设计' : '＋ New design' }}</RouterLink>
+      <AppleLocalDesigns :zh="zh" />
     </header>
     <form @submit.prevent="refresh(true)">
-      <input v-model="search" maxlength="40" placeholder="搜索设计名称" aria-label="搜索设计名称" />
-      <button :disabled="busy">搜索</button>
-      <button type="button" :disabled="busy" @click="refresh()">刷新</button>
+      <input v-model="search" maxlength="40" :placeholder="zh ? '搜索设计名称' : 'Search designs'" :aria-label="zh ? '搜索设计名称' : 'Search designs'" />
+      <button :disabled="busy">{{ zh ? '搜索' : 'Search' }}</button>
+      <button type="button" :disabled="busy" @click="refresh()">{{ zh ? '刷新' : 'Refresh' }}</button>
     </form>
     <p v-if="error" role="alert">{{ error }}</p>
-    <p v-if="busy" role="status">正在加载…</p>
-    <p v-else-if="!error && !rows.length">还没有保存到此账户的 Apple Watch 设计。</p>
+    <p v-if="busy" role="status">{{ zh ? '正在加载…' : 'Loading…' }}</p>
+    <p v-else-if="!error && !rows.length">
+      {{ search ? (zh ? '没有匹配的设计' : 'No matching designs') : zh ? '还没有保存到此账户的 Apple Watch 设计。' : 'No Apple Watch designs saved to this account yet.' }}
+      <RouterLink to="/apple-watch/templates">{{ zh ? '从模板开始' : 'Choose a template' }}</RouterLink>
+    </p>
     <div class="cards">
       <article v-for="row in rows" :key="row.uid">
         <img v-if="row.coverUrl" :src="row.coverUrl" :alt="row.name" loading="lazy" />
+        <div v-else class="placeholder">{{ appleTemplate(row.template).name }}</div>
         <h2>{{ row.name }}</h2>
         <p>{{ appleTemplate(row.template).name }}</p>
         <time>{{ new Date(row.updatedAt).toLocaleString() }}</time>
         <footer>
-          <RouterLink :to="{ path: `/apple-watch/${row.template}`, query: { id: row.uid } }">继续编辑</RouterLink>
-          <button @click="remove(row)">删除</button>
+          <RouterLink :to="{ path: `/apple-watch/${row.template}`, query: { id: row.uid } }">{{ zh ? '继续编辑' : 'Continue editing' }}</RouterLink>
+          <button @click="remove(row)">{{ zh ? '删除' : 'Delete' }}</button>
         </footer>
       </article>
     </div>
-    <nav aria-label="分页">
-      <button :disabled="busy || page === 1" @click="changePage(-1)">上一页</button>
+    <nav v-if="total > 20" aria-label="分页">
+      <button :disabled="busy || page === 1" @click="changePage(-1)">{{ zh ? '上一页' : 'Previous' }}</button>
       <span>{{ page }} / {{ Math.max(1, Math.ceil(total / 20)) }}</span>
-      <button :disabled="busy || page * 20 >= total" @click="changePage(1)">下一页</button>
+      <button :disabled="busy || page * 20 >= total" @click="changePage(1)">{{ zh ? '下一页' : 'Next' }}</button>
     </nav>
   </main>
 </template>
 <style scoped>
 .apple-design-list {
   padding: 28px;
-  min-height: 100vh;
+  min-height: 100%;
   box-sizing: border-box;
   background: var(--studio-bg, #f5f6f8);
   font:
@@ -169,5 +198,51 @@ nav {
   h1 {
     flex-basis: 100%;
   }
+}
+header,
+form {
+  flex-wrap: wrap;
+}
+small {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--studio-text-muted);
+}
+.create {
+  padding: 10px 16px;
+  background: var(--studio-primary);
+  color: var(--studio-bg);
+  border-radius: 8px;
+  text-decoration: none;
+}
+article {
+  position: relative;
+}
+article:hover {
+  border-color: var(--studio-primary);
+}
+footer {
+  margin: 0;
+  justify-content: space-between;
+}
+footer a {
+  color: var(--studio-primary);
+  text-decoration: none;
+}
+footer a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+footer button {
+  position: relative;
+}
+.placeholder {
+  display: grid;
+  place-items: center;
+  height: 210px;
+  background: var(--studio-bg);
+  border-radius: 12px;
+  color: var(--studio-text-muted);
 }
 </style>

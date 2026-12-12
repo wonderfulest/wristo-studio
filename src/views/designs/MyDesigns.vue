@@ -1,7 +1,6 @@
 <template>
   <div class="my-designs">
     <AppBuildVersion />
-    <nav class="design-platforms" aria-label="设计平台"><span>Garmin</span> · <RouterLink to="/apple-watch/designs">Apple Watch 设计</RouterLink></nav>
     <div v-if="userStore.studioMembership" class="design-capacity">
       <span v-if="userStore.isStudioConsumer">{{ t('membership.designCapacity', { used: userStore.studioMembership.designCount, limit: userStore.studioMembership.maxDesigns ?? '∞', unlocked: userStore.studioMembership.unlockedDesignCount ?? 0 }) }}</span>
       <span v-else>{{ userStore.studioMembership.designCount }} / {{ userStore.studioMembership.maxDesigns ?? '∞' }} {{ t('membership.appsUsed') }}</span>
@@ -716,6 +715,10 @@ const fetchDesigns = async (params: DesignPageParams) => {
     if (version !== requestVersion) return
 
     if (response.code === 0 && response.data) {
+      if (currentPage.value > 1 && !response.data.list.length) {
+        currentPage.value = 1
+        return
+      }
       designs.value = response.data.list
       selectedDesignIds.value = selectedDesignIds.value.filter(id => designs.value.some(design => design.id === id))
       total.value = response.data.total
@@ -765,12 +768,23 @@ const handleRefresh = (event: any ) => {
 }
 
 // 首次挂载时加载数据
+const pageKey = 'studio:garmin-list:' + userStore.userInfo?.id
 onMounted(() => {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(pageKey) || '{}')
+    if (saved.view === viewMode.value && pageSizes.value.includes(saved.size)) {
+      pageSize.value = saved.size
+      if (Number.isSafeInteger(saved.page) && saved.page > 0) currentPage.value = saved.page
+    }
+  } catch { /* optional preferences */ }
   void userStore.refreshUserInfo().catch(() => {})
   refreshVersion.value++
 })
 
 onUnmounted(() => {
+  try {
+    sessionStorage.setItem(pageKey, JSON.stringify({view:viewMode.value, size:pageSize.value, page:currentPage.value}))
+  } catch { /* optional preferences */ }
   requestVersion++
   // 清理事件监听
   window.removeEventListener('refresh-list', handleRefresh)

@@ -2,8 +2,14 @@ import { appleTemplates } from './appleTemplates'
 import type { RouteRecordRaw } from 'vue-router'
 export const appleWatchRoutes: RouteRecordRaw[] = [
   { path: '/apple-watch/imported', name: 'AppleImported', component: () => import('./NativeWatchfaceView.vue'), meta: { requiresAuth: true } },
-  { path: '/apple-watch/designs', name: 'AppleDesigns', component: () => import('./AppleDesignList.vue'), meta: { requiresAuth: true } },
-  { path: '/apple-watch/templates', name: 'AppleTemplates', component: () => import('./AppleTemplatePicker.vue'), meta: { requiresAuth: true } },
+  {
+    path: '/apple-watch',
+    component: () => import('@/components/layout/Layout.vue'),
+    children: [
+      { path: '/apple-watch/designs', name: 'AppleDesigns', component: () => import('./AppleDesignList.vue'), meta: { requiresAuth: true } },
+      { path: '/apple-watch/templates', name: 'AppleTemplates', component: () => import('./AppleTemplatePicker.vue'), meta: { requiresAuth: true } }
+    ]
+  },
   ...appleTemplates.map(
     (template): RouteRecordRaw => ({
       path: `/apple-watch/${template.id}`,
