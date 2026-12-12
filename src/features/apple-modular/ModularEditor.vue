@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import QrcodeVue from 'qrcode.vue'
+import { QrCode, ChevronLeft, Undo2, Redo2, FolderOpen, CloudUpload, Copy, Download, PanelsTopLeft, SlidersHorizontal, FileUp } from 'lucide-vue-next'
 import FileDropZone from '@/components/common/FileDropZone.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
@@ -200,7 +202,9 @@ watch(
   { flush: 'sync' }
 )
 // Update revisions without recursively creating history/autosave entries.
-async function save() {
+const previewDialog = ref<HTMLDialogElement>()
+const previewUrl = ref('')
+async function save(forWatch = false) {
   if (!ready.value || cloudSaving.value || cloudLoading.value) return
   clearTimeout(saveTimer)
   cloudSaving.value = true
@@ -222,12 +226,14 @@ async function save() {
     cloudVersion.value = result.version
     cloudBaseline.value = JSON.stringify(snapshot)
     persist()
+    let synced = false
     let syncMessage = ''
     if (result.packageSync) {
       try {
         const pack = await buildModularWatchface(snapshot, bytes)
         if (account !== owner() || generation !== loadGeneration || snapshot.id !== design.value.id) return
-        await appleDesignApi.syncPackage(snapshot.id, result.version, pack)
+        if (!(await appleDesignApi.syncPackage(snapshot.id, result.version, pack))) throw new Error('同步失败')
+        synced = true
         syncMessage = '已保存到账户，已同步到 iPhone「我的 Studio 设计」'
       } catch {
         syncMessage = '已保存到账户，安装包同步失败。请检查模板资源后重新保存。'
@@ -235,6 +241,14 @@ async function save() {
       if (account !== owner() || generation !== loadGeneration || snapshot.id !== design.value.id) return
     }
     await router.replace({ path: `/apple-watch/${snapshot.template}`, query: { id: snapshot.id } })
+    if (forWatch && account === owner() && snapshot.id === design.value.id && !cloudDirty.value) {
+      if (synced) {
+        previewUrl.value = `wristo-review://studio/${snapshot.id}/${result.version}`
+        previewDialog.value?.showModal()
+      } else if (!result.packageSync) {
+        syncMessage = '已保存到账户，当前服务未开启 iPhone 安装包同步，暂时无法扫码预览。'
+      }
+    }
     message.value = cloudDirty.value ? '已保存到账户；后续修改尚未保存' : syncMessage || '已保存到账户，可在 Apple Watch 设计列表中继续编辑'
   } catch (e) {
     if (account === owner() && generation === loadGeneration) message.value = `云端保存失败：${e instanceof Error ? e.message : String(e)}。当前修改仍保留在编辑器中。`
@@ -415,7 +429,7 @@ onBeforeUnmount(() => {
   <main class="modular-editor">
     <header class="editor-header">
       <div class="heading">
-        <RouterLink to="/apple-watch/templates" class="back" aria-label="返回表盘模板">‹</RouterLink>
+        <RouterLink to="/apple-watch/templates" class="back" aria-label="返回表盘模板"><ChevronLeft :size="19" /></RouterLink>
         <div>
           <p class="eyebrow">APPLE WATCH / STUDIO</p>
           <h1>
@@ -425,15 +439,22 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="actions">
-        <button :disabled="!ready || cloudSaving || !past.length" @click="travel('undo')">撤销</button>
-        <button :disabled="!ready || cloudSaving || !future.length" @click="travel('redo')">重做</button>
-        <RouterLink to="/apple-watch/designs">我的 Apple Watch 设计</RouterLink>
-        <button :disabled="!ready || cloudSaving || cloudLoading" @click="save">{{ cloudSaving ? '正在保存…' : '保存到账户' }}</button>
+        <button :disabled="!ready || cloudSaving || !past.length" @click="travel('undo')"><Undo2 :size="16" />撤销</button>
+        <button :disabled="!ready || cloudSaving || !future.length" @click="travel('redo')"><Redo2 :size="16" />重做</button>
+        <RouterLink to="/apple-watch/designs" class="designs"><FolderOpen :size="16" />我的设计</RouterLink>
+        <button :disabled="!ready || cloudSaving || cloudLoading" @click="save()"><CloudUpload :size="16" />{{ cloudSaving ? '正在保存…' : '保存到账户' }}</button>
+        <button :disabled="!ready || cloudSaving || cloudLoading" @click="save(true)"><QrCode :size="16" />扫码预览</button>
         <ProductSubmission v-if="user.isAdminUser" :snapshot="cloudBaseline" :version="cloudVersion" :disabled="!ready || cloudDirty || !cloudVersion || cloudSaving || cloudLoading" />
-        <button :disabled="!ready || cloudSaving" @click="duplicate">另存副本</button>
-        <button class="primary" :disabled="!ready || exporting" @click="download">{{ exporting ? '正在导出…' : '导出 .watchface' }}</button>
+        <button :disabled="!ready || cloudSaving" @click="duplicate"><Copy :size="16" />另存副本</button>
+        <button class="primary" :disabled="!ready || exporting" @click="download"><Download :size="16" />{{ exporting ? '正在导出…' : '导出 .watchface' }}</button>
       </div>
     </header>
+    <dialog ref="previewDialog" class="watch-qr" aria-label="扫码预览" @close="previewUrl = ''">
+      <h3>在 Apple Watch 上预览</h3>
+      <QrcodeVue v-if="previewUrl" :value="previewUrl" :size="224" :margin="4" render-as="svg" />
+      <p>用 iPhone 相机扫码打开 Wristo，登录同一 Studio 账号，点「添加到 Apple Watch」并按系统提示确认。</p>
+      <button @click="previewDialog?.close()">关闭</button>
+    </dialog>
     <p v-if="cloudLoading" role="status">正在加载云端设计…</p>
     <p v-for="(draft, index) in recovery" :key="draft">
       此浏览器中还有不同的本地草稿：{{ recoveryName(draft) }}。
@@ -453,7 +474,7 @@ onBeforeUnmount(() => {
         @import="load" />
       <div v-else class="workspace">
         <aside class="slot-panel">
-          <p class="section-label">布局 / LAYOUT</p>
+          <p class="section-label"><PanelsTopLeft :size="16" />布局 / LAYOUT</p>
           <h2>复杂功能位置</h2>
           <p class="muted">{{ template.description }}</p>
           <p class="muted">{{ template.compatibility }}</p>
@@ -481,7 +502,7 @@ onBeforeUnmount(() => {
             <p v-if="design.template !== 'modular'" class="muted">新增模板导出为开发包，原生安装待验证；当前 iPhone App 尚不支持新增模板的自定义组件同步。</p>
           </div>
           <FileDropZone :disabled="importingDesign"><label class="import">
-            导入 .watchface
+            <FileUp :size="16" /> 导入 .watchface
             <input type="file" accept=".watchface" :disabled="importingDesign" @change="load" />
           </label></FileDropZone>
         </aside>
@@ -505,7 +526,7 @@ onBeforeUnmount(() => {
           </div>
         </section>
         <aside class="properties">
-          <p class="section-label">属性 / PROPERTIES</p>
+          <p class="section-label"><SlidersHorizontal :size="16" />属性 / PROPERTIES</p>
           <h2>{{ selectedLabel }}</h2>
           <label>
             设计名称
@@ -540,8 +561,11 @@ onBeforeUnmount(() => {
               <input v-model.number="slot.progress" type="range" min="0" max="1" step="0.01" />
             </label>
             <label>
-              Color 1
-              <input v-model="slot.color" type="color" />
+              内容颜色
+              <span class="color-field">
+                <input v-model="slot.color" type="color" />
+                {{ slot.color.toUpperCase() }}
+              </span>
             </label>
             <p class="muted">
               {{
@@ -577,6 +601,18 @@ onBeforeUnmount(() => {
   </main>
 </template>
 <style scoped>
+.watch-qr {
+  width: min(360px, 90vw);
+  margin: auto;
+  padding: 24px;
+  border: 0;
+  border-radius: 18px;
+  text-align: center;
+  line-height: 1.6;
+}
+.watch-qr::backdrop { background: rgb(0 0 0 / 45%); }
+.watch-qr svg { display: block; margin: auto; }
+
 .modular-editor {
   min-height: 100vh;
   background: #e9e9e9;
@@ -600,7 +636,7 @@ select {
 button {
   cursor: pointer;
   border: 1px solid #d7d9dd;
-  border-radius: 5px;
+  border-radius: 9px;
   background: white;
   color: inherit;
   padding: 8px 12px;
@@ -621,7 +657,7 @@ select:focus-visible {
   justify-content: space-between;
   align-items: center;
   gap: 20px;
-  padding: 18px 26px;
+  padding: 12px 20px;
   background: #fff;
   border-bottom: 1px solid #ddd;
 }
@@ -631,11 +667,43 @@ select:focus-visible {
   align-items: center;
   gap: 8px;
 }
+.actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  font-size: 13px;
+}
+.actions button, .designs, .section-label, .import {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.designs {
+  color: #405169;
+  text-decoration: none;
+  padding: 8px;
+  border-radius: 8px;
+}
+.actions button:not(.primary):enabled:hover, .designs:hover, .back:hover,
+.position-button:not(.active):hover, .zoom button:hover {
+  background: #eef4fa;
+}
+.primary:enabled:hover {
+  background: #005ead;
+}
+.active .slot-mark {
+  border-color: currentColor;
+}
 .heading {
-  gap: 18px;
+  flex: none;
+  gap: 12px;
 }
 .back {
-  font-size: 32px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #f1f4f8;
   color: #51545b;
   text-decoration: none;
 }
@@ -643,12 +711,12 @@ select:focus-visible {
 .section-label {
   font-size: 10px;
   letter-spacing: 1.5px;
-  color: #7a7e85;
+  color: #626f81;
   margin: 0 0 6px;
   font-weight: 600;
 }
 h1 {
-  font-size: 23px;
+  font-size: 20px;
   margin: 0;
   letter-spacing: -0.6px;
 }
@@ -659,19 +727,19 @@ h1 span {
   margin-left: 9px;
 }
 .primary {
-  background: #219fce;
-  border-color: #219fce;
+  background: #006fc9;
+  border-color: #006fc9;
   color: white;
 }
 .workspace {
   display: grid;
   grid-template-columns: 220px minmax(330px, 1fr) 260px;
   flex: 1;
-  min-height: 510px;
+  min-height: 0;
 }
 aside {
   padding: 26px 20px;
-  background: #f8f8f8;
+  background: #fff;
 }
 h2 {
   font-size: 16px;
@@ -680,7 +748,7 @@ h2 {
 .muted {
   font-size: 12px;
   line-height: 1.8;
-  color: #7d8188;
+  color: #647184;
 }
 .position-button {
   display: flex;
@@ -694,14 +762,14 @@ h2 {
   padding: 13px 9px;
 }
 .position-button.active {
-  background: white;
-  border-color: #d6e9f0;
-  color: #157a9e;
+  background: #edf6ff;
+  border-color: #95caff;
+  color: #0066bc;
 }
 .position-button small {
   display: block;
   font-size: 11px;
-  color: #8a8e96;
+  color: #647184;
   margin-top: 5px;
 }
 .slot-mark {
@@ -719,7 +787,7 @@ h2 {
   margin-left: auto;
   width: 5px;
   height: 5px;
-  background: #22a9db;
+  background: #0076de;
   border-radius: 50%;
 }
 .template-settings {
@@ -737,7 +805,6 @@ h2 {
   accent-color: #23a9d9;
 }
 .import {
-  display: block;
   position: relative;
   font-size: 12px;
   color: #218db5;
@@ -756,7 +823,9 @@ h2 {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: #e3e3e3;
+  background:
+    radial-gradient(circle, #8295b536 0.8px, transparent 1px) center / 20px 20px,
+    radial-gradient(ellipse at center, #fff, #edf1f7);
   border-inline: 1px solid #d4d4d4;
 }
 .canvas-caption {
@@ -765,23 +834,23 @@ h2 {
   padding: 20px 24px;
   font-size: 10px;
   letter-spacing: 1px;
-  color: #8d8d8d;
+  color: #607084;
 }
 .watch-stage {
   display: flex;
-  justify-content: center;
-  align-items: center;
   flex: 1;
   padding: 20px 10px 26px;
   overflow: auto;
 }
 .watch-frame {
+  margin: auto;
   box-sizing: content-box;
-  border: 8px solid #28282a;
+  border: 8px solid #202327;
   border-radius: 59px;
   box-shadow:
-    0 3px 0 1px #909094,
-    0 12px 28px #0002;
+    0 0 0 2px #616972,
+    0 3px 0 3px #333942,
+    0 22px 36px -10px #18283b59;
   background: black;
   flex: none;
   overflow: hidden;
@@ -901,7 +970,8 @@ h2 {
   display: flex;
   align-items: center;
   border-radius: 20px;
-  background: #f7f7f7;
+  background: white;
+  box-shadow: 0 2px 10px #23375318;
   overflow: hidden;
 }
 .zoom button {
@@ -926,19 +996,38 @@ h2 {
   width: 100%;
   min-width: 0;
   border: 1px solid #d8dadd;
-  border-radius: 5px;
+  border-radius: 9px;
   background: white;
   padding: 9px;
   color: #34383e;
 }
-.properties input[type='color'] {
-  height: 36px;
-  padding: 4px;
+.color-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #d8dadd;
+  border-radius: 9px;
+  padding: 5px 9px;
+  font: 13px ui-monospace, monospace;
+}
+.properties .color-field input[type='color'] {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+}
+.color-field input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.color-field input::-webkit-color-swatch {
+  border: none;
+  border-radius: 6px;
 }
 .source-tag {
   display: inline-block;
-  background: #e9eff2;
-  color: #487181;
+  background: #eaf5ff;
+  color: #0064ac;
   border-radius: 4px;
   padding: 6px 9px;
   font-size: 11px;
@@ -955,7 +1044,7 @@ dl {
   margin: 25px 0;
 }
 dt {
-  color: #8a8e96;
+  color: #647184;
 }
 dd {
   margin: 0;
@@ -1095,10 +1184,33 @@ footer {
 .status {
   color: #557583;
 }
+@media (min-width: 761px) {
+  .modular-editor:has(.workspace) {
+    height: 100dvh;
+    min-height: 740px;
+  }
+  fieldset:has(.workspace) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .workspace {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  aside {
+    overflow: auto;
+  }
+  .preview-area {
+    min-height: 0;
+  }
+  .watch-stage {
+    min-height: 0;
+  }
+}
 @media (min-width: 1500px) {
   .workspace {
     grid-template-columns: 240px minmax(330px, 1fr) 290px;
-    min-height: 570px;
   }
   .watch-stage {
     padding-block: 26px;
@@ -1106,6 +1218,12 @@ footer {
   .component-rail {
     padding-block: 20px 16px;
   }
+}
+@media (min-width: 761px) and (max-height: 880px) {
+  .canvas-caption, .canvas-tools { padding-block: 6px; }
+  .watch-stage { padding-block: 8px 14px; }
+  .properties label { margin: 10px 0; }
+  aside { padding-block: 14px; }
 }
 @media (max-width: 1000px) {
   .workspace {

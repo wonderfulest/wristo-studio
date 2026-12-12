@@ -3,7 +3,7 @@ import { createPinia } from 'pinia'
 import { mount, flushPromises } from '@vue/test-utils'
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-const mocks = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn(), replace: vi.fn(), user: null as any, leave: null as any }))
+const mocks = vi.hoisted(() => ({ get: vi.fn(), syncPackage: vi.fn(), save: vi.fn(), replace: vi.fn(), user: null as any, leave: null as any }))
 vi.mock('vue-router', () => ({
   useRouter: () => ({ replace: mocks.replace }),
   onBeforeRouteUpdate: vi.fn(),
@@ -17,7 +17,9 @@ vi.mock('@/stores/user', async () => {
   return { useUserStore: () => mocks.user }
 })
 vi.mock('./appleDesignApi', () => ({ appleDesignApi: mocks }))
+vi.mock('./nativeModularPackage', () => ({ buildModularWatchface: async () => new Uint8Array([80, 75]) }))
 vi.mock('./modularPreview', () => ({ renderModularPreview: async () => new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]) }))
+import QrcodeVue from 'qrcode.vue'
 import ModularEditor from './ModularEditor.vue'
 import { createDesign } from './modularDesign'
 let wrapper: ReturnType<typeof mount>
@@ -44,6 +46,20 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 describe('Apple Watch cloud editing', () => {
+  it('opens the QR for the synced extra-large version only', async () => {
+    setup({ templateId: 'x-large', newDesignKey: randomUUID() })
+    const dialog = wrapper.get('dialog.watch-qr').element as HTMLDialogElement
+    dialog.showModal = vi.fn()
+    await button('扫码预览').trigger('click')
+    await settle()
+    expect(dialog.showModal).not.toHaveBeenCalled()
+    mocks.save.mockResolvedValueOnce({ version: 2, packageSync: true })
+    mocks.syncPackage.mockResolvedValueOnce(true)
+    await button('扫码预览').trigger('click')
+    await settle()
+    expect(dialog.showModal).toHaveBeenCalledOnce()
+    expect(wrapper.getComponent(QrcodeVue).props('value')).toBe(`wristo-review://studio/${mocks.syncPackage.mock.calls[0][0]}/2`)
+  })
   it('keeps the private save when package generation fails and hides editorial controls for regular users', async () => {
     setup({ templateId: 'meridian', newDesignKey: randomUUID() })
     mocks.save.mockResolvedValueOnce({ version: 1, packageSync: true })

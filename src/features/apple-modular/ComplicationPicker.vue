@@ -19,7 +19,7 @@ const groups = computed(() =>
   <section class="complication-picker" aria-label="复杂功能组件库">
     <div class="toolbar">
       <strong>
-        官方 Complications
+        复杂功能库
         <small>应用到 {{ label }}</small>
       </strong>
       <label>
@@ -67,9 +67,9 @@ const groups = computed(() =>
 </template>
 <style scoped>
 .complication-picker {
-  background: #44474d;
+  background: #171b22;
   color: #fff;
-  padding: 16px 20px 10px;
+  padding: 12px 20px 10px;
   min-width: 0;
 }
 .toolbar {
@@ -87,15 +87,15 @@ const groups = computed(() =>
   color: #d6d8dd;
 }
 .toolbar input {
-  background: #303238;
+  background: #262c36;
   color: white;
-  border: 1px solid #85888f;
+  border: 1px solid #454d5a;
   border-radius: 6px;
   padding: 7px;
 }
 .toolbar > button {
-  background: #303238;
-  border: 1px solid #85888f;
+  background: #262c36;
+  border: 1px solid #454d5a;
   color: white;
   border-radius: 6px;
   width: 32px;
@@ -103,21 +103,23 @@ const groups = computed(() =>
 }
 .rail {
   display: flex;
-  gap: 22px;
+  gap: 14px;
   overflow-x: auto;
-  padding: 12px 0;
+  padding: 9px 0;
 }
 .group {
   flex: none;
-  border-right: 1px solid #71747a;
-  padding-right: 22px;
+  border-right: 1px solid #343b46;
+  padding-right: 14px;
 }
 .group:last-child {
   border-right: 0;
 }
 h3 {
-  font-size: 13px;
-  margin: 0 0 10px;
+  font-size: 12px;
+  color: #b6c1d0;
+  text-align: center;
+  margin: 0 0 4px;
 }
 .items {
   display: flex;
@@ -128,7 +130,7 @@ h3 {
   flex-direction: column;
   align-items: center;
   gap: 7px;
-  width: 92px;
+  width: 86px;
   padding: 6px;
   border: 2px solid transparent;
   border-radius: 10px;
@@ -137,8 +139,8 @@ h3 {
   cursor: pointer;
 }
 .group button[aria-pressed='true'] {
-  background: #255469;
-  border-color: #44c8f5;
+  background: #123655;
+  border-color: #53b6ff;
 }
 button:focus-visible {
   outline: 2px solid #65d9ff;
@@ -152,8 +154,24 @@ button:disabled {
   font-size: 12px;
 }
 .note {
-  font-size: 12px;
-  color: #d3d6dc;
+  font-size: 11px;
+  color: #abb5c5;
   margin: 0;
+}
+.toolbar > button {
+  cursor: pointer;
+  font-size: 18px;
+}
+.toolbar input::placeholder {
+  color: #acb6c4;
+}
+.toolbar button:enabled:hover, .group button[aria-pressed="false"]:enabled:hover {
+  background: #303845;
+}
+@media (max-height: 880px), (max-width: 760px) {
+  .complication-picker { padding: 8px 12px; }
+  .group button { zoom: .82; }
+  .toolbar { gap: 6px; }
+  .toolbar input { width: 145px; }
 }
 </style>
