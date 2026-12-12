@@ -32,7 +32,7 @@
     </div>
 
     <div v-else-if="step === 'projects'" class="dialog-body">
-      <button type="button" class="back-button" @click="step = 'choice'">← {{ t('timeHands.back') }}</button>
+      <button type="button" v-if="!replace" class="back-button" @click="step = 'choice'">← {{ t('timeHands.back') }}</button>
       <div class="search-row">
         <el-input
           v-model="projectSearch"
@@ -92,7 +92,7 @@
 <script setup lang="ts">
 import { showErrorOnce } from '@/utils/errorMessage'
 
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { Icon } from '@iconify/vue'
 import { designApi } from '@/api/wristo/design'
 import { useI18n } from '@/i18n'
@@ -106,7 +106,7 @@ export type TimeHandsDialogSelection =
   | { mode: 'blank'; includeCenterCap: boolean }
   | { mode: 'copy'; elements: AnyElementConfig[] }
 
-defineProps<{ modelValue: boolean }>()
+const props = defineProps<{ modelValue: boolean; replace?: boolean }>()
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
   confirm: [selection: TimeHandsDialogSelection]
@@ -159,6 +159,8 @@ const openProjects = () => {
   void loadProjects()
 }
 
+onMounted(() => { if (props.replace) openProjects() })
+
 const searchProjects = () => {
   projectPage.value = 1
   void loadProjects()
@@ -170,6 +172,7 @@ const selectProject = async (project: Design) => {
     const response = await designApi.getDesignByUid(project.designUid, deviceId ? { device: deviceId } : {})
     if (response.code !== 0 || !response.data) throw new Error(response.msg)
     const group = extractTimeHandsGroup(response.data.configJson)
+    if (props.replace) group.elements = group.elements.filter(item => item.eleType !== 'centerCap')
     if (group.missingRequiredTypes.length > 0) {
       const labels = group.missingRequiredTypes.map(type => t(`visualTheme.${type}`)).join(t('common.listSeparator'))
       messageStore.warning(t('timeHands.incompleteGroup', { types: labels }))

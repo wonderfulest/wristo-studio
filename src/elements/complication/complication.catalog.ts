@@ -1,3 +1,4 @@
+import { weatherPreview } from '@/utils/weatherPreview'
 import type { AppLanguage } from '@/types/localization'
 import { validateElementInteractions } from '@/engine/interaction/elementInteraction'
 import { COMPLICATION_MODES, COMPLICATION_ICON_OPTIONS, normalizeComplicationPresentation } from './complication.presentation'
@@ -284,6 +285,9 @@ export function complicationPreview(config: { complicationType?: number; complic
   if (language === 'zhs' && config.displayMode !== 'shortcut' && option.value >= 8 && option.value <= 11) {
     const samples = config.displayMode === 'label' ? ['当前天气', '明日天气', '后天天气', '三天后天气'] : ['晴', '雨', '阴', '晴']
     return samples[option.value - 8]
+  }
+  if (option.value >= 8 && option.value <= 11 && config.displayMode !== 'label' && config.displayMode !== 'shortcut') {
+    return weatherPreview(option.example, option.value - 8)
   }
   return config.displayMode === 'label' ? option.label : config.displayMode === 'shortcut' ? '' : option.example
 }

@@ -321,6 +321,7 @@ export function useDesignLoader(options: UseDesignLoaderOptions) {
     designStore.setWatchfaceIcons(loadConfig.watchfaceIcons)
     propertiesStore.secondTimeZone = normalizeSecondTimeZone(loadConfig.secondTimeZone)
     designStore.setAppLanguage((loadConfig.localization as any)?.appLanguage)
+    designStore.setWeatherDescriptionLength((loadConfig.localization as any)?.weatherDescriptionLength)
     designStore.setDataLabelLength((loadConfig.localization as any)?.dataLabelLength)
     if (Array.isArray(loadConfig.elements)) {
       const loadedIconFontSlug = String((loadConfig as any).currentIconFontSlug || resolveLoadedIconFontSlug(loadConfig.elements)).trim()

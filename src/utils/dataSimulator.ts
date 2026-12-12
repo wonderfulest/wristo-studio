@@ -1,3 +1,4 @@
+import { weatherPreview } from './weatherPreview'
 import type { AppLanguage } from '@/types/localization'
 // 简单数据模拟引擎：根据数据名称返回一个模拟值
 // 参考 Monkey C 中的 DataFetcher/DataProvider，但这里不做缓存和复杂逻辑
@@ -244,7 +245,7 @@ export function getSimulatedDataByName(name: string, now: Date = new Date(), lan
     // 天气描述
     case 'weatherDescription':
     case 'weatherDesc':
-      return { display: 'Sunny', unit: '', label: 'WEATHER' }
+      return { display: weatherPreview('Sunny'), unit: '', label: 'WEATHER' }
 
     // 温度
     case 'weather':

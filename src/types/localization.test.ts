@@ -7,6 +7,19 @@ describe('single application language persistence', () => {
     setActivePinia(createPinia())
   })
 
+  it('persists independent English weather lengths and resets legacy designs', async () => {
+    const { getSimulatedDataByTokenCode } = await import('@/utils/dataSimulator')
+    const store = useDesignStore()
+    for (const [length, display] of Object.entries({ short: 'Clr', medium: 'Clear', long: 'Clear Skies' })) {
+      store.setWeatherDescriptionLength(length)
+      expect(store.getLocalizationConfig()).toMatchObject({ weatherDescriptionLength: length, dataLabelLength: 'short' })
+      expect(getSimulatedDataByTokenCode('w02')?.display).toBe(display)
+      expect(getSimulatedDataByTokenCode('w02', 'zhs')?.display).toBe('局部多云')
+    }
+    store.setWeatherDescriptionLength(undefined)
+    expect(store.getLocalizationConfig()).not.toHaveProperty('weatherDescriptionLength')
+  })
+
   it('stores three-letter application languages and normalizes legacy two-letter values', () => {
     const store = useDesignStore()
     store.setAppLanguage('zhs')

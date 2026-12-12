@@ -3,6 +3,7 @@ export type DataLabelLength = 'short' | 'medium' | 'long'
 export interface WatchfaceLocalizationConfig {
   appLanguage: AppLanguage
   dataLabelLength: DataLabelLength
+  weatherDescriptionLength?: DataLabelLength
 }
 
 export function normalizeAppLanguage(value: unknown): AppLanguage {

@@ -13,6 +13,7 @@
           :on-upload="handleAssetUpload"
         />
       </div>
+      <HandSetPicker />
       <HandGeometrySettings :model="config || element" @update="applyUpdate" />
     </el-form>
   </div>
@@ -24,6 +25,7 @@ import * as elementManager from '@/engine/managers/elementManager'
 import { ElMessage } from 'element-plus'
 import AssetPicker from '@/components/asset-picker/index.vue'
 import { useI18n } from '@/i18n'
+import HandSetPicker from '../timeHands/HandSetPicker.vue'
 import HandGeometrySettings from '@/elements/hands/common/HandGeometrySettings.vue'
 
 const { t } = useI18n()

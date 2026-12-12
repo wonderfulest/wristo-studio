@@ -282,52 +282,13 @@ export async function updateHand(
   const canvas = canvasStore.canvas
   if (!canvas || !element) return
 
-  let hand = element as any
+  const hand = element as any
   const eleType = (hand.eleType as ElementType) || 'hourHand'
 
   if (patch.imageUrl && patch.imageUrl !== hand.imageUrl) {
-    const prevLeft = hand.left
-    const prevTop = hand.top
-    const prevAngle = hand.angle
-    const nextAssetId = patch.assetId ?? hand.assetId
-    const previousGeometry = {
-      centerX: hand.centerX,
-      centerY: hand.centerY,
-      pivotOffsetX: hand.pivotOffsetX,
-      pivotOffsetY: hand.pivotOffsetY,
-      scalePercent: hand.scalePercent,
-      rotationCenter: hand.rotationCenter,
-    }
-
-    const img: any = await FabricImage.fromURL(patch.imageUrl, { crossOrigin: 'anonymous' } as any)
-    canvas.remove(hand)
-    hand = img
-    hand.set({
-      id: element.id,
-      eleType,
-      originX: 'center',
-      originY: 'center',
-      left: prevLeft,
-      top: prevTop,
-      angle: prevAngle,
-      imageUrl: patch.imageUrl,
-      assetId: nextAssetId,
-      selectable: false,
-      evented: false,
-      hasControls: false,
-      hasBorders: false,
-      lockMovementX: true,
-      lockMovementY: true,
-      lockScalingX: true,
-      lockScalingY: true,
-      lockRotation: true,
-      ...previousGeometry,
-    })
-
-    applyHandGeometry(hand, patch)
-
-    canvas.add(hand)
-    useLayerStore().addLayer(hand)
+    // Keep the existing Fabric object, layer order, and calibration when changing assets.
+    await hand.setSrc(patch.imageUrl, { crossOrigin: 'anonymous' })
+    hand.imageUrl = patch.imageUrl
   }
 
   if (patch.assetId !== undefined) {

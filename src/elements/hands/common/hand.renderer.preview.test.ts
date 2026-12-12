@@ -15,21 +15,7 @@ const mocks = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('fabric', () => ({
-  Image: {
-    fromURL: vi.fn(() => new Promise((resolve) => {
-      mocks.releaseImage = () => resolve({
-        width: 10,
-        height: 100,
-        scaleX: 1,
-        scaleY: 1,
-        set(values: Record<string, unknown>) { Object.assign(this, values) },
-        setCoords: vi.fn(),
-        rotate: vi.fn(),
-      })
-    })),
-  },
-}))
+vi.mock('fabric', () => ({ Image: {} }))
 vi.mock('@/stores/canvasStore', () => ({ useCanvasStore: () => ({ canvas: mocks.canvas }) }))
 vi.mock('@/stores/layerStore', () => ({ useLayerStore: () => ({ addLayer: mocks.addLayer }) }))
 vi.mock('@/stores/designStore', () => ({
@@ -86,6 +72,9 @@ describe('hand renderer preview persistence', () => {
     const hand = {
       id: 'hour',
       eleType: 'hourHand',
+      setSrc: vi.fn(() => new Promise<void>(resolve => { mocks.releaseImage = resolve })),
+      width: 10,
+      height: 100,
       imageUrl: 'base.svg',
       assetId: 1,
       left: 227,
@@ -106,6 +95,10 @@ describe('hand renderer preview persistence', () => {
 
     mocks.releaseImage?.()
     await pending
+    expect(hand.imageUrl).toBe('theme.svg')
+    expect(hand.assetId).toBe(2)
+    expect(mocks.canvas.remove).not.toHaveBeenCalled()
+    expect(mocks.addLayer).not.toHaveBeenCalled()
     expect(mocks.patchElement).not.toHaveBeenCalled()
     expect(mocks.upsertElement).not.toHaveBeenCalled()
 

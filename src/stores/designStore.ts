@@ -48,6 +48,7 @@ export const useDesignStore = defineStore('design', {
       shape: 'circle' as WatchShape,
     } as DesignSpec & { centerX: number; centerY: number },
     appLanguage: 'eng' as AppLanguage,
+    weatherDescriptionLength: 'auto' as DataLabelLength | 'auto',
     dataLabelLength: 'short' as DataLabelLength,
     connectIqSettingsExcludedDataTypeValues: [] as number[],
   }),
@@ -81,6 +82,10 @@ export const useDesignStore = defineStore('design', {
       this.appLanguage = normalizeAppLanguage(value)
     },
 
+    setWeatherDescriptionLength(value: unknown): void {
+      this.weatherDescriptionLength = value === 'short' || value === 'medium' || value === 'long' ? value : 'auto'
+    },
+
     setDataLabelLength(value: unknown): void {
       this.dataLabelLength = normalizeDataLabelLength(value)
     },
@@ -112,6 +117,7 @@ export const useDesignStore = defineStore('design', {
       return {
         appLanguage: this.appLanguage,
         dataLabelLength: this.dataLabelLength,
+        ...(this.weatherDescriptionLength === 'auto' ? {} : { weatherDescriptionLength: this.weatherDescriptionLength }),
       }
     },
 

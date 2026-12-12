@@ -43,6 +43,14 @@
                     <el-option label="Long (9–12 characters)" value="long" />
                   </el-select>
                 </el-form-item>
+                <el-form-item v-if="designStore.appLanguage === 'eng'" label="Weather Description Length">
+                  <el-select v-model="weatherDescriptionLength" style="width: 100%">
+                    <el-option label="Original" value="auto" />
+                    <el-option label="Short (1–4 characters)" value="short" />
+                    <el-option label="Medium (5–8 characters)" value="medium" />
+                    <el-option label="Long (9–12 characters)" value="long" />
+                  </el-select>
+                </el-form-item>
                 <el-form-item :label="t('property.secondTimeZone')">
                   <el-select v-model="propertiesStore.secondTimeZone.city" @change="updateSecondTimeZone">
                     <el-option v-for="(city, index) in SECOND_TIME_ZONE_CITIES" :key="index" :label="index === 17 ? t('property.secondTimeZoneCustom') : city[0] + ' · ' + t('property.secondTimeZoneCity' + index)" :value="index" />
@@ -550,6 +558,15 @@ const dataLabelLength = computed({
     designStore.setDataLabelLength(value)
     getDataSimulatorEngine().updateCanvas()
     commitHistory('data-label-length')
+  },
+})
+
+const weatherDescriptionLength = computed({
+  get: () => designStore.weatherDescriptionLength,
+  set: (value) => {
+    designStore.setWeatherDescriptionLength(value)
+    getDataSimulatorEngine().updateCanvas()
+    commitHistory('weather-description-length')
   },
 })
 
