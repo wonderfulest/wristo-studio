@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useElementSize } from '@vueuse/core'
 import QrcodeVue from 'qrcode.vue'
 import { QrCode, ChevronLeft, Undo2, Redo2, FolderOpen, CloudUpload, Copy, Download, PanelsTopLeft, SlidersHorizontal, FileUp } from 'lucide-vue-next'
 import FileDropZone from '@/components/common/FileDropZone.vue'
@@ -38,7 +39,14 @@ function readLocal(key: string) {
 const props = defineProps<{ cloudDesignId?: string; newDesignKey?: string; initialName?: string; templateId?: TemplateID }>()
 const message = ref('')
 const exporting = ref(false)
-const zoom = ref(1)
+const stage = ref<HTMLElement | null>(null)
+const { width: stageWidth, height: stageHeight } = useElementSize(stage)
+const requestedZoom = ref(1)
+// Reserve the frame border and outer outline on both sides.
+const maxZoom = computed(() => stageWidth.value && stageHeight.value
+  ? Math.max(0, Math.min(1.25, (stageWidth.value - 28) / 308, (stageHeight.value - 28) / 368))
+  : 1.25)
+const zoom = computed(() => Math.min(requestedZoom.value, maxZoom.value))
 const design = ref(createDesign(props.templateId || 'modular'))
 const selected = ref<Position | undefined>(design.value.slots[0]?.position)
 const photoIndex = ref(0)
@@ -511,16 +519,16 @@ onBeforeUnmount(() => {
             <span>{{ template.name }}</span>
             <span>布局示意 · 示例数据</span>
           </div>
-          <div class="watch-stage">
+          <div ref="stage" class="watch-stage">
             <div class="watch-frame" :style="{ width: `${308 * zoom}px`, height: `${368 * zoom}px` }">
               <AppleFacePreview :design="design" :selected="selected" :photo-index="photoIndex" :style="{ transform: `scale(${zoom})`, transformOrigin: 'top left' }" @select="selected = $event" />
             </div>
           </div>
           <div class="canvas-tools">
             <div class="zoom">
-              <button aria-label="缩小画布" @click="zoom = Math.max(0.75, zoom - 0.25)">−</button>
+              <button aria-label="缩小画布" :disabled="zoom <= 0.25" @click="requestedZoom = Math.max(0.25, zoom - 0.25)">−</button>
               <span>{{ Math.round(zoom * 100) }}%</span>
-              <button aria-label="放大画布" @click="zoom = Math.min(1.25, zoom + 0.25)">＋</button>
+              <button aria-label="放大画布" :disabled="zoom >= maxZoom" @click="requestedZoom = Math.min(maxZoom, zoom + 0.25)">＋</button>
             </div>
             <span>{{ selectedLabel }}{{ familyLabel ? ` · ${familyLabel}` : '' }}</span>
           </div>
@@ -840,7 +848,7 @@ h2 {
   display: flex;
   flex: 1;
   padding: 20px 10px 26px;
-  overflow: auto;
+  overflow: clip;
 }
 .watch-frame {
   margin: auto;
@@ -1184,11 +1192,16 @@ footer {
 .status {
   color: #557583;
 }
+.modular-editor:has(.workspace) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: clip;
+}
+:global(html:has(.modular-editor .workspace)) {
+  overflow: hidden;
+  overscroll-behavior-y: none;
+}
 @media (min-width: 761px) {
-  .modular-editor:has(.workspace) {
-    height: 100dvh;
-    min-height: 740px;
-  }
   fieldset:has(.workspace) {
     display: flex;
     flex-direction: column;
@@ -1247,6 +1260,11 @@ footer {
   }
 }
 @media (max-width: 760px) {
+  fieldset:has(.workspace) {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
   .editor-header {
     align-items: flex-start;
     flex-direction: column;
