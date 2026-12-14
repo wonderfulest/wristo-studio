@@ -28,6 +28,9 @@
           <p v-if="wrtFile" class="hint wrt-filename">{{ wrtFile.name }}</p>
           <el-button v-if="wrtFile && !created" text :disabled="locked" @click="wrtFile = undefined">{{ isChinese ? '移除' : 'Remove' }}</el-button>
         </FileDropZone>
+        <a v-if="!form.useAi" class="codex-guide" href="/wiki#codex" target="_blank" rel="noopener noreferrer">
+          {{ isChinese ? '用 Codex 制作表盘 · 教程与示例 ↗' : 'Codex watch face guide & sample (中文) ↗' }}
+        </a>
         <AiWatchfaceDialog v-if="visible && form.useAi" ref="ai" embedded :model-value="true" project-id="new-project" :width="width" :height="height" :canvas-version="canvasVersion" :import-file="completeImport" @update:model-value="closeAi" />
       </section>
     </div>
@@ -125,6 +128,7 @@ defineExpose({ show, initialized, failed })
 </script>
 <style scoped>
 .wrt-filename { overflow-wrap: anywhere; }
+.codex-guide { display: inline-block; margin-top: 10px; color: var(--el-color-primary); font-size: 13px; }
 .native-import :deep(.el-button) { margin-top: 12px; }
 .native-import { margin-top: 28px; }
 h2 { margin: 0 0 8px; font-size: 23px; color: var(--el-text-color-primary); }

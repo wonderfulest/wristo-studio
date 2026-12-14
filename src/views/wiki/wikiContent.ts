@@ -102,6 +102,71 @@ export const wikiChapters: WikiChapter[] = [
     ]
   },
   {
+    id: 'codex',
+    title: '用 Codex 制作表盘',
+    summary: '内测阶段可以安装 Wristo 技能，导入示例并编辑图层。在线编译服务尚未开放，暂时无法通过该技能生成新的 WRT。',
+    sections: [
+      {
+        id: 'codex-starter',
+        title: '先试试导入示例',
+        steps: [
+          '下载并解压 Wristo 体验包。打开包含 Ember.wrt、preview.png 和 wristo-watchface.zip 的文件夹，保留内层 ZIP 和 WRT 文件。',
+          '在 Studio 打开「我的设计」→「新建项目」，关闭 AI 生成开关，在「导入已有设计」中点击「选择 .wrt 文件」。',
+          '选择 Ember.wrt，填写项目名称，点击「创建并导入」。选中时间图层，试着修改数字颜色并保存。'
+        ],
+        links: [{ label: '下载 Wristo 体验包（ZIP，约 428 KB）', href: '/downloads/Wristo-Starter.zip' }],
+        note: '只想体验编辑功能？完成这一步即可，不需要安装 Codex 或 Python。'
+      },
+      {
+        id: 'codex-install',
+        title: '在 Windows 或 macOS 安装技能',
+        steps: [
+          '下载桌面应用，登录可以使用 Codex 的账号。安装 Python 3.9 或更高版本，已有合适版本可跳过。Windows 安装器如显示 Add Python to PATH，请勾选。',
+          '在 Codex 中打开包含 Ember.wrt 的本地文件夹，将下面的文字复制到对话中。安装时无需提供 OpenAI API Key。',
+          '检查结果应显示示例含 6 个图层。新开对话，在技能列表中查找 wristo-watchface，未显示时重启应用。'
+        ],
+        example: '请检查当前目录的 wristo-watchface.zip 和其中的脚本，确认 Python 版本至少为 3.9。将包内的 wristo-watchface 文件夹安装到当前用户的 .agents/skills 目录。如果已有同名技能，请先停止并提示我。用安装后的 scripts/wrt.py 运行 --help 和 validate Ember.wrt，只做本地验证，不上传文件。',
+        links: [
+          { label: '下载 Codex 桌面应用', href: 'https://developers.openai.com/codex/app/' },
+          { label: '下载 Python', href: 'https://www.python.org/downloads/' },
+          { label: 'OpenAI 技能安装说明', href: 'https://developers.openai.com/codex/skills/' }
+        ]
+      },
+      {
+        id: 'codex-manual',
+        title: '手动安装或检查目录',
+        paragraphs: ['也可以手动解压内层 wristo-watchface.zip，将其中的 wristo-watchface 文件夹放入对应目录。缺少目录时可自行创建。'],
+        items: [
+          'Windows：在文件资源管理器地址栏输入 %USERPROFILE%\\.agents\\skills。',
+          'macOS：在访达按 Command + Shift + G，输入 ~/.agents/skills。'
+        ],
+        expected: '打开 skills 里的 wristo-watchface 文件夹就能看到 SKILL.md、example.json 和 scripts。若有两层同名文件夹，请移出内层文件夹。'
+      },
+      {
+        id: 'codex-generate',
+        title: '服务开放后，用提示词生成 WRT',
+        paragraphs: ['在 Codex 打开一个空的本地文件夹，发送下面的提示词。首版支持 454 × 454 圆形表盘。'],
+        example: '使用 wristo-watchface 设计一个黑底橙色的运动表盘。时间居中，日期在上方，下方显示步数、心率和电量。请保留可编辑的动态组件，生成并验证 WRT，给我预览图和文件路径。',
+        items: [
+          '参考图片：附上有权使用的图片，说明「请在本地分析图片布局，把时间、日期和数据做成动态组件」。',
+          '继续修改：告诉 Codex「基于上次的 scene.json，把时间改成冰蓝色，保留原版并另存一份」。',
+          '查看 preview.png，按本章第一步导入 design.wrt。保留 scene.json 方便修改，验证结果见 validation.json。'
+        ],
+        note: '编译时会向 Wristo 发送设计 JSON。只有同意上传指定素材时才使用 --image。请勿提供密码或密钥。'
+      },
+      {
+        id: 'codex-errors',
+        title: '遇到编译错误怎么办？',
+        items: [
+          '404：编译接口可能尚未开放，可先导入体验包里的 Ember.wrt。',
+          '409：生成规则已变化，请让 Codex 在新目录重新获取规则并生成。',
+          '422：请让 Codex 按组件目录检查设计参数和图片。图片仅支持 PNG 或 JPEG，单边最多 2048 像素，文件不超过 5 MiB。',
+          '429：编译服务繁忙，请稍后重试。'
+        ]
+      }
+    ]
+  },
+  {
     id: 'workspace',
     title: '编辑器工作区',
     summary: '认识顶部操作区、图层区、画布、属性面板和预览区域。',

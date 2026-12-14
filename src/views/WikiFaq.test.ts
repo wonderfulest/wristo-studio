@@ -28,6 +28,15 @@ afterEach(() => {
 })
 
 describe('Wiki & FAQ', () => {
+  it('opens the searchable Codex guide with the starter download and availability notice', async () => {
+    const { wrapper } = await setup('/wiki#codex')
+    const guide = wrapper.get('#codex')
+    expect(guide.text()).toContain('在线编译服务尚未开放')
+    expect(guide.get('a[href="/downloads/Wristo-Starter.zip"]').text()).toContain('体验包')
+    expect(searchWiki('Codex').some(result => result.chapter.id === 'codex')).toBe(true)
+    expect(wrapper.get('[aria-current="location"]').attributes('href')).toBe('/wiki#codex')
+  })
+
   it('redirects old chapter links to the public wiki, preserving query and hash', async () => {
     const { router, wrapper } = await setup('/academy?source=store#expressions')
     expect(router.currentRoute.value.fullPath).toBe('/wiki?source=store#expressions')
