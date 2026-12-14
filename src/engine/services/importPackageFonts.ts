@@ -35,8 +35,17 @@ export async function importPackageFonts(config: unknown, isCurrent = () => true
         packaged.language,
       )).data
     }
-    if (!remote?.slug || !remote.ttfFile?.url) throw new Error(`Font registration failed: ${slug}`)
-    replacements.set(slug, { ...packaged, ...remote })
+    // Published bitmap fonts can have a descriptor and atlas but no server TTF.
+    // Check the server record before merging so a local file cannot mask a failed upload.
+    const hasBitmap = remote?.bitmapPreviewDescriptorUrl && remote.bitmapPreviewAtlasUrl
+    if (!remote?.slug || (!remote.ttfFile?.url && !hasBitmap)) {
+      throw new Error(`Font registration failed: ${slug}`)
+    }
+    replacements.set(slug, {
+      ...packaged,
+      ...remote,
+      ttfFile: remote.ttfFile?.url ? remote.ttfFile : packaged.ttfFile,
+    })
   }
   const builds = new Map<string, Map<string, Blob>>()
   for (const [slug, font] of replacements) {

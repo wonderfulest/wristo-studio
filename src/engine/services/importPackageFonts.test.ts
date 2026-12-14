@@ -94,3 +94,23 @@ it('normalizes legacy WRT icon metadata before registering the source font', asy
   expect(vi.mocked(uploadFontFile).mock.calls[0][1]).toBe('icon_font')
   expect(packageFonts.get('super-icons')?.type).toBe('icon_font')
 })
+
+it('reuses a registered bitmap font and retains the packaged outline for re-export', async () => {
+  const local = font('round-weather', 'weather_font')
+  packageFonts.set(local.slug, local)
+  const remote = {
+    slug: local.slug, id: 1135, type: local.type, ttfFile: null,
+    bitmapPreviewDescriptorUrl: 'https://example.org/weather.fnt',
+    bitmapPreviewAtlasUrl: 'https://example.org/weather.png',
+  }
+  vi.mocked(getFontBySlug).mockResolvedValue({ data: remote } as any)
+  await importPackageFonts({ elements: [{ eleType: 'weather', fontFamily: local.slug }] })
+  expect(uploadFontFile).not.toHaveBeenCalled()
+  expect(packageFonts.get(local.slug)).toMatchObject({ ...remote, ttfFile: local.ttfFile })
+})
+
+it('rejects incomplete server registrations even when the WRT has a local source', async () => {
+  packageFonts.set('broken', font('broken'))
+  vi.mocked(getFontBySlug).mockResolvedValue({ data: { slug: 'broken', bitmapPreviewDescriptorUrl: 'a.fnt' } } as any)
+  await expect(importPackageFonts({})).rejects.toThrow('Font registration failed: broken')
+})
