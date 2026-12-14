@@ -104,7 +104,7 @@ export const wikiChapters: WikiChapter[] = [
   {
     id: 'codex',
     title: '用 Codex 制作表盘',
-    summary: '内测阶段可以安装 Wristo 技能，导入示例并编辑图层。在线编译服务尚未开放，暂时无法通过该技能生成新的 WRT。',
+    summary: '安装 Wristo 技能后，可通过在线编译生成 WRT。生成时需要允许 Codex 访问 api.wristo.io。',
     sections: [
       {
         id: 'codex-starter',
@@ -133,6 +133,13 @@ export const wikiChapters: WikiChapter[] = [
         ]
       },
       {
+        id: 'codex-update',
+        title: '更新已安装的技能',
+        paragraphs: ['已安装 wristo-watchface 的用户只需下载技能包。将 ZIP 放进当前项目文件夹，复制下方提示词给 Codex。更新后新开对话使用。'],
+        links: [{ label: '下载最新版 wristo-watchface.zip', href: '/downloads/wristo-watchface.zip' }],
+        example: '请检查当前目录的 wristo-watchface.zip，找到已安装的同名技能，先备份到技能目录之外，再用新版替换，保留已有表盘。使用新版脚本在新目录获取官方规则和组件目录，用自带的 example.json 在线编译并验证 WRT。只发送示例设计，不上传个人图片。如需联网权限请向我申请。失败时请显示具体步骤、原始错误类型和 HTTP 状态码。'
+      },
+      {
         id: 'codex-manual',
         title: '手动安装或检查目录',
         paragraphs: ['也可以手动解压内层 wristo-watchface.zip，将其中的 wristo-watchface 文件夹放入对应目录。缺少目录时可自行创建。'],
@@ -144,7 +151,7 @@ export const wikiChapters: WikiChapter[] = [
       },
       {
         id: 'codex-generate',
-        title: '服务开放后，用提示词生成 WRT',
+        title: '用提示词生成 WRT',
         paragraphs: ['在 Codex 打开一个空的本地文件夹，发送下面的提示词。首版支持 454 × 454 圆形表盘。'],
         example: '使用 wristo-watchface 设计一个黑底橙色的运动表盘。时间居中，日期在上方，下方显示步数、心率和电量。请保留可编辑的动态组件，生成并验证 WRT，给我预览图和文件路径。',
         items: [
@@ -158,7 +165,8 @@ export const wikiChapters: WikiChapter[] = [
         id: 'codex-errors',
         title: '遇到编译错误怎么办？',
         items: [
-          '404：编译接口可能尚未开放，可先导入体验包里的 Ember.wrt。',
+          '获取规则失败：请让 Codex 显示原始错误。检查联网权限、DNS 和 Python 证书。遇到编码错误时请更新技能，在新目录重试。',
+          '404：检查接口地址。503：服务暂时不可用，请稍后重试。',
           '409：生成规则已变化，请让 Codex 在新目录重新获取规则并生成。',
           '422：请让 Codex 按组件目录检查设计参数和图片。图片仅支持 PNG 或 JPEG，单边最多 2048 像素，文件不超过 5 MiB。',
           '429：编译服务繁忙，请稍后重试。'

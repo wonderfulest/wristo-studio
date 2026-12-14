@@ -31,7 +31,8 @@ describe('Wiki & FAQ', () => {
   it('opens the searchable Codex guide with the starter download and availability notice', async () => {
     const { wrapper } = await setup('/wiki#codex')
     const guide = wrapper.get('#codex')
-    expect(guide.text()).toContain('在线编译服务尚未开放')
+    expect(guide.get('a[href="/downloads/wristo-watchface.zip"]').text()).toContain('最新版')
+    expect(guide.text()).toContain('允许 Codex 访问 api.wristo.io')
     expect(guide.get('a[href="/downloads/Wristo-Starter.zip"]').text()).toContain('体验包')
     expect(searchWiki('Codex').some(result => result.chapter.id === 'codex')).toBe(true)
     expect(wrapper.get('[aria-current="location"]').attributes('href')).toBe('/wiki#codex')
