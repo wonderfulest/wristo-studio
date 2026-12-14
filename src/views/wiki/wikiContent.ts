@@ -104,17 +104,17 @@ export const wikiChapters: WikiChapter[] = [
   {
     id: 'codex',
     title: '用 Codex 制作表盘',
-    summary: '安装 Wristo 技能后，可通过在线编译生成 WRT。生成时需要允许 Codex 访问 api.wristo.io。',
+    summary: '安装公开技能 wristo-watchface，用文字或参考图生成可编辑的 WRT，再导入 Studio。生成时需要允许 Codex 访问 api.wristo.io。',
     sections: [
       {
         id: 'codex-starter',
-        title: '先试试导入示例',
+        title: '下载体验包，试试导入示例',
         steps: [
           '下载并解压 Wristo 体验包。打开包含 Ember.wrt、preview.png 和 wristo-watchface.zip 的文件夹，保留内层 ZIP 和 WRT 文件。',
           '在 Studio 打开「我的设计」→「新建项目」，关闭 AI 生成开关，在「导入已有设计」中点击「选择 .wrt 文件」。',
           '选择 Ember.wrt，填写项目名称，点击「创建并导入」。选中时间图层，试着修改数字颜色并保存。'
         ],
-        links: [{ label: '下载 Wristo 体验包（ZIP，约 428 KB）', href: '/downloads/Wristo-Starter.zip' }],
+        links: [{ label: '下载 Wristo 体验包（ZIP，约 432 KB）', href: '/downloads/Wristo-Starter.zip' }],
         note: '只想体验编辑功能？完成这一步即可，不需要安装 Codex 或 Python。'
       },
       {
@@ -133,6 +133,35 @@ export const wikiChapters: WikiChapter[] = [
         ]
       },
       {
+        id: 'codex-demo',
+        title: '验证安装，生成第一份 WRT',
+        paragraphs: ['安装后在 Codex 新开对话。复制下面的提示词，在线编译随包的 Ember 示例。无需 Wristo 源码或单独的 OpenAI API 密钥。'],
+        example: '使用 $wristo-watchface，在当前项目新建一个输出目录。请把尚不存在的目录绝对路径传给安装目录下的 scripts/wrt.py demo 命令，只发送随包示例设计，不上传我的图片。检查生成的 design.wrt 并显示 preview.png。',
+        expected: '输出目录中有 design.wrt、preview.png、scene.json 和 validation.json。示例有 6 个图层。'
+      },
+      {
+        id: 'codex-generate',
+        title: '用提示词生成 WRT',
+        paragraphs: ['新建或打开本地项目，描述想要的 454 × 454 圆形表盘。可指定配色、时间位置、数据和指针。字体和组件以本次获取的目录为准。'],
+        example: '使用 $wristo-watchface 设计一个黑底橙色的运动表盘。时间居中，日期在上方，下方显示步数、心率和电量。请保留可编辑的动态组件，生成并验证 WRT，给我预览图和文件路径。',
+        items: [
+          '参考图片：附上有权使用的图片，说明「请在本地分析图片布局，优先匹配已有字体，把时间、日期和数据做成动态组件，不上传原图」。',
+          '继续修改：告诉 Codex「基于上次的 scene.json，把时间改成冰蓝色，保留原版并另存一份」。',
+          '检查预览：让 Codex 对比长短数字与标签的间距。若编译器不支持所需分组，可在 Studio 中选中电量数值与单位创建水平分组。'
+        ],
+        note: '编译时会向 Wristo 发送设计 JSON。只有同意上传指定素材时才使用 --image。请勿提供密码或密钥。'
+      },
+      {
+        id: 'codex-import',
+        title: '把生成的 design.wrt 导入 Studio',
+        steps: [
+          '登录 Studio，打开「我的设计」→「新建项目」，关闭 AI 生成开关。',
+          '在「导入已有设计」中选择刚生成的 design.wrt，填写项目名称，点击「创建并导入」。',
+          '在图层中选中时间修改颜色，检查日期和数据绑定，切换亮屏与息屏。保存后重新打开项目。'
+        ],
+        note: '本地生成不会自动创建在线项目。保留 scene.json，方便下次告诉 Codex 要改哪里。'
+      },
+      {
         id: 'codex-update',
         title: '更新已安装的技能',
         paragraphs: ['已安装 wristo-watchface 的用户只需下载技能包。将 ZIP 放进当前项目文件夹，复制下方提示词给 Codex。更新后新开对话使用。'],
@@ -148,18 +177,6 @@ export const wikiChapters: WikiChapter[] = [
           'macOS：在访达按 Command + Shift + G，输入 ~/.agents/skills。'
         ],
         expected: '打开 skills 里的 wristo-watchface 文件夹就能看到 SKILL.md、example.json 和 scripts。若有两层同名文件夹，请移出内层文件夹。'
-      },
-      {
-        id: 'codex-generate',
-        title: '用提示词生成 WRT',
-        paragraphs: ['在 Codex 打开一个空的本地文件夹，发送下面的提示词。首版支持 454 × 454 圆形表盘。'],
-        example: '使用 wristo-watchface 设计一个黑底橙色的运动表盘。时间居中，日期在上方，下方显示步数、心率和电量。请保留可编辑的动态组件，生成并验证 WRT，给我预览图和文件路径。',
-        items: [
-          '参考图片：附上有权使用的图片，说明「请在本地分析图片布局，把时间、日期和数据做成动态组件」。',
-          '继续修改：告诉 Codex「基于上次的 scene.json，把时间改成冰蓝色，保留原版并另存一份」。',
-          '查看 preview.png，按本章第一步导入 design.wrt。保留 scene.json 方便修改，验证结果见 validation.json。'
-        ],
-        note: '编译时会向 Wristo 发送设计 JSON。只有同意上传指定素材时才使用 --image。请勿提供密码或密钥。'
       },
       {
         id: 'codex-errors',
