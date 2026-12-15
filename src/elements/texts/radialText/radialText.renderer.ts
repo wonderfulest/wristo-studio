@@ -18,8 +18,6 @@ export function createRadialText(config: TextElementConfig): FabricElement {
     throw new Error('Canvas is not initialized, cannot add radial text element')
   }
 
-  const cx = config.left ?? 0
-  const cy = config.top ?? 0
   const radius = typeof (config as any).radius === 'number' ? (config as any).radius : 100
   const angle = typeof (config as any).angle === 'number' ? (config as any).angle : 0
   const directionFlag = (config as any).direction === 'counterClockwise' ? -1 : 1
@@ -31,8 +29,8 @@ export function createRadialText(config: TextElementConfig): FabricElement {
 
   const radial = new FabricRadialText({
     text: textTemplate,
-    cx,
-    cy,
+    cx: config.left,
+    cy: config.top,
     radius,
     fontSize: Number(previewFont.fontSize),
     fontFamily: String(previewFont.fontFamily),

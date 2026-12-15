@@ -31,9 +31,8 @@ export class FabricRadialText {
 
   constructor(options: FabricRadialTextOptions) {
     this.text = options.text || ''
-    // 径向文字圆心固定为表盘中心（当前为 227,227），不随元素位置变化
-    this.cx = 227
-    this.cy = 227
+    this.cx = options.cx ?? 227
+    this.cy = options.cy ?? 227
     this.radius = options.radius || 100
 
     this.fontSize = options.fontSize || 24
@@ -106,28 +105,8 @@ export class FabricRadialText {
       originY: 'center',
     } as any)
 
-    // Fabric 已经把 group 放在了 items 的边界框中心
-    // 我们的 items 是以 (0, 0) 为圆心布局的，但边界框中心不是 (0, 0)
-    // 需要补偿这个偏移，使得逻辑圆心 (0, 0) 对应到画布上的 (227, 227)
-    // 偏移量 = 当前 group 位置（边界框中心）- 逻辑圆心 (0, 0) = group.left, group.top
-    // 目标位置 = 227 + 偏移量? 不对，应该是：
-    // 我们想让逻辑 (0,0) 在画布 (227, 227)，而当前 group 中心是边界框中心
-    // 所以目标 group 位置 = 227 - (边界框中心相对于逻辑圆心的偏移)
-    // 但更简单的做法：直接把 group 移动到 (227, 227)，然后遍历 items 把坐标加回去
-
-    // 获取当前 group 的边界框中心（Fabric 自动计算的位置）
-    const fabricCenter = { x: group.left || 0, y: group.top || 0 }
-    console.log('[FabricRadialText] fabricCenter:', fabricCenter)
-
-    // 把 group 移动到目标圆心 (227, 227)
-    group.set({ left: 227, top: 227, width: 454, height: 454 })
-
-    // 补偿：把 Fabric 重新计算的局部坐标调整回来
-    // 每个 item 的新局部坐标 = 原始偏移 (radius*cos, radius*sin) - fabricCenter
-    // 但 Fabric 已经做过一次转换了，所以我们需要再次设置正确的局部坐标
-    // 由于 group 现在在 (227, 227)，items 应该是相对于 (227, 227) 的偏移
-    // 也就是 items 的局部坐标就是 radius*cos, radius*sin
-    // 我们重新遍历 items，设置它们的坐标为原始的 radius*cos, radius*sin
+    // Fabric 按字符边界计算组中心，恢复设计圆心及字符相对圆心的局部坐标。
+    group.set({ left: this.cx, top: this.cy, width: 454, height: 454 })
     const radReset = (deg: number) => (deg * Math.PI) / 180
     const startRadReset = radReset(this.startAngle)
     const totalArcLengthReset = items.reduce(
@@ -214,6 +193,9 @@ export class FabricRadialText {
       const g: any = this
       const m = g.radialMeta || meta
 
+      // 增删字符会触发 Fabric 自动布局，先保存当前圆心。
+      const { left, top } = g
+
       // 更新模板与解析后的文本
       g.textTemplate = newText
       g.text = resolvedText
@@ -224,7 +206,7 @@ export class FabricRadialText {
 
       // 删除多余字符
       if (current.length > chars.length) {
-        for (let i = chars.length; i < current.length; i++) {
+        for (let i = current.length - 1; i >= chars.length; i--) {
           const child = current[i]
           if (!child) continue
           if (typeof g.removeWithUpdate === 'function') {
@@ -277,7 +259,7 @@ export class FabricRadialText {
     
       // 让 Fabric 重算边界并重排
       g.addWithUpdate && g.addWithUpdate()
-      g.set({left: 227, top: 227, width: 454, height: 454})
+      g.set({ left, top, width: 454, height: 454 })
       if (typeof g.updateRadialLayout === 'function') {
         g.updateRadialLayout()
       } else {

@@ -134,4 +134,21 @@ describe('text renderer bitmap recipe preview', () => {
     } as any)
     expect(encodeRadialText(element).fill).toBe('#0fc')
   })
+  it('preserves the date circle through reload, character changes and moves', () => {
+    ;(useCanvasStore() as any).canvas = {
+      add: vi.fn(), renderAll: vi.fn(), setActiveObject: vi.fn()
+    }
+    const circle = { left: 227, top: 107.16984051585584, radius: 100, angle: -86 }
+    const date = createRadialText({
+      ...circle, id: 'date', eleType: 'radialText', fontFamily: 'bebas-regular',
+      fontSize: 36, fill: '#fff', textTemplate: 'DEC 15,TUE'
+    } as any)
+    expect(encodeRadialText(date)).toMatchObject(circle)
+    const group = date as any
+    group.updateRadialText('date', '1')
+    expect(group.getObjects()).toHaveLength(1)
+    expect(group.getObjects()[0].top + group.top).toBeCloseTo(7.4134, 3)
+    updateRadialText(date, { left: 0, top: 135, textTemplate: 'DEC 16,WED' })
+    expect(encodeRadialText(date)).toMatchObject({ ...circle, left: 0, top: 135 })
+  })
 })
