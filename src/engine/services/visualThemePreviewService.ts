@@ -4,6 +4,7 @@ import type { PropertiesMap } from '@/types/properties'
 import type { VisualTheme, VisualThemeAssetSlot, VisualThemesConfig } from '@/types/visualTheme'
 import {
   VISUAL_THEME_ASSET_ELEMENT_TYPES,
+  isAmbientOnlyTimeHand,
   VISUAL_THEME_COLOR_BINDINGS,
 } from './visualThemeElementFields'
 
@@ -30,7 +31,7 @@ function resolveAssetPatch(
 ): Record<string, unknown> {
   const slot = (Object.entries(VISUAL_THEME_ASSET_ELEMENT_TYPES)
     .find(([, eleType]) => eleType === base.eleType)?.[0]) as VisualThemeAssetSlot | undefined
-  if (!slot) return {}
+  if (!slot || isAmbientOnlyTimeHand(base)) return {}
   const asset = theme.assets[slot]
   if (!asset) {
     const patch: Record<string, unknown> = {

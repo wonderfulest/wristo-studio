@@ -1,6 +1,7 @@
 import {
   VISUAL_THEME_ASSET_BASE_FIELDS,
   VISUAL_THEME_ASSET_ELEMENT_TYPES,
+  isAmbientOnlyTimeHand,
   VISUAL_THEME_COLOR_BINDINGS,
 } from './visualThemeElementFields'
 import type { RuntimeDesignConfig } from '@/types/app/config'
@@ -73,7 +74,7 @@ export function projectDefaultVisualThemeForLoad(
     const slot = rawSlot as VisualThemeAssetSlot
     const asset = theme.assets[slot]
     if (!asset) continue
-    const element = elements.find(candidate => candidate.eleType === eleType)
+    const element = elements.find(candidate => candidate.eleType === eleType && !isAmbientOnlyTimeHand(candidate))
     if (element) applyAsset(element, slot, asset)
   }
 

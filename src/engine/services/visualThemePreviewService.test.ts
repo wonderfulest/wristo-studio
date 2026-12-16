@@ -350,3 +350,21 @@ describe('visualThemePreviewService', () => {
     expect(newCanvas).toEqual(baseElements)
   })
 })
+
+it('keeps separate ambient hands intact while switching active hand themes', async () => {
+  const base = [
+    { id: 'dim', eleType: 'hourHand', imageUrl: 'dim.png', displayStates: { active: false, ambient: true } },
+    { id: 'active', eleType: 'hourHand', imageUrl: 'base.png' },
+  ]
+  const canvas = structuredClone(base)
+  const controller = createVisualThemePreviewController({
+    getBaseElements: () => base,
+    getCanvasElements: () => canvas,
+    applyElement: async (element, patch) => { Object.assign(element, patch) },
+    requestRender: () => undefined,
+  })
+  for (const id of ['night', 'day']) {
+    await controller.preview(visualThemes, id)
+    expect(canvas.map(hand => hand.imageUrl)).toEqual(['dim.png', id + '.svg'])
+  }
+})
