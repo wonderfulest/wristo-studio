@@ -1,4 +1,5 @@
 import { refreshImageSequencePreview } from '@/elements/decoration/imageSequence/imageSequence.preview'
+import type { TextElementConfig } from '@/types/elements'
 import { defineStore } from 'pinia'
 import { useBaseStore } from './baseStore'
 import { markRaw } from 'vue'
@@ -84,6 +85,18 @@ export const useLayerStore = defineStore('layerStore', {
       this.baseStore.canvas?.renderAll?.()
     },
     setPreviewMode(mode: DisplayStateMode): void {
+      for (const layer of this.layers) {
+        if (layer.eleType !== 'text' || !layer.element?.set) continue
+        const config = useElementDataStore().getElementConfig(layer.id) as TextElementConfig | null
+        if (!config || config.textProperty || config.localization || config.localizedText) continue
+        const template = config.textTemplate ?? config.text
+        // Dynamic tokens are refreshed by the simulator with the current preview values.
+        if (typeof template !== 'string' || template.includes('(')) continue
+        const text = template
+        if (layer.element.textTemplate === template && layer.element.text === text) continue
+        layer.element.set({ textTemplate: template, text })
+        layer.element.setCoords?.()
+      }
       this.previewMode = mode
       this.applyPreviewVisibility()
       reflowAllLayoutGroups()

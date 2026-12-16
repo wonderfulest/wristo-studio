@@ -9,6 +9,7 @@ export interface TextElementConfig extends BaseElementConfig {
   topBase?: number
   // 模板文本内容，用于导出/导入
   textTemplate?: string
+  text?: string // 兼容仅保存 text 的配置
   localizedText?: Partial<Record<WatchfaceLocale, string>>
   localization?: ElementLocalizationConfig
   // 绑定的字符串属性 key，用于从 App Properties 获取文本

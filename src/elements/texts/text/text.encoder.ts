@@ -28,7 +28,7 @@ export function encodeText(element: FabricElement): TextElementConfig {
 }
 
 export function decodeText(config: TextElementConfig): Partial<FabricElement> {
-  const textTemplate = (config as any).textTemplate ?? ''
+  const textTemplate = config.textTemplate ?? config.text ?? ''
   const resolvedText = resolveDataTextTemplate(textTemplate)
 
   const element: Partial<FabricElement> = {

@@ -22,12 +22,12 @@ export function createText(config: TextElementConfig): FabricElement {
 
   const propertyKey = typeof config.textProperty === 'string' ? config.textProperty : ''
   const propertyValue = propertyKey ? propertiesStore?.allProperties?.[propertyKey]?.value : undefined
-  const template = (typeof propertyValue === 'string' && propertyValue !== '' ? propertyValue : (config.textTemplate ?? '')) || 'New Text'
+  const template = (typeof propertyValue === 'string' && propertyValue !== '' ? propertyValue : (config.textTemplate ?? config.text ?? 'New Text'))
 
   const resolvedText = resolveDataTextTemplate(template)
   const previewFont = resolveCurrentElementPreviewFont(config, resolvedText)
 
-  const element = new FabricText(resolvedText || 'New Text', {
+  const element = new FabricText(resolvedText, {
     id: config.id || nanoid(),
     eleType: 'text',
     left: config.left,

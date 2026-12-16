@@ -9,7 +9,7 @@ import { createRadialText, updateRadialText } from './radialText/radialText.rend
 import { encodeRadialText } from './radialText/radialText.encoder'
 import { createScrollableText, pauseScrollableAnimation, updateScrollableText } from './scrollableText/scrollableText.renderer'
 import { createText } from './text/text.renderer'
-import { encodeText } from './text/text.encoder'
+import { decodeText, encodeText } from './text/text.encoder'
 
 const recipe = {
   schemaVersion: 1 as const,
@@ -95,6 +95,15 @@ describe('text renderer bitmap recipe preview', () => {
     expect(visual).toMatchObject({ fill: 'rgba(0,0,0,0)', stroke: '#0fc', strokeWidth: 2 })
     expect(objects).toContain(element)
     if (_name === 'scrollable') pauseScrollableAnimation(element)
+  })
+
+  it('renders legacy text consistently before and after decoding', () => {
+    ;(useCanvasStore() as any).canvas = {
+      add: vi.fn(), renderAll: vi.fn(), setActiveObject: vi.fn()
+    }
+    const config = { id: 'bottom', eleType: 'text', text: 'TIME', fontSize: 14, fontFamily: 'plain' } as any
+    expect(createText(config)).toMatchObject({ text: 'TIME', textTemplate: 'TIME' })
+    expect(decodeText(config)).toMatchObject({ text: 'TIME', textTemplate: 'TIME' })
   })
 
   it('keeps the original fill when encoding a newly created recipe text', () => {
