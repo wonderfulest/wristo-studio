@@ -20,36 +20,6 @@ const ASSET_SLOTS: VisualThemeAssetSlot[] = [
 type ThemeAssetElement = Record<string, unknown>
 const RGB565_COLOR_PATTERN = /^(?:#|0x)[0-9a-f]{6}$/i
 
-export type ThemeOwner = 'visual' | 'dynamic'
-
-export interface ThemeOwnerRequest {
-  visualThemesEnabled: boolean
-  dynamicRuleActive: boolean
-  requestedOwner: ThemeOwner
-}
-
-export type ThemeOwnerDecision =
-  | { allowed: true }
-  | { allowed: false; messageKey: string }
-
-export function isThemeRuleActive(rule: unknown): boolean {
-  if (!rule || typeof rule !== 'object') return false
-  // Legacy detail responses omitted active and only returned rules that were considered enabled.
-  if (!Object.prototype.hasOwnProperty.call(rule, 'active')) return true
-  const active = (rule as { active?: unknown }).active
-  return active === 1 || active === true
-}
-
-export function canEnableThemeOwner(request: ThemeOwnerRequest): ThemeOwnerDecision {
-  if (request.requestedOwner === 'visual' && request.dynamicRuleActive) {
-    return { allowed: false, messageKey: 'visualTheme.dynamicRuleConflict' }
-  }
-  if (request.requestedOwner === 'dynamic' && request.visualThemesEnabled) {
-    return { allowed: false, messageKey: 'elementSettings.visualThemeConflict' }
-  }
-  return { allowed: true }
-}
-
 const isPositiveInteger = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value > 0
 

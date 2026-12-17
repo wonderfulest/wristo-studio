@@ -22,8 +22,6 @@
         @property-change="applyUpdate({ color: $event.color, colorProperty: $event.propertyKey })"
       />
     </div>
-
-    <ThemeRuleSettings v-if="appId > 0" />
   </div>
 </template>
 
@@ -35,7 +33,6 @@ import * as elementManager from '@/engine/managers/elementManager'
 import { IMAGE_ASPECT_CODE } from '@/stores/common'
 import { useBaseStore } from '@/stores/baseStore'
 import { useVisualThemeStore } from '@/stores/visualThemeStore'
-import ThemeRuleSettings from '@/components/panels/settings/ThemeRuleSettings.vue'
 import ImageUpload from '@/components/common/ImageUpload.vue'
 import ColorPicker from '@/components/color-picker/index.vue'
 import { useI18n } from '@/i18n'
@@ -52,7 +49,6 @@ const props = defineProps<{
   applyPatch?: (patch: Record<string, any>) => void
 }>()
 
-const appId = computed(() => baseStore.appId)
 
 const currentModel = computed<any>(() => {
   return (props.config as any) ?? props.element ?? {}

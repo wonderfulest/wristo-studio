@@ -11,7 +11,6 @@ vi.mock('@/stores/common', () => ({ IMAGE_ASPECT_CODE: { BACKGROUND: 'background
 vi.mock('@/i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/components/common/ImageUpload.vue', () => ({ default: { props: ['completeUpload'], template: '<div />' } }))
 vi.mock('@/components/color-picker/index.vue', () => ({ default: { template: '<div />' } }))
-vi.mock('@/components/panels/settings/ThemeRuleSettings.vue', () => ({ default: { template: '<div />' } }))
 const setup = () => {
   const applyPatch = vi.fn().mockResolvedValue(undefined)
   const panel = mount(BackgroundPanel, { props: { config: { id: 'background-a' }, applyPatch } })

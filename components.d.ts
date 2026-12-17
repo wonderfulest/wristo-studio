@@ -162,8 +162,6 @@ declare module 'vue' {
     TemplateTextEditor: typeof import('./src/components/inputs/TemplateTextEditor.vue')['default']
     TextPropertyDialog: typeof import('./src/components/properties/dialogs/TextPropertyDialog.vue')['default']
     TextTemplateEditor: typeof import('./src/components/properties/common/TextTemplateEditor.vue')['default']
-    ThemeConfigSettings: typeof import('./src/components/panels/settings/ThemeConfigSettings.vue')['default']
-    ThemeRuleSettings: typeof import('./src/components/panels/settings/ThemeRuleSettings.vue')['default']
     ThemeSwitcher: typeof import('./src/components/ThemeSwitcher.vue')['default']
     TimeSimulatorPanel: typeof import('./src/components/canvas/TimeSimulatorPanel.vue')['default']
     TokenPicker: typeof import('./src/components/expression/TokenPicker.vue')['default']

@@ -13,8 +13,6 @@ import VisualThemeSettings from './VisualThemeSettings.vue'
 const panelSource = readFileSync('src/components/panels/settings/VisualThemeSettings.vue', 'utf8')
 
 const messages = vi.hoisted(() => ({ warning: vi.fn(), error: vi.fn() }))
-const themeApi = vi.hoisted(() => ({ getThemeRuleDetail: vi.fn() }))
-vi.mock('@/api/wristo/themes', () => themeApi)
 vi.mock('@/i18n', () => ({
   useI18n: () => ({
     t: (key: string, params?: Record<string, string>) =>
@@ -83,8 +81,6 @@ describe('VisualThemeSettings', () => {
     setActivePinia(createPinia())
     messages.warning.mockClear()
     messages.error.mockClear()
-    themeApi.getThemeRuleDetail.mockReset()
-    themeApi.getThemeRuleDetail.mockResolvedValue({ data: { data: null } })
   })
 
   it('previews a calendar day without replacing the manual theme', async () => {
@@ -154,12 +150,7 @@ describe('VisualThemeSettings', () => {
     expect(panelSource).not.toContain('visualTheme.missingRequiredLayers')
   })
 
-  it.each([
-    ['integer zero', { data: { data: { active: 0 } } }],
-    ['boolean false', { data: { data: { active: false } } }],
-    ['null rule', { data: { data: null } }],
-  ])('allows visual enable past an inactive %s response', async (_label, response) => {
-    themeApi.getThemeRuleDetail.mockResolvedValue(response)
+  it('checks the local design for an existing app', async () => {
     const baseStore = useBaseStore()
     baseStore.appId = 42
     baseStore.generateConfig = vi.fn(() => null)
@@ -169,14 +160,12 @@ describe('VisualThemeSettings', () => {
     await flushPromises()
 
     expect(messages.warning).toHaveBeenCalledWith('visualTheme.designRequired')
-    expect(messages.warning).not.toHaveBeenCalledWith('visualTheme.dynamicRuleConflict')
   })
 
-  it('still allows disabling visual themes while a dynamic rule is reported active', async () => {
+  it('allows disabling visual themes', async () => {
     const store = useVisualThemeStore()
     store.hydrate(config())
     const wrapper = mount(VisualThemeSettings, {
-      props: { dynamicRuleConflict: true },
       global: { stubs },
     })
 

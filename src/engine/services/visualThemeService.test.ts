@@ -5,66 +5,11 @@ import type { VisualTheme, VisualThemesConfig } from '@/types/visualTheme'
 import {
   backfillVisualThemeBackground,
   visualThemeForDate,
-  canEnableThemeOwner,
   createInitialVisualThemes,
-  isThemeRuleActive,
   normalizeThemeMode,
   normalizeVisualThemesConfig,
   validateVisualThemes,
 } from './visualThemeService'
-
-describe('isThemeRuleActive', () => {
-  it.each([
-    [{ active: 1 }, true],
-    [{ active: true }, true],
-    [{ active: 0 }, false],
-    [{ active: false }, false],
-    [null, false],
-  ] as const)('maps the rule activation contract %#', (rule, expected) => {
-    expect(isThemeRuleActive(rule)).toBe(expected)
-  })
-
-  it('keeps legacy rule objects without an active field enabled', () => {
-    expect(isThemeRuleActive({ ruleType: 'SUN' })).toBe(true)
-  })
-})
-
-describe('canEnableThemeOwner', () => {
-  it('blocks visual themes when a dynamic rule already owns theme selection', () => {
-    expect(canEnableThemeOwner({
-      visualThemesEnabled: false,
-      dynamicRuleActive: true,
-      requestedOwner: 'visual',
-    })).toEqual({
-      allowed: false,
-      messageKey: 'visualTheme.dynamicRuleConflict',
-    })
-  })
-
-  it('blocks a dynamic rule when visual themes already own theme selection', () => {
-    expect(canEnableThemeOwner({
-      visualThemesEnabled: true,
-      dynamicRuleActive: false,
-      requestedOwner: 'dynamic',
-    })).toEqual({
-      allowed: false,
-      messageKey: 'elementSettings.visualThemeConflict',
-    })
-  })
-
-  it('allows enabling an owner when the other owner is inactive', () => {
-    expect(canEnableThemeOwner({
-      visualThemesEnabled: false,
-      dynamicRuleActive: false,
-      requestedOwner: 'visual',
-    })).toEqual({ allowed: true })
-    expect(canEnableThemeOwner({
-      visualThemesEnabled: false,
-      dynamicRuleActive: false,
-      requestedOwner: 'dynamic',
-    })).toEqual({ allowed: true })
-  })
-})
 
 const properties: PropertiesMap = {
   PrimaryColor: {

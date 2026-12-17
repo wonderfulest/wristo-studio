@@ -58,14 +58,4 @@ describe('buildBoundColorPatches', () => {
     expect(source).toContain('addColorProperty')
     expect(source).toContain('removeColorProperty')
   })
-
-  it('routes the theme config color editor through the theme-aware value service', () => {
-    const source = readFileSync(
-      new URL('../../../src/components/panels/settings/ThemeConfigSettings.vue', import.meta.url),
-      'utf8',
-    )
-
-    expect(source).toContain('setColorPropertyValue')
-    expect(source).not.toContain('propertiesStore.setPropertyValue(propertyKey, val)')
-  })
 })

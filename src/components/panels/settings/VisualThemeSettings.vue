@@ -7,19 +7,11 @@
       </div>
       <el-switch
         :model-value="enabled"
-        :disabled="enableOperationPending"
         :aria-label="t('visualTheme.enableAria')"
         @change="toggleEnabled"
       />
     </header>
 
-    <el-alert
-      v-if="dynamicRuleConflict"
-      type="warning"
-      :closable="false"
-      :title="t('visualTheme.dynamicRuleConflict')"
-      show-icon
-    />
     <template v-if="config">
       <label class="theme-toolbar" v-if="themes.length > 1">
         {{ t('visualTheme.switchMode') }}
@@ -145,18 +137,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import VisualThemeAssetFields from './VisualThemeAssetFields.vue'
 import VisualThemeDynamicImages from './VisualThemeDynamicImages.vue'
-import { getThemeRuleDetail } from '@/api/wristo/themes'
 import {
-  canEnableThemeOwner,
-  isThemeRuleActive,
   visualThemeForDate,
 } from '@/engine/services/visualThemeService'
 import { useI18n } from '@/i18n'
-import { useUserStore } from '@/stores/user'
 import { useBaseStore } from '@/stores/baseStore'
 import { usePropertiesStore } from '@/stores/properties'
 import { useElementDataStore } from '@/stores/elementDataStore'
@@ -165,19 +153,11 @@ import { encodeThemeColorCode, orderedThemeColorProperties } from '@/engine/serv
 import { MAX_VISUAL_THEMES } from '@/types/visualTheme'
 import type { VisualThemeAssetSlot } from '@/types/visualTheme'
 
-const props = withDefaults(defineProps<{ dynamicRuleConflict?: boolean }>(), {
-  dynamicRuleConflict: false,
-})
 const { t } = useI18n()
 const store = useVisualThemeStore()
 const baseStore = useBaseStore()
 const propertiesStore = usePropertiesStore()
 const elementDataStore = useElementDataStore()
-const loadedDynamicRuleActive = ref(false)
-const dynamicRuleLoadFailed = ref(false)
-const checkedDynamicRuleAppId = ref<number | null>(null)
-const enableOperationPending = ref(false)
-let dynamicRuleLoad: { appId: number; promise: Promise<void> } | null = null
 const selectedThemeId = computed<string | null>({
   get: () => store.previewThemeId ?? store.config?.defaultThemeId ?? store.themes[0]?.id ?? null,
   set: (themeId) => store.setPreviewTheme(themeId),
@@ -247,100 +227,27 @@ const selectTheme = (themeId: string) => {
   selectedThemeId.value = themeId
 }
 
-const loadDynamicRuleActive = async (requestedAppId: number) => {
-  if (!useUserStore().isAuthenticated || requestedAppId <= 0) return
-  try {
-    const response = await getThemeRuleDetail(requestedAppId)
-    const body = response && response.data !== undefined ? response.data : response
-    const rule = body && body.data !== undefined ? body.data : body
-    if (Number(baseStore.appId) !== requestedAppId) return
-    loadedDynamicRuleActive.value = isThemeRuleActive(rule)
-    dynamicRuleLoadFailed.value = false
-    checkedDynamicRuleAppId.value = requestedAppId
-  } catch {
-    if (Number(baseStore.appId) !== requestedAppId) return
-    dynamicRuleLoadFailed.value = true
-    checkedDynamicRuleAppId.value = requestedAppId
-  }
-}
-
-const ensureDynamicRuleLoaded = (requestedAppId: number) => {
-  if (dynamicRuleLoad?.appId === requestedAppId) return dynamicRuleLoad.promise
-  const request = {
-    appId: requestedAppId,
-    promise: Promise.resolve(),
-  }
-  request.promise = loadDynamicRuleActive(requestedAppId).finally(() => {
-    if (dynamicRuleLoad === request) dynamicRuleLoad = null
-  })
-  dynamicRuleLoad = request
-  return request.promise
-}
-
-const checkCurrentDynamicRule = async () => {
-  while (useUserStore().isAuthenticated && baseStore.appId > 0) {
-    const requestedAppId = Number(baseStore.appId)
-    await ensureDynamicRuleLoaded(requestedAppId)
-    if (Number(baseStore.appId) !== requestedAppId) continue
-    return {
-      failed: dynamicRuleLoadFailed.value || checkedDynamicRuleAppId.value !== requestedAppId,
-      active: loadedDynamicRuleActive.value,
-    }
-  }
-  return { failed: false, active: false }
-}
-
-const toggleEnabled = async (value: string | number | boolean) => {
+const toggleEnabled = (value: string | number | boolean) => {
   if (!value) {
     store.disable()
     return
   }
-  if (enableOperationPending.value) return
-  enableOperationPending.value = true
-  try {
-    const ruleState = await checkCurrentDynamicRule()
-    if (ruleState.failed) {
-      ElMessage.error(t('visualTheme.ruleCheckFailed'))
+  if (!store.config) {
+    const design = baseStore.generateConfig()
+    if (!design) {
+      ElMessage.warning(t('visualTheme.designRequired'))
       return
     }
-    const decision = canEnableThemeOwner({
-      visualThemesEnabled: enabled.value,
-      dynamicRuleActive: props.dynamicRuleConflict || ruleState.active,
-      requestedOwner: 'visual',
-    })
-    if (!decision.allowed) {
-      ElMessage.warning(t(decision.messageKey))
-      return
-    }
-    if (!store.config) {
-      const design = baseStore.generateConfig()
-      if (!design) {
-        ElMessage.warning(t('visualTheme.designRequired'))
-        return
-      }
-      store.enableFromDesign(
-        design,
-        elementDataStore.elements.map((snapshot) =>
-          snapshot.config as unknown as Record<string, unknown>),
-      )
-      selectedThemeId.value = store.previewThemeId
-    } else {
-      store.config.enabled = true
-    }
-  } finally {
-    enableOperationPending.value = false
+    store.enableFromDesign(
+      design,
+      elementDataStore.elements.map((snapshot) =>
+        snapshot.config as unknown as Record<string, unknown>),
+    )
+    selectedThemeId.value = store.previewThemeId
+  } else {
+    store.config.enabled = true
   }
 }
-
-onMounted(() => {
-  if (baseStore.appId) void ensureDynamicRuleLoaded(Number(baseStore.appId))
-})
-
-watch(() => baseStore.appId, () => {
-  loadedDynamicRuleActive.value = false
-  dynamicRuleLoadFailed.value = false
-  checkedDynamicRuleAppId.value = null
-})
 
 const promptName = async (title: string, initial = ''): Promise<string | null> => {
   try {
