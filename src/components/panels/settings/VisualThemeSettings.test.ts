@@ -39,6 +39,9 @@ const stubs = {
     emits: ['change'],
     template: '<button class="theme-switch" :disabled="disabled" :aria-label="ariaLabel" @click="$emit(\'change\', !modelValue)">switch</button>',
   },
+  ElSelect: { name: 'ElSelect', props: ['modelValue'], emits: ['update:modelValue'], template: '<div><slot /></div>' },
+  ElOption: true,
+  ElDatePicker: { name: 'ElDatePicker', emits: ['update:modelValue'], template: '<div />' },
   ElAlert: true,
   ElEmpty: true,
   ElColorPicker: true,
@@ -82,6 +85,21 @@ describe('VisualThemeSettings', () => {
     messages.error.mockClear()
     themeApi.getThemeRuleDetail.mockReset()
     themeApi.getThemeRuleDetail.mockResolvedValue({ data: { data: null } })
+  })
+
+  it('previews a calendar day without replacing the manual theme', async () => {
+    const store = useVisualThemeStore()
+    store.hydrate(config())
+    const wrapper = mountPanel()
+    const select = wrapper.getComponent({ name: 'ElSelect' })
+    expect(select.props('modelValue')).toBe('manual')
+    select.vm.$emit('update:modelValue', 'daily')
+    await nextTick()
+    expect(store.config?.defaultSwitchMode).toBe('daily')
+    wrapper.getComponent({ name: 'ElDatePicker' }).vm.$emit('update:modelValue', new Date(2026, 0, 2))
+    await nextTick()
+    expect(store.previewThemeId).toBe('night')
+    expect(store.config?.defaultThemeId).toBe('day')
   })
 
   it('applies a full code atomically, refreshes it on randomization and switches themes', async () => {

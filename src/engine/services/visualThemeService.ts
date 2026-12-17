@@ -116,6 +116,7 @@ export function normalizeVisualThemesConfig(config: VisualThemesConfig): VisualT
     enabled: config.enabled,
     defaultThemeId: config.defaultThemeId,
     selectionMode: config.selectionMode,
+    ...(config.defaultSwitchMode !== undefined ? { defaultSwitchMode: config.defaultSwitchMode } : {}),
     themes: config.themes.map((theme) => ({
       id: theme.id,
       name: theme.name,
@@ -186,6 +187,10 @@ export function validateVisualThemes(
 
   if (visualThemes.version !== 1) {
     errors.push('Visual themes version must be 1.')
+  }
+  if (visualThemes.defaultSwitchMode !== undefined &&
+      !['manual', 'daily', 'random'].includes(visualThemes.defaultSwitchMode)) {
+    errors.push('Invalid visual theme switching mode.')
   }
   if (visualThemes.selectionMode !== 'user') {
     errors.push('Visual themes selectionMode must be "user".')
@@ -297,4 +302,19 @@ export function resolveThemeColor(
     return theme.colors[propertyKey]
   }
   return typeof property.value === 'string' ? property.value : undefined
+}
+
+// Match SuperAlpha.dailyThemeIndex. Use local calendar fields, never elapsed local hours.
+export function visualThemeForDate(config: VisualThemesConfig, date: Date): string {
+  const count = config.themes.length
+  const mode = config.defaultSwitchMode
+  if (!count || !Number.isFinite(date.getTime()) || !mode || mode === 'manual') return config.defaultThemeId
+  const midnight = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+  let day = (midnight - Date.UTC(2026, 0, 1)) / 86400000
+  if (mode === 'random') {
+    let seed = (day + 104729) % 65521
+    seed = (seed * 25173 + 13849) % 65521
+    day = ((seed ^ (seed >> 7)) * 16807) % 65521
+  }
+  return config.themes[((day % count) + count) % count].id
 }

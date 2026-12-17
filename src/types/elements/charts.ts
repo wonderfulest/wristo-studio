@@ -8,6 +8,7 @@ export interface BaseChartConfig extends BaseElementConfig {
 
 export interface BarChartElementConfig extends BaseChartConfig {
   chartProperty?: string
+  heartRateHistory?: boolean
   barWidth?: number
   colors?: [string, string, string, string, string] | string[]
 }

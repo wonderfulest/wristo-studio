@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { encodeBarChart } from './barChart.encoder'
+import { decodeBarChart, encodeBarChart } from './barChart.encoder'
 
 describe('encodeBarChart', () => {
   it('encodes the displayed size while Fabric scaling is still active', () => {
@@ -21,4 +21,14 @@ describe('encodeBarChart', () => {
 
     expect(encoded).toMatchObject({ width: 150, height: 40 })
   })
+})
+
+it('persists heart history without leaking a weekly chart binding or preview samples', () => {
+  const encoded = encodeBarChart({
+    id: 'history', left: 141, top: 354, width: 114, height: 24,
+    originY: 'top', barWidth: 4, heartRateHistory: true, chartProperty: 'steps', __simData: [88],
+  } as any)
+  expect(encoded).not.toHaveProperty('chartProperty')
+  expect(encoded).not.toHaveProperty('__simData')
+  expect(encodeBarChart(decodeBarChart(encoded) as any)).toEqual(encoded)
 })

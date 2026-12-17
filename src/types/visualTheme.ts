@@ -33,5 +33,6 @@ export interface VisualThemesConfig {
   enabled: boolean
   defaultThemeId: string
   selectionMode: VisualThemeSelectionMode
+  defaultSwitchMode?: 'manual' | 'daily' | 'random'
   themes: VisualTheme[]
 }

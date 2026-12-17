@@ -446,7 +446,10 @@ export class DataSimulatorEngine {
       if (eleType === 'barChart') {
         const chartProperty = String((obj as any).chartProperty ?? '')
         const metricSymbol = resolveChartMetricSymbol(propertiesStore, chartProperty)
-        const series = getSimulatedBarChartSeries(metricSymbol || chartProperty)
+        // Editor fixture only. The device bins timestamped ActivityMonitor samples.
+        const series = (obj as any).heartRateHistory
+          ? { data: [76, 81, 79, 85, 82, 92, 87, 80, 83, 78, 75, 79, 83, 89, 85, 93, 87, 80, 82], goal: 0, pointCount: 19 }
+          : getSimulatedBarChartSeries(metricSymbol || chartProperty)
         elementManager.updateElement(obj as any, {
           __simData: series.data,
           __simGoal: series.goal,

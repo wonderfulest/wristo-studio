@@ -8,7 +8,11 @@
       status-icon
       validate-on-rule-change
     >
-      <ChartPropertyField v-model="formModel.chartProperty" @change="(v: any) => applyUpdate({ chartProperty: v })" />
+      <el-form-item :label="t('elementSettings.heartHistory')">
+        <el-switch :model-value="!!formModel.heartRateHistory"
+          @change="(v: any) => applyUpdate({ heartRateHistory: v, chartProperty: '', barWidth: v ? 4 : 20 })" />
+      </el-form-item>
+      <ChartPropertyField v-if="!formModel.heartRateHistory" v-model="formModel.chartProperty" @change="(v: any) => applyUpdate({ chartProperty: v })" />
 
         <el-form-item :label="t('elementSettings.width')">
         <el-input-number 
@@ -46,7 +50,11 @@
         />
       </el-form-item>
 
-      <el-form-item :label="t('elementSettings.rangeColors')">
+      <el-form-item v-if="formModel.heartRateHistory" :label="t('elementSettings.heartColors')">
+        <color-picker v-for="idx in [1, 5]" :key="idx" :model-value="formModel.colors[idx - 1]"
+          @change="(v: any) => handleColorRangeChange(idx - 1, v)" />
+      </el-form-item>
+      <el-form-item v-else :label="t('elementSettings.rangeColors')">
         <div class="range-color-grid">
           <color-picker
             v-for="idx in 5"

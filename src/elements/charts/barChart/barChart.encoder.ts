@@ -25,7 +25,7 @@ export function encodeBarChart(element: FabricElement): BarChartElementConfig {
     originY: (anyEl.originY as any) ?? 'center',
     width: size.width,
     height: size.height,
-    chartProperty: anyEl.chartProperty,
+    ...(anyEl.heartRateHistory ? { heartRateHistory: true } : { chartProperty: anyEl.chartProperty }),
     barWidth: anyEl.barWidth,
     colors: anyEl.colors,
   }
@@ -41,7 +41,7 @@ export function decodeBarChart(config: BarChartElementConfig): Partial<FabricEle
     originY: config.originY ?? 'center',
     width: config.width,
     height: config.height,
-    chartProperty: config.chartProperty,
+    ...(config.heartRateHistory ? { heartRateHistory: true } : { chartProperty: config.chartProperty }),
     barWidth: config.barWidth,
     colors: config.colors,
   } as Partial<FabricElement>

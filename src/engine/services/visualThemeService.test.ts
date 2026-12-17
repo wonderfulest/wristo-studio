@@ -4,6 +4,7 @@ import type { PropertiesMap } from '@/types/properties'
 import type { VisualTheme, VisualThemesConfig } from '@/types/visualTheme'
 import {
   backfillVisualThemeBackground,
+  visualThemeForDate,
   canEnableThemeOwner,
   createInitialVisualThemes,
   isThemeRuleActive,
@@ -510,5 +511,31 @@ describe('resolveThemeColor', () => {
     expect(resolveThemeColor('PrimaryColor', day, properties)).toBe('0xFFFFFF')
     expect(resolveThemeColor('PrimaryColor', night, properties)).toBe('0x000000')
     expect(properties.PrimaryColor.value).toBe('0xFFFFFF')
+  })
+})
+
+describe('calendar theme selection', () => {
+  const config: VisualThemesConfig = {
+    version: 1, enabled: true, defaultThemeId: 'b', selectionMode: 'user',
+    themes: ['a','b','c'].map(id => ({ id, name: id, assets: {} })),
+  }
+  it('uses the manual default unless a schedule is configured', () => {
+    expect(visualThemeForDate(config, new Date(2026, 0, 1))).toBe('b')
+  })
+  it('rotates continuously across leap days, DST and new year', () => {
+    for (let i = -1; i <= 1461; i++) {
+      expect(visualThemeForDate({ ...config, defaultSwitchMode: 'daily' }, new Date(2026, 0, 1+i, 23)))
+        .toBe(config.themes[(i+3)%3].id)
+    }
+  })
+  it('random is repeatable for a local day and reaches all themes', () => {
+    const random = { ...config, defaultSwitchMode: 'random' as const }
+    const seen = new Set<string>()
+    for (let i = 1; i <= 366; i++) {
+      const id = visualThemeForDate(random, new Date(2028, 0, i))
+      expect(visualThemeForDate(random, new Date(2028, 0, i, 23, 59))).toBe(id)
+      seen.add(id)
+    }
+    expect(seen.size).toBe(3)
   })
 })

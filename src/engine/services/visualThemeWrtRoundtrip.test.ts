@@ -66,6 +66,16 @@ describe('WRT theme assets without database IDs', () => {
     expect(await (await fetch(again.config.visualThemes!.themes[0].dynamicImages!.turtle.rest.imageUrl!)).text()).toContain('#A2FF01')
   })
 
+  it.each(['manual', 'daily', 'random'] as const)('preserves the Connect IQ default %s', async mode => {
+    const { buildWrtDesignPackage, readWrtDesignPackage } = await import('./designAssetBundleService')
+    const { normalizeVisualThemesConfig, validateVisualThemes } = await import('./visualThemeService')
+    const config = createConfig()
+    config.visualThemes = normalizeVisualThemesConfig({ ...config.visualThemes!, defaultSwitchMode: mode })
+    expect(validateVisualThemes(config.visualThemes, config.properties, undefined, { allowEmbeddedBlobAssets: true })).toEqual([])
+    const imported = await readWrtDesignPackage(await buildWrtDesignPackage(config))
+    expect(imported.config.visualThemes?.defaultSwitchMode).toBe(mode)
+  })
+
   it('imports, validates and re-exports embedded theme bytes without persistent asset IDs', async () => {
     const { buildWrtDesignPackage, readWrtDesignPackage } = await import('./designAssetBundleService')
     const { validateRuntimeConfigForExport } = await import('./exportService')

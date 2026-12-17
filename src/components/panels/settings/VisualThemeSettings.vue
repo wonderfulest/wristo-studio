@@ -21,6 +21,19 @@
       show-icon
     />
     <template v-if="config">
+      <label class="theme-toolbar" v-if="themes.length > 1">
+        {{ t('visualTheme.switchMode') }}
+        <el-select style="width: 150px" size="small" :model-value="config.defaultSwitchMode ?? 'manual'"
+          @update:model-value="config.defaultSwitchMode = $event">
+          <el-option v-for="mode in ['manual', 'daily', 'random']" :key="mode"
+            :label="t('visualTheme.' + mode)" :value="mode" />
+        </el-select>
+      </label>
+      <div v-if="themes.length > 1 && config.defaultSwitchMode && config.defaultSwitchMode !== 'manual'" class="theme-toolbar">
+        <span>{{ t('visualTheme.previewDate') }}</span>
+        <el-date-picker type="date" size="small" :clearable="false" :editable="false"
+          :model-value="previewDate" @update:model-value="previewDay" />
+      </div>
       <div class="theme-toolbar">
         <el-button data-theme-add size="small" type="primary" :disabled="themes.length >= MAX_VISUAL_THEMES" @click="addTheme">
           {{ t('visualTheme.add') }}
@@ -140,6 +153,7 @@ import { getThemeRuleDetail } from '@/api/wristo/themes'
 import {
   canEnableThemeOwner,
   isThemeRuleActive,
+  visualThemeForDate,
 } from '@/engine/services/visualThemeService'
 import { useI18n } from '@/i18n'
 import { useUserStore } from '@/stores/user'
@@ -171,6 +185,17 @@ const selectedThemeId = computed<string | null>({
 
 const config = computed(() => store.config)
 const themes = computed(() => store.themes)
+const previewDate = ref<Date | null>(null)
+function previewDay(day: Date) {
+  if (!config.value || !day) return
+  selectTheme(visualThemeForDate(config.value, day))
+  previewDate.value = day
+}
+watch(() => [config.value?.defaultSwitchMode, selectedThemeId.value, themes.value.map(t => t.id).join(',')], () => {
+  if (previewDate.value && config.value && visualThemeForDate(config.value, previewDate.value) !== selectedThemeId.value) {
+    previewDate.value = null
+  }
+})
 const enabled = computed(() => Boolean(config.value?.enabled))
 const selectedTheme = computed(() =>
   themes.value.find((theme) => theme.id === selectedThemeId.value) ?? store.previewTheme ?? themes.value[0])

@@ -91,6 +91,11 @@ function createBars(group: any, width: number, height: number, data: number[], g
   if (pointCount <= 0) return
   const stepX = width / pointCount
 
+  const history = group.heartRateHistory
+  const valid = history ? data.filter(v => v > 0 && Number.isFinite(v)) : []
+  const low = valid.length ? Math.min(...valid) - 4 : 0
+  const span = valid.length ? Math.max(...valid) - low + 2 : 1
+  if (history) barWidth = Math.min(barWidth, Math.max(1, stepX - 1))
   const maxValue = Math.max(goal * 1.2, ...data.map((v) => Number(v) || 0), 1)
 
   for (let i = 0; i < pointCount; i++) {
@@ -98,7 +103,8 @@ function createBars(group: any, width: number, height: number, data: number[], g
     const value = Number.isFinite(raw) ? raw : 0
     const xPos = -width / 2 + i * stepX + stepX / 2
     const scaled = Math.max(0, Math.min(1, value / maxValue))
-    const barH = scaled * height
+    if (history && value <= 0) continue
+    const barH = history ? Math.max(barWidth, height * (value - low) / span) : scaled * height
     // 柱子完全落在基准矩形内部：从底部 (-height/2 + height) 向上生长
     const barTop = -height / 2 + (height - barH)
 
@@ -107,7 +113,8 @@ function createBars(group: any, width: number, height: number, data: number[], g
       top: barTop,
       width: barWidth,
       height: barH,
-      fill: pickColorByThreshold(value, goal, colors),
+      ...(history ? { rx: barWidth / 2, ry: barWidth / 2, strokeWidth: 0 } : {}),
+      fill: history ? colors[i === pointCount - 1 ? 4 : 0] : pickColorByThreshold(value, goal, colors),
       selectable: false,
       hasControls: false,
       evented: false,
@@ -143,6 +150,7 @@ export async function createBarChart(config: BarChartElementConfig): Promise<Fab
     originY: config.originY ?? 'center',
     width,
     height,
+    heartRateHistory: config.heartRateHistory,
     chartProperty: config.chartProperty,
     barWidth,
     colors,
@@ -194,6 +202,7 @@ export function updateBarChart(
     originX: patch.originX,
     originY: patch.originY,
     barWidth: patch.barWidth,
+    heartRateHistory: patch.heartRateHistory,
     chartProperty: patch.chartProperty,
     colors: (patch as any).colors,
   }
