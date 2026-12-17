@@ -330,23 +330,23 @@ describe('validateVisualThemes', () => {
     )
   })
 
-  it('accepts one through ten valid themes', () => {
+  it('accepts one through thirty valid themes', () => {
     expect(validateVisualThemes(createConfig([createTheme()]))).toEqual([])
-    const tenThemes = Array.from({ length: 10 }, (_, index) =>
+    const thirtyThemes = Array.from({ length: 30 }, (_, index) =>
       createTheme({ id: `theme-${index}`, name: `Theme ${index}` }),
     )
-    expect(validateVisualThemes(createConfig(tenThemes))).toEqual([])
+    expect(validateVisualThemes(createConfig(thirtyThemes))).toEqual([])
   })
 
-  it('rejects zero or more than ten themes', () => {
+  it('rejects zero or more than thirty themes', () => {
     expect(validateVisualThemes(createConfig([]))).toContain(
-      'Visual themes must contain between 1 and 10 themes.',
+      'Visual themes must contain between 1 and 30 themes.',
     )
-    const elevenThemes = Array.from({ length: 11 }, (_, index) =>
+    const thirtyOneThemes = Array.from({ length: 31 }, (_, index) =>
       createTheme({ id: `theme-${index}`, name: `Theme ${index}` }),
     )
-    expect(validateVisualThemes(createConfig(elevenThemes))).toContain(
-      'Visual themes must contain between 1 and 10 themes.',
+    expect(validateVisualThemes(createConfig(thirtyOneThemes))).toContain(
+      'Visual themes must contain between 1 and 30 themes.',
     )
   })
 

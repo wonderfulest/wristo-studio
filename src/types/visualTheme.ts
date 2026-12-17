@@ -1,6 +1,6 @@
 export type ThemeMode = 'theme' | 'user'
 
-export const MAX_VISUAL_THEMES = 10
+export const MAX_VISUAL_THEMES = 30
 
 export type VisualThemeSelectionMode = 'user'
 

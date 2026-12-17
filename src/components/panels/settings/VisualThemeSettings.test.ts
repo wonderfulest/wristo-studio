@@ -228,11 +228,11 @@ describe('VisualThemeSettings', () => {
     expect(useVisualThemeStore().config).toBeUndefined()
   })
 
-  it('disables adding and duplicating when the ten-theme limit is reached', async () => {
+  it('disables adding and duplicating when the thirty-theme limit is reached', async () => {
     const store = useVisualThemeStore()
     const fullConfig = config()
     fullConfig.themes.push(
-      ...['sport', 'classic', 'minimal', 'modern', 'outdoor', 'formal', 'neon', 'retro'].map((id) => ({
+      ...Array.from({ length: 28 }, (_, i) => `extra-${i}`).map((id) => ({
         ...structuredClone(fullConfig.themes[0]),
         id,
         name: id,

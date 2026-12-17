@@ -173,18 +173,18 @@ describe('visualThemeStore', () => {
     expect(duplicate.colors).not.toBe(added.colors)
   })
 
-  it('allows ten themes and rejects adding or duplicating an eleventh theme', () => {
+  it('allows thirty themes and rejects adding or duplicating a thirty-first theme', () => {
     const store = useVisualThemeStore()
     store.enableFromDesign(design)
 
-    for (let index = 2; index <= 9; index += 1) {
+    for (let index = 2; index <= 29; index += 1) {
       store.addTheme(`Theme ${index}`, ids(`theme-${index}`))
     }
 
-    expect(store.addTheme('Theme 10', ids('theme-10')).id).toBe('theme-10')
-    expect(() => store.addTheme('Theme 11', ids('theme-11')))
+    expect(store.addTheme('Theme 30', ids('theme-30')).id).toBe('theme-30')
+    expect(() => store.addTheme('Theme 31', ids('theme-31')))
       .toThrow('visualTheme.themeLimit')
-    expect(() => store.duplicateTheme(store.themes[0].id, ids('copy-11')))
+    expect(() => store.duplicateTheme(store.themes[0].id, ids('copy-31')))
       .toThrow('visualTheme.themeLimit')
   })
 
