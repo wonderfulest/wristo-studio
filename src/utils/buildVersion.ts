@@ -1,4 +1,4 @@
-/** Compare stable numeric build versions; unknown formats must not suggest a rebuild. */
+/** Recommend rebuilding only for major or minor upgrades of stable versions. */
 export function isOlderBuildVersion(current?: string | null, latest?: string | null): boolean {
   const parse = (value?: string | null) => {
     const normalized = value?.trim().replace(/^v/, '')
@@ -6,8 +6,5 @@ export function isOlderBuildVersion(current?: string | null, latest?: string | n
   }
   const a = parse(current), b = parse(latest)
   if (!a || !b) return false
-  for (let i = 0; i < 3; i++) {
-    if (a[i] !== b[i]) return a[i] < b[i]
-  }
-  return false
+  return b[0] > a[0] || (b[0] === a[0] && b[1] > a[1])
 }

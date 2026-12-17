@@ -3,7 +3,9 @@ import { isOlderBuildVersion } from './buildVersion'
 
 describe('build version comparison', () => {
   it.each([
-    ['2.9.4', '2.9.5', true],
+    ['3.3.12', '3.3.13', false],
+    ['3.3.12', '3.4.0', true],
+    ['3.3.12', '2.9.5', false],
     ['2.9.4', '2.10.0', true],
     ['v2.9.4', 'v3.0.0', true],
     ['2.9.4', '2.9.4', false],
