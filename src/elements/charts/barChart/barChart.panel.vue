@@ -51,8 +51,9 @@
       </el-form-item>
 
       <el-form-item v-if="formModel.heartRateHistory" :label="t('elementSettings.heartColors')">
-        <color-picker v-for="idx in [1, 5]" :key="idx" :model-value="formModel.colors[idx - 1]"
-          @change="(v: any) => handleColorRangeChange(idx - 1, v)" />
+        <color-picker v-for="idx in [1, 5]" :key="idx" :model-value="(idx === 1 ? formModel.color : formModel.pointColor) ?? formModel.colors[idx - 1]"
+          :property-key="idx === 1 ? formModel.colorProperty : formModel.pointColorProperty"
+          @property-change="handleColorRangeChange(idx - 1, $event.color, $event.propertyKey)" />
       </el-form-item>
       <el-form-item v-else :label="t('elementSettings.rangeColors')">
         <div class="range-color-grid">
@@ -119,11 +120,15 @@ const originXOptions = [
   { label: '居中', value: 'center' },
 ]
 
-const handleColorRangeChange = (index: number, val: string) => {
+const handleColorRangeChange = (index: number, val: string, key?: string | null) => {
   const model = formModel.value as any
   const existing = Array.isArray(model.colors) ? [...model.colors] : ['', '', '', '', '']
   existing[index] = val
-  applyUpdate({ colors: existing })
+  const field = index === 0 ? 'color' : 'pointColor'
+  applyUpdate({
+    colors: existing,
+    ...(model.heartRateHistory ? { [field]: val, ...(key !== undefined ? { [field + 'Property']: key } : {}) } : {}),
+  })
 }
 
 const applyUpdate = (patch: Record<string, any>) => {

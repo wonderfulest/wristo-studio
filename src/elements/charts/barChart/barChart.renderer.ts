@@ -114,7 +114,9 @@ function createBars(group: any, width: number, height: number, data: number[], g
       width: barWidth,
       height: barH,
       ...(history ? { rx: barWidth / 2, ry: barWidth / 2, strokeWidth: 0 } : {}),
-      fill: history ? colors[i === pointCount - 1 ? 4 : 0] : pickColorByThreshold(value, goal, colors),
+      fill: history
+        ? (i === pointCount - 1 ? group.pointColor ?? colors[4] : group.color ?? colors[0])
+        : pickColorByThreshold(value, goal, colors),
       selectable: false,
       hasControls: false,
       evented: false,
@@ -150,6 +152,8 @@ export async function createBarChart(config: BarChartElementConfig): Promise<Fab
     originY: config.originY ?? 'center',
     width,
     height,
+    color: config.color, colorProperty: config.colorProperty,
+    pointColor: config.pointColor, pointColorProperty: config.pointColorProperty,
     heartRateHistory: config.heartRateHistory,
     chartProperty: config.chartProperty,
     barWidth,
@@ -202,6 +206,8 @@ export function updateBarChart(
     originX: patch.originX,
     originY: patch.originY,
     barWidth: patch.barWidth,
+    color: patch.color, colorProperty: patch.colorProperty,
+    pointColor: patch.pointColor, pointColorProperty: patch.pointColorProperty,
     heartRateHistory: patch.heartRateHistory,
     chartProperty: patch.chartProperty,
     colors: (patch as any).colors,

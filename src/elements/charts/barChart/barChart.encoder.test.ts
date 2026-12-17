@@ -32,3 +32,9 @@ it('persists heart history without leaking a weekly chart binding or preview sam
   expect(encoded).not.toHaveProperty('__simData')
   expect(encodeBarChart(decodeBarChart(encoded) as any)).toEqual(encoded)
 })
+
+it('keeps history and latest theme bindings separate across a round trip', () => {
+  const bindings = { color: '#FF389B', colorProperty: 'color_2', pointColor: '#FFFFFF', pointColorProperty: 'color_1' }
+  const chart = { eleType: 'barChart', heartRateHistory: true, width: 274, height: 40, ...bindings }
+  expect(encodeBarChart(decodeBarChart(chart as any) as any)).toMatchObject(bindings)
+})

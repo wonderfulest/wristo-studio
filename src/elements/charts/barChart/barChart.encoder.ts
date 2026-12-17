@@ -28,6 +28,10 @@ export function encodeBarChart(element: FabricElement): BarChartElementConfig {
     ...(anyEl.heartRateHistory ? { heartRateHistory: true } : { chartProperty: anyEl.chartProperty }),
     barWidth: anyEl.barWidth,
     colors: anyEl.colors,
+    ...(anyEl.heartRateHistory ? {
+      color: anyEl.color, colorProperty: anyEl.colorProperty,
+      pointColor: anyEl.pointColor, pointColorProperty: anyEl.pointColorProperty,
+    } : {}),
   }
 }
 
@@ -44,5 +48,9 @@ export function decodeBarChart(config: BarChartElementConfig): Partial<FabricEle
     ...(config.heartRateHistory ? { heartRateHistory: true } : { chartProperty: config.chartProperty }),
     barWidth: config.barWidth,
     colors: config.colors,
+    ...(config.heartRateHistory ? {
+      color: config.color, colorProperty: config.colorProperty,
+      pointColor: config.pointColor, pointColorProperty: config.pointColorProperty,
+    } : {}),
   } as Partial<FabricElement>
 }
