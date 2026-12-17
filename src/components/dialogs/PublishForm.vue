@@ -58,7 +58,7 @@
           <el-link type="primary" @click="openSettings" style="font-size: 12px;">{{ t('nav.settings') }}</el-link>
         </div>
       </el-form-item>
-      <CategorySelector v-model:category-ids="form.categoryIds" :categories="categories" :loading-categories="loadingCategories" :category-limit="userStore.isAdminUser ? 3 : 1" />
+      <CategorySelector v-model:category-ids="form.categoryIds" :categories="categories" :loading-categories="loadingCategories" :category-limit="1" />
       <ProductTagSelector
         :tag-ids="form.tagIds"
         :show-generation="aiCapabilities.TAGS"
@@ -858,9 +858,9 @@ const handleConfirm = async (publish = true) => {
     messageStore.error(t('category.loadFailed'))
     return
   }
-  if (form.categoryIds.length > (userStore.isAdminUser ? 3 : 1) || (publish && !form.categoryIds.length)) {
+  if (form.categoryIds.length > 1 || (publish && !form.categoryIds.length)) {
     emit('section-change', 'listing')
-    messageStore.error(t('category.publishRequired', { limit: userStore.isAdminUser ? 3 : 1 }))
+    messageStore.error(t('category.publishRequired', { limit: 1 }))
     return
   }
 

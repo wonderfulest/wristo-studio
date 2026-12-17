@@ -43,7 +43,7 @@ const props = withDefaults(defineProps<{
   categoryIds: () => [],
   categories: () => [],
   loadingCategories: false,
-  categoryLimit: 3
+  categoryLimit: 1
 })
 
 const emit = defineEmits<{

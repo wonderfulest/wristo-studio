@@ -501,17 +501,8 @@ describe('PublishForm product tag behavior', () => {
     expect(mocks.publish).not.toHaveBeenCalled()
   })
 
-  it('allows administrators to save multiple categories', async () => {
-    mocks.isAdmin = true
-    const wrapper = mountDialog()
-    await showDialog(wrapper)
-    wrapper.getComponent(ElFormStub).props('model').categoryIds = [777, 999]
-    await wrapper.get('[data-testid="save-details"]').trigger('click')
-    await flushPromises()
-    expect(mocks.saveDetails).toHaveBeenCalledWith(expect.objectContaining({ categoryIds: [777, 999] }))
-  })
-
-  it('rejects two categories on save and publish without changing the selected tags', async () => {
+  it.each([true, false])('rejects two categories on save and publish without changing the selected tags (admin %s)', async (admin) => {
+    mocks.isAdmin = admin
     const wrapper = mountDialog()
     await showDialog(wrapper)
     const model = wrapper.getComponent(ElFormStub).props('model')
