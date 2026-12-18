@@ -25,6 +25,10 @@
         <el-icon><Aim /></el-icon>
         <span>{{ t('editor.calories') }}</span>
       </el-menu-item>
+      <el-menu-item index="health/activeCalories" @click="onAddDataField(':FIELD_TYPE_ACTIVE_CALORIES')">
+        <el-icon><Aim /></el-icon>
+        <span>{{ t('editor.activeCalories') }}</span>
+      </el-menu-item>
       <el-menu-item index="health/distance" @click="onAddDataField(':FIELD_TYPE_DISTANCE')">
         <el-icon><Aim /></el-icon>
         <span>{{ t('editor.distance') }}</span>

@@ -128,6 +128,8 @@ function metricSymbolToSimKey(symbol: string | undefined | null): string | null 
     case ':FIELD_TYPE_MOVE_BAR':
     case ':INDICATOR_TYPE_MOVE_BAR':
       return 'sedentary'
+    case ':FIELD_TYPE_ACTIVE_CALORIES':
+      return 'activeCalories'
     case ':FIELD_TYPE_CALORIES':
       return 'calories'
     case ':FIELD_TYPE_FLOORS_CLIMBED':

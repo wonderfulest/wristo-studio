@@ -199,6 +199,10 @@ export function getSimulatedDataByName(name: string, now: Date = new Date(), lan
       return { display: formatInt(simState.steps), numeric: simState.steps, unit: 'steps', label: 'STEPS' }
 
     // 卡路里
+    case 'activeCalories': {
+      const active = Math.max(0, simState.calories - 1526)
+      return { display: formatInt(active), numeric: active, unit: 'kcal', label: 'ACAL' }
+    }
     case 'calories':
       return { display: formatInt(simState.calories), numeric: simState.calories, unit: 'kcal', label: 'CAL' }
 
@@ -429,7 +433,7 @@ export function getSimulatedDataByName(name: string, now: Date = new Date(), lan
 
 const COMPACT_TOKEN_SIMULATION_KEYS: Readonly<Record<string, string>> = {
   ai4: 'calories',
-  'ai4.1': 'calories',
+  'ai4.1': 'activeCalories',
   ai5: 'distance',
   ai6: 'floors',
   ai8: 'floorsDescended',

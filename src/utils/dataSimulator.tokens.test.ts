@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { getSimulatedDataByTokenCode, setDataSimulatorScenario } from './dataSimulator'
 
 describe('compact token simulation', () => {
+  it('separates estimated active calories from daily totals', () => {
+    expect(getSimulatedDataByTokenCode('ai4')?.numeric).toBe(1956)
+    expect(getSimulatedDataByTokenCode('ai4.1')).toMatchObject({ numeric: 430, unit: 'CAL' })
+  })
+
   it('previews native weather tokens and preserves missing values', () => {
     expect(getSimulatedDataByTokenCode('w02', 'zhs')?.display).toBe('局部多云')
     expect(getSimulatedDataByTokenCode('w02', 'eng')?.display).toBe('Sunny')

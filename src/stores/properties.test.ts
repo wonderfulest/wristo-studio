@@ -123,6 +123,17 @@ describe('Dial Properties', () => {
     expect(store.getMetricByOptions({ dataProperty: 'data_1' })).toBe(catalog.dataTypeOptions[0])
   })
 
+  it('binds a pulse oxygen arc to the catalog goal independently of the numeric field', () => {
+    const oxygen = { category: 'goal', valueCode: 121, metricSymbol: ':GOAL_TYPE_PULSE_OX',
+      label: { eng: { short: 'SpO2' } }, unitKey: 'percentage', defaultValue: '95', isActive: 1 }
+    useDataCatalogStore().snapshot = { dataTypeOptions: [oxygen] } as any
+    const options = getDataTypePropertyOptions().filter(option => option.category === 'goal')
+    expect(options.map(option => option.value)).toEqual([121])
+    const store = usePropertiesStore()
+    store.addProperty({ key: 'goal_5', type: 'goal', title: 'Oxygen saturation', options, defaultValue: 121 })
+    expect(store.getMetricByOptions({ goalProperty: 'goal_5' })).toMatchObject(oxygen)
+  })
+
   it('resolves goal-only icons from full definitions and follows the selected goal', () => {
     const store = usePropertiesStore()
     const steps = { category: 'goal', valueCode: 101, metricSymbol: ':GOAL_TYPE_STEPS', iconUnicode: '0031' } as any
