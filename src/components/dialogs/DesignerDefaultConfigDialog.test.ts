@@ -110,7 +110,7 @@ describe('DesignerDefaultConfigDialog localized templates', () => {
 
     expect(wrapper.find('.price-row').exists()).toBe(true)
     expect(wrapper.findAllComponents({ name: 'ElSelect' })[1].props('modelValue')).toBe(2.39)
-    wrapper.findAllComponents({ name: 'ElSelect' })[1].vm.$emit('update:modelValue', 19.99)
+    wrapper.findAllComponents({ name: 'ElSelect' })[1].vm.$emit('update:modelValue', 5.99)
     await flushPromises()
 
     await wrapper.findAll('button.el-button').at(-1)!.trigger('click')
@@ -118,7 +118,7 @@ describe('DesignerDefaultConfigDialog localized templates', () => {
 
     expect(apiMocks.update).toHaveBeenCalledWith(expect.objectContaining({
       defaultPaymentMethod: 'wpay',
-      defaultPrice: 19.99,
+      defaultPrice: 5.99,
       descriptionTemplate: 'English template',
       descriptionTemplateZh: '中文模板',
       descriptionTemplateGarmin: 'Edited Garmin',

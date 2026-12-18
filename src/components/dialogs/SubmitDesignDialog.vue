@@ -142,7 +142,7 @@ const form = reactive({
   sourceId: '',
   paymentMethod: 'free',
   kpayId: '',
-  price: 2.39,
+  price: 2.49,
   trialLasts: 0.25 // default 0.25 hours
 })
 
@@ -182,9 +182,9 @@ const rules = computed(() => ({
     },
     { 
       type: 'number', 
-      min: 1.99,
-      max: 9.99,
-      message: t('submitDesign.priceRange'), 
+      min: 0.99,
+      max: 5.99,
+      message: t('payment.selectPriceTier'),
       trigger: 'blur' 
     }
   ],
@@ -240,7 +240,7 @@ const show = async (design: Pick<Design, 'designUid'>, options?: { mode?: 'submi
         sourceId: designDetail.sourceId || '',
         paymentMethod: 'free',
         kpayId: '',
-        price: 2.39,
+        price: 2.49,
         trialLasts: 0.25
       })
       
@@ -256,7 +256,7 @@ const show = async (design: Pick<Design, 'designUid'>, options?: { mode?: 'submi
           form.price = 0
         } else {
           // Paid modes: use provided price / trialLasts with sensible defaults
-          form.price = payment.price ?? 2.39
+          form.price = payment.price ?? 2.49
           form.trialLasts = normalizeTrialLasts(form.paymentMethod, product.trialLasts ?? payment.trialLasts ?? 0.25)
         }
       }

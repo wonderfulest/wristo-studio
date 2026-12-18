@@ -18,6 +18,7 @@
         </el-select>
         <el-input-number v-else v-model="draft.price" :disabled="busy" :min="1.99" :max="9.99" :precision="2" />
         <p v-if="invalidPrice" role="alert">{{ t('payment.selectPriceTier') }}</p>
+        <small v-if="Number(draft.price) > 0 && Number(draft.price) < 1.99">{{ t('payment.paddleFloor') }}</small>
       </el-form-item>
       <el-form-item v-if="draft.paymentMethod !== 'garmin'" :label="t(draft.paymentMethod === 'free' ? 'payment.codeDelayHours' : 'submitDesign.trialDuration')">
         <el-input-number v-model="draft.trialLasts" :disabled="busy" :min="-1" :max="720" :step="0.25" />

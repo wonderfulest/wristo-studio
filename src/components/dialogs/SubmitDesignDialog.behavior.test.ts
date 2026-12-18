@@ -327,15 +327,15 @@ describe('SubmitDesignDialog style tag behavior', () => {
     expect(mocks.savePayment.mock.invocationCallOrder[0]).toBeLessThan(mocks.submitDesign.mock.invocationCallOrder[0])
     expect(mocks.submitDesign).toHaveBeenCalledWith(expect.objectContaining({ expectedVersion: 18, expectedPaymentVersion: 3 }))
   })
-  it('submits a Garmin $19.99 selection using the saved payment revision', async () => {
+  it('submits a Garmin $5.99 selection using the saved payment revision', async () => {
     const wrapper = await withPayment()
-    mocks.savePayment.mockResolvedValue({ code: 0, data: { paymentMethod: 'garmin', price: 19.99, trialLasts: 0, version: 3, designVersion: 18 } })
+    mocks.savePayment.mockResolvedValue({ code: 0, data: { paymentMethod: 'garmin', price: 5.99, trialLasts: 0, version: 3, designVersion: 18 } })
     await wrapper.get('.payment-settings select').setValue('garmin')
     const priceSelect = wrapper.findAll('.payment-settings select')[1]
-    expect(priceSelect.findAll('option')).toHaveLength(78)
-    await priceSelect.setValue('19.99')
+    expect(priceSelect.findAll('option')).toHaveLength(9)
+    await priceSelect.setValue('5.99')
     await confirm(wrapper)
-    expect(mocks.savePayment).toHaveBeenCalledWith('design-uid', { paymentMethod: 'garmin', price: 19.99, trialLasts: 0, expectedVersion: 2, expectedDesignVersion: 17 })
+    expect(mocks.savePayment).toHaveBeenCalledWith('design-uid', { paymentMethod: 'garmin', price: 5.99, trialLasts: 0, expectedVersion: 2, expectedDesignVersion: 17 })
     expect(mocks.submitDesign).toHaveBeenCalledWith(expect.objectContaining({ expectedVersion: 18, expectedPaymentVersion: 3 }))
   })
   it('does not rewrite unchanged payment', async () => {

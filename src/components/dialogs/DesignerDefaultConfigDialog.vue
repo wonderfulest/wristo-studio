@@ -25,6 +25,7 @@
           <span v-if="invalidPrice" role="alert">{{ t('payment.selectPriceTier') }}</span>
           <span v-if="form.defaultPaymentMethod !== 'garmin'" class="currency-label">{{ form.defaultCurrency || 'USD' }}</span>
         </div>
+        <small v-if="Number(form.defaultPrice) > 0 && Number(form.defaultPrice) < 1.99">{{ t('payment.paddleFloor') }}</small>
       </el-form-item>
       <el-form-item :label="t('designerSettings.descriptionTemplate')">
         <div class="template-payment-tip">{{ t('designerSettings.templatePaymentTip') }}</div>

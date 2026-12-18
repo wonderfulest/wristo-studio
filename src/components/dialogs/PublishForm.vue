@@ -585,7 +585,7 @@ const form = reactive({
   redemptionPoints: undefined as number | undefined,
   paymentMethod: 'free',
   trialLasts: 0.25,
-  price: 2.39,
+  price: 2.49,
   // productImages: keep id + imageUrl, used by ProductImagesEditor and goLive payload
   productImages: [] as ProductImageItem[]
 })
@@ -816,7 +816,7 @@ const loadDesign = (design: Design) => {
       ? (design.product.payment?.paymentMethod || 'free')
       : 'free'
     form.trialLasts = normalizeTrialLasts(form.paymentMethod, design.product.trialLasts ?? 0.25)
-    form.price = form.paymentMethod === 'free' ? 0 : (design.product.payment?.price ?? 2.39)
+    form.price = form.paymentMethod === 'free' ? 0 : (design.product.payment?.price ?? 2.49)
     const backendProductImages = (design.product as any).productImages as unknown[] | undefined
 
     form.productImages = Array.isArray(backendProductImages)
