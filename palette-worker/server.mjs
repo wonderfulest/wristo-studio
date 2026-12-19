@@ -51,4 +51,4 @@ createServer(async (req,res) => {
     }
     send(entry.status, entry.body)
   } catch { send(400) }
-}).listen(17854,'127.0.0.1')
+}).listen(17854,process.env.PALETTE_LISTEN || '127.0.0.1')
