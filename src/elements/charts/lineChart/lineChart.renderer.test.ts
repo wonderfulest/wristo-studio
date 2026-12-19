@@ -51,3 +51,12 @@ it('preserves the resized frame through repeated edits and reloads', async () =>
     expect(chart.getBoundingRect()).toMatchObject({ left: 154.5, top: 353, width: 145, height: 20 })
   }
 })
+
+it('keeps one phosphor history and one latest marker through saves and missing samples', async () => {
+  const chart = await createLineChart({ width: 292, height: 38, phosphor: true, pointRadius: 4, lineWidth: 2 } as any)
+  expect(encodeLineChart(chart).phosphor).toBe(true)
+  for (const [series, count] of [[[1,2,3,4,5,6,7],5], [[1,1,1,1,1,1,1],5], [[2,null,null,null,null,null,null],2], [Array(7).fill(null),1]] as const) {
+    updateLineChart(chart, { __simData: series } as any)
+    expect((chart as any).getObjects()).toHaveLength(count)
+  }
+})

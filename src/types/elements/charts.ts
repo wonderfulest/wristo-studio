@@ -21,6 +21,7 @@ export interface LineChartElementConfig extends BaseChartConfig {
   chartProperty?: string
   color?: string
   colorProperty?: string | null
+  phosphor?: boolean
   lineWidth?: number
   showPoints?: boolean
   pointColor?: string

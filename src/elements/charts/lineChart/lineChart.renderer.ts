@@ -1,4 +1,4 @@
-import { FixedLayout, LayoutManager, Group, Line, Circle, Rect } from 'fabric'
+import { Polygon, Polyline, FixedLayout, LayoutManager, Group, Line, Circle, Rect } from 'fabric'
 import { nanoid } from 'nanoid'
 import type { FabricElement } from '@/types/element'
 import type { LineChartElementConfig } from '@/types/elements/charts'
@@ -84,6 +84,28 @@ function createPolyline(group: any) {
   if (!valid.length) {
     return
   }
+  if (group.phosphor && data.length === 7) {
+    const low = Math.min(...valid)
+    const range = Math.max(1, Math.max(...valid) - low)
+    const r = Math.max(1, pointRadius)
+    const pad = Math.max(r, lineWidth * 2)
+    const bottom = height / 2 - pad
+    const points = data.flatMap((v, i) => v == null ? [] : [{
+      x: (width - 2 * pad) * (i / 6 - 0.5),
+      y: bottom - (height - 2 * pad) * (v - low) / range,
+    }])
+    const last = points[points.length - 1]
+    if (points.length > 1) {
+      group.add(new Polygon([...points, { x: last.x, y: bottom }, { x: points[0].x, y: bottom }],
+        { fill: '#164607', strokeWidth: 0 }))
+      for (const [stroke, strokeWidth] of [['#358507', lineWidth * 3], [color, lineWidth]] as const) {
+        group.add(new Polyline(points, { stroke, strokeWidth, fill: '', strokeLineJoin: 'round' }))
+      }
+    }
+    group.add(new Polygon([{x:last.x-r,y:last.y},{x:last.x,y:last.y-r},{x:last.x+r,y:last.y},{x:last.x,y:last.y+r}],
+      { fill: pointColor, strokeWidth: 0 }))
+    return
+  }
   const minY = Math.min(...valid) - 5
   const maxY = Math.max(...valid) + 5
   const rangeY = maxY - minY || 1
@@ -151,6 +173,7 @@ export async function createLineChart(config: LineChartElementConfig): Promise<F
     chartProperty: config.chartProperty,
     color: config.color ?? schemaDefaults.color,
     colorProperty: config.colorProperty ?? schemaDefaults.colorProperty,
+    phosphor: config.phosphor === true,
     lineWidth: config.lineWidth ?? schemaDefaults.lineWidth,
     showPoints: config.showPoints ?? schemaDefaults.showPoints,
     pointColor: config.pointColor ?? schemaDefaults.pointColor,
