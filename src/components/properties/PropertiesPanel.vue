@@ -27,6 +27,7 @@
       <div class="properties-layout">
         <section class="properties-main" :aria-label="t('property.drawerTitle')">
           <div class="settings-stack">
+            <ColorPalette v-if="visible" />
             <section class="settings-card">
               <div class="section-header">
                 <div>
@@ -323,6 +324,7 @@ import {
 } from '@element-plus/icons-vue'
 import { ElMessageBox, ElMessage } from 'element-plus'
 import draggable from 'vuedraggable'
+import ColorPalette from './ColorPalette.vue'
 import ColorPropertyDialog from '@/components/properties/dialogs/ColorPropertyDialog.vue'
 import GoalPropertyDialog from '@/components/properties/dialogs/GoalPropertyDialog.vue'
 import DataPropertyDialog from '@/components/properties/dialogs/DataPropertyDialog.vue'

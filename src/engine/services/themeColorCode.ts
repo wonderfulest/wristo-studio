@@ -9,7 +9,7 @@ export function orderedThemeColorProperties(properties: PropertiesMap) {
     .sort(([, a], [, b]) => position(a.sortOrder) - position(b.sortOrder))
 }
 
-function rgbHex(value: unknown): string | null {
+export function rgbHex(value: unknown): string | null {
   if (typeof value === 'number') {
     return Number.isInteger(value) && value >= 0 && value <= 0xFFFFFF
       ? value.toString(16).padStart(6, '0').toUpperCase() : null

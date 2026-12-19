@@ -1,4 +1,4 @@
-import { Group, Line, Circle, Rect } from 'fabric'
+import { FixedLayout, LayoutManager, Group, Line, Circle, Rect } from 'fabric'
 import { nanoid } from 'nanoid'
 import type { FabricElement } from '@/types/element'
 import type { LineChartElementConfig } from '@/types/elements/charts'
@@ -42,23 +42,16 @@ function attachScaleHandler(group: any): void {
   })
 }
 
-function generateSampleData(count: number) {
-  const data: Array<number | null> = []
-  for (let i = 0; i < count; i++) {
-    data.push(Math.random() > 0.1 ? Math.random() * 100 : null)
-  }
-  return data
-}
-
 function resolveSeries(group: any): Array<number | null> {
   const injected = (group as any).__simData
   if (Array.isArray(injected) && injected.length) {
     return injected.map((v: any) => {
+      if (v == null) return null
       const n = Number(v)
       return Number.isFinite(n) ? n : null
     })
   }
-  return generateSampleData(8)
+  return [34, 62, 45, 83, 56, 72, 49]
 }
 
 function createBaseRect(group: any) {
@@ -69,12 +62,19 @@ function createBaseRect(group: any) {
     width,
     height,
     fill: 'transparent',
+    strokeWidth: 0,
     selectable: true,
     hasControls: false,
     evented: false,
-
   })
   group.add(rect)
+  group.clipPath = new Rect({
+    width,
+    height,
+    originX: 'center',
+    originY: 'center',
+    strokeWidth: 0,
+  })
 }
 
 function createPolyline(group: any) {
@@ -88,15 +88,17 @@ function createPolyline(group: any) {
   const maxY = Math.max(...valid) + 5
   const rangeY = maxY - minY || 1
 
-  const count = Math.max(2, data.length)
-  const stepX = width / (count - 1)
+  const count = data.length
+  const inset = Math.max(lineWidth / 2, showPoints ? pointRadius : 0)
+  const spanX = Math.max(0, width - 2 * inset)
+  const spanY = Math.max(0, height - 2 * inset)
   let prev: { x: number; y: number } | null = null
 
   for (let i = 0; i < count; i++) {
     const v = data[i]
     if (v === null) continue
-    const x = -width / 2 + i * stepX
-    const y = -height / 2 + (height - ((v - minY) * (height - 2)) / rangeY)
+    const x = count === 1 ? 0 : spanX * (i / (count - 1) - 0.5)
+    const y = spanY * (0.5 - (v - minY) / rangeY)
 
     if (prev) {
       const seg: any = new Line([prev.x, prev.y, x, y], {
@@ -111,6 +113,7 @@ function createPolyline(group: any) {
         left: x - pointRadius,
         top: y - pointRadius,
         radius: pointRadius,
+        strokeWidth: 0,
         fill: pointColor,
         selectable: true,
       })
@@ -136,12 +139,13 @@ export async function createLineChart(config: LineChartElementConfig): Promise<F
   const top = config.top ?? canvas.getHeight?.() ?? 227
 
   const group: any = new Group([], {
+    layoutManager: new LayoutManager(new FixedLayout()),
     id,
     eleType: 'lineChart',
-    left,
-    top,
-    originX: config.originX ?? 'center',
-    originY: config.originY ?? 'center',
+    left: 0,
+    top: 0,
+    originX: 'center',
+    originY: 'center',
     width,
     height,
     chartProperty: config.chartProperty,
@@ -204,13 +208,13 @@ export function updateLineChart(
 
   group.remove(...group.getObjects())
 
-  const nextWidth = Number((patch as any).width ?? group.width ?? currentWidth)
-  const nextHeight = Number((patch as any).height ?? group.height ?? currentHeight)
+  const nextWidth = Number((patch as any).width ?? currentWidth)
+  const nextHeight = Number((patch as any).height ?? currentHeight)
   const width = Number.isFinite(nextWidth) && nextWidth > 0 ? nextWidth : currentWidth
   const height = Number.isFinite(nextHeight) && nextHeight > 0 ? nextHeight : currentHeight
 
-  // createBaseRect / createPolyline 都依赖 group.width/height
-  group.set({ width, height })
+  // Fabric Group.add converts canvas coordinates to local coordinates.
+  group.set({ width, height, left: 0, top: 0 })
 
   createBaseRect(group)
   createPolyline(group)

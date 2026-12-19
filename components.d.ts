@@ -32,6 +32,7 @@ declare module 'vue' {
     ChangelogDialog: typeof import('./src/components/dialogs/ChangelogDialog.vue')['default']
     ChartPropertyDialog: typeof import('./src/components/properties/dialogs/ChartPropertyDialog.vue')['default']
     CollapsibleJsonTree: typeof import('./src/components/common/CollapsibleJsonTree.vue')['default']
+    ColorPalette: typeof import('./src/components/properties/ColorPalette.vue')['default']
     ColorPicker: typeof import('./src/components/color-picker/index.vue')['default']
     ColorPropertyDialog: typeof import('./src/components/properties/dialogs/ColorPropertyDialog.vue')['default']
     CompanionAppLinks: typeof import('./src/components/common/CompanionAppLinks.vue')['default']
