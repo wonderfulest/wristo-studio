@@ -213,3 +213,20 @@ it('waits for the frozen request commit before issuing the paid request', async 
     expect(mocks.start).toHaveBeenCalledOnce()
   } finally { write.mockRestore() }
 })
+
+it('applies only checked field patches without generating a second request', async () => {
+  const s = setup(0)
+  const other = { ...snapshot.elements[0], id: 'other' }
+  s.capture.mockResolvedValue({ ...snapshot, elements: [...snapshot.elements, other], selectedIds: [] })
+  mocks.status.mockImplementation(async id => ({ data: { ...job(id, 'succeeded'), result: {
+    ...result, changes: [...result.changes, { id: 'other', patch: { fontSize: 48 } }],
+  } } }))
+  await s.send()
+  await vi.advanceTimersByTimeAsync(2000)
+  await flushPromises()
+  await s.wrapper.findAll('input[type=checkbox]')[1].setValue(false)
+  await s.button('Apply').trigger('click')
+  await flushPromises()
+  expect(s.applyResult.mock.calls[0][1].changes).toEqual(result.changes)
+  expect(mocks.start).toHaveBeenCalledOnce()
+})

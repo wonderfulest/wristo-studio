@@ -178,7 +178,8 @@ export async function updateData(
   }, obj.text)
 
   obj.setCoords()
-  canvas.renderAll()
+  if (canvas.requestRenderAll) canvas.requestRenderAll()
+  else canvas.renderAll?.()
 
   const elementDataStore = useElementDataStore()
   if (obj.id != null) {

@@ -435,7 +435,8 @@ export async function updateTime(element: FabricElement, config: TimeElementConf
       }, (obj as any).text)
     }
     obj.setCoords?.()
-    canvas.renderAll?.()
+    if (canvas.requestRenderAll) canvas.requestRenderAll()
+    else canvas.renderAll?.()
     patchConfigFromObject(obj)
   }
 }

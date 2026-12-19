@@ -11,7 +11,8 @@
           <span>{{ t('layer.ambient') }}</span>
         </button>
       </div>
-      <draggable
+      <input v-model.trim="search" type="search" class="layer-search" :placeholder="locale.startsWith('zh') ? '搜索图层或分组' : 'Search layers or groups'" @keydown.stop />
+      <draggable :disabled="!!search"
         :list="panelItems"
         class="layers-list"
         :animation="150"
@@ -22,7 +23,7 @@
         :filter="'.no-drag'"
         :prevent-on-filter="false">
         <template #item="{ element: item }">
-          <div v-if="item.kind === 'group'" class="layer-group-block">
+          <div v-show="matchesSearch(item)" v-if="item.kind === 'group'" class="layer-group-block">
             <div
               class="layer-group-summary layer-content"
               :class="{ 'layer-group-selected': isGroupActived(item) }"
@@ -113,7 +114,7 @@
             </div>
           </div>
           <div
-            v-else
+            v-else v-show="matchesSearch(item)"
             class="layer-row"
             :class="{
               'layer-selected': isActived(item.layer.id),
@@ -220,6 +221,12 @@ const layoutLabel = (id: string): string => {
 }
 
 const panelLayers = ref<LayerElement[]>([])
+const search = ref('')
+function matchesSearch(item: LayerPanelItem) {
+  if (!search.value) return true
+  const names = item.kind === 'group' ? [getGroupDisplayName(item), ...item.members.map(getLayerDisplayName)] : [getLayerDisplayName(item.layer)]
+  return names.some(name => name.toLowerCase().includes(search.value.toLowerCase()))
+}
 const panelItems = ref<LayerPanelItem[]>([])
 const expandedGroupKeys = ref(new Set<string>())
 const isDraggingLayers = ref(false)
@@ -751,6 +758,7 @@ onUnmounted((): void => {
 <style scoped>
 .layout-badge { display: block; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: var(--el-color-primary); }
 
+.layer-search { margin: 6px 10px; padding: 7px; border: 1px solid var(--studio-border); background: var(--studio-surface); color: inherit; border-radius: 6px; min-width: 0; }
 .layer-panel {
   height: 100%;
   overflow: auto;

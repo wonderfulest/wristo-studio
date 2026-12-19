@@ -1,6 +1,6 @@
 import { normalizeSecondTimeZone } from '@/utils/secondTimeZone'
 import { defineStore } from 'pinia'
-import { ref, type Ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 import type { Canvas } from 'fabric'
 import type { MinimalBaseStore } from '@/types/history'
 import { syncLayersFromCanvas } from '@/engine/managers/layerManager'
@@ -21,6 +21,8 @@ import type { FabricElement } from '@/types/element'
 import { getSavedFontFamily } from '@/utils/systemFontElement'
 
 export type Snapshot = {
+  recordedAt?: number
+  action?: string
   fabricJSON: string
   configJSON?: string
   elementDataJSON?: string
@@ -462,6 +464,8 @@ export const useHistoryStore = defineStore('history', () => {
       debug('saveState:blocked:no-snapshot', { reason: _reason })
       return false
     }
+    snap.recordedAt = Date.now()
+    snap.action = _reason
     if (options.captureConfig) {
       snap.configJSON = takeConfigSnapshot()
     }
@@ -499,7 +503,7 @@ export const useHistoryStore = defineStore('history', () => {
     return true
   }
 
-  const saveInitial = () => {
+  const saveInitial = (preserveHistory = false) => {
     if (!canvas || !baseStore) {
       debug('saveInitial:blocked:missing-deps', {
         hasCanvas: Boolean(canvas),
@@ -521,8 +525,19 @@ export const useHistoryStore = defineStore('history', () => {
       propertiesJSON: takePropertiesSnapshot(),
       designJSON: takeDesignSnapshot(),
     }
-    undoStack.value = [snap]
-    redoStack.value = []
+    snap.recordedAt = Date.now()
+    if (preserveHistory && undoStack.value.length) {
+      snap.action = 'Save'
+      if (snapshotsEqual(undoStack.value[undoStack.value.length - 1], snap)) undoStack.value[undoStack.value.length - 1] = snap
+      else {
+        undoStack.value.push(snap)
+        if (undoStack.value.length > MAX_HISTORY) undoStack.value.shift()
+        redoStack.value = []
+      }
+    } else {
+      undoStack.value = [snap]
+      redoStack.value = []
+    }
     savedSnapshot.value = snap
     debug('saveInitial:reset-stacks', {
       snapshot: summarizeSnapshot(snap),
@@ -756,6 +771,14 @@ export const useHistoryStore = defineStore('history', () => {
   }
 
   return {
+    timeline: computed(() => undoStack.value.map(({ recordedAt, action }, index) => ({ recordedAt, action, index })).reverse()),
+    async jumpBack(index: number) {
+      const stack = undoStack.value
+      if (!canvas || isRestoring.value || recordingDepth || !Number.isInteger(index) || index < 0 || index >= stack.length - 1) return false
+      if (!await restoreSnapshot(stack[index], 'history') || stack !== undoStack.value) return false
+      redoStack.value.push(...stack.splice(index + 1).reverse())
+      return true
+    },
     saveInitial,
     saveState,
     attachCanvas,

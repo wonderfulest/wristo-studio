@@ -212,6 +212,23 @@ describe('history saveState result', () => {
     await historyStore.redo()
     expect(layoutStore.groups[0].members.map((member) => member.elementId)).toEqual(['unit-1', 'data-1'])
   })
+  it('keeps earlier versions across saves and redoes a jump in order', async () => {
+    const history = useHistoryStore()
+    const model = { ...baseStore, watchFaceName: 'A', setWatchFaceName(name: string) { this.watchFaceName = name } }
+    history.attachCanvas({ ...createCanvas(), loadFromJSON: async () => undefined } as any, model as any)
+    history.saveInitial()
+    model.setWatchFaceName('B')
+    history.saveState('rename')
+    model.setWatchFaceName('C')
+    history.saveInitial(true)
+    expect(history.timeline.map(row => row.index)).toEqual([2,1,0])
+    expect(await history.jumpBack(0)).toBe(true)
+    expect(model.watchFaceName).toBe('A')
+    await history.redo()
+    expect(model.watchFaceName).toBe('B')
+    await history.redo()
+    expect(model.watchFaceName).toBe('C')
+  })
   it('undoes and redoes a name-only edit when the canvas is unchanged', async () => {
     const history = useHistoryStore()
     const namedBase = { ...baseStore, watchFaceName: 'Before', setWatchFaceName(name: string) { this.watchFaceName = name } }

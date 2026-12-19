@@ -328,7 +328,7 @@ const saveConfig = async (options = {}) => {
     await uploadDesignAssetBundle(baseStore.id, exportConfig, {
       previewDataUrl: await baseStore.captureScreenshot(),
     })
-    historyStore.saveInitial()
+    historyStore.saveInitial(true)
     emitter.emit('design-saved', { designId: baseStore.id, saveToken })
     return baseStore.id
   } catch (error) {
@@ -489,7 +489,7 @@ const uploadAuthenticatedApp = async () => {
     savedOnboardingDesign(String(baseStore.id))
     emitter.emit('design-saved', { designId: baseStore.id, saveToken })
     if (sessionStorage.getItem('studio-login-draft') === baseStore.id) sessionStorage.removeItem('studio-login-draft')
-    historyStore.saveInitial()
+    historyStore.saveInitial(true)
 
     currentStatus = t('export.uploadCompleted')
     currentProgress = 100

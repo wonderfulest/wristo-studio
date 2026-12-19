@@ -211,16 +211,36 @@ export function copySelection(): void {
 /**
  * 粘贴先前复制的元素。
  */
-export function pasteSelection(): void {
-  if (!selectionClipboard.length || !clipboardSelectionCenter) return
+export type SavedSelection = {
+  items: ClipboardItem[]
+  center: { x: number; y: number }
+  groups: HorizontalLayoutGroupConfig[]
+}
+
+export function captureSelection(): SavedSelection | null {
+  const previous = { selectionClipboard, clipboardSelectionCenter, pasteCount, clipboardLayoutGroups }
+  try {
+    selectionClipboard = []
+    copySelection()
+    if (!hasClipboardSelection()) return null
+    return JSON.parse(JSON.stringify({ items: selectionClipboard, center: clipboardSelectionCenter, groups: clipboardLayoutGroups }))
+  } finally {
+    ;({ selectionClipboard, clipboardSelectionCenter, pasteCount, clipboardLayoutGroups } = previous)
+  }
+}
+
+export function pasteSelection(saved?: SavedSelection): void {
+  const items = saved?.items ?? selectionClipboard
+  const groups = saved?.groups ?? clipboardLayoutGroups
+  const center = saved?.center ?? clipboardSelectionCenter
+  if (!items.length || !center) return
 
   // Figma 风格：连续粘贴递增偏移
-  pasteCount += 1
-  const baseOffset = 30 * pasteCount
+  const baseOffset = saved ? 0 : 30 * ++pasteCount
 
   const pasteCenter = {
-    x: clipboardSelectionCenter.x + baseOffset,
-    y: clipboardSelectionCenter.y + baseOffset,
+    x: center.x + baseOffset,
+    y: center.y + baseOffset,
   }
 
   void (async () => {
@@ -231,7 +251,7 @@ export function pasteSelection(): void {
     const pastedObjects: FabricElement[] = []
     const pastedIdBySourceId = new Map<string, string>()
     await historyStore.runWithoutRecording(async () => {
-      for (const [index, item] of selectionClipboard.entries()) {
+      for (const [index, item] of items.entries()) {
         try {
           const eleType = item.eleType
           if (!eleType) {
@@ -272,8 +292,8 @@ export function pasteSelection(): void {
       }
     })
     commitPastedSelection(canvas, pastedObjects)
-    if (clipboardLayoutGroups.length > 0) {
-      const pastedGroupIds = clipboardLayoutGroups.map((clipboardLayoutGroup) => {
+    if (groups.length > 0) {
+      const pastedGroupIds = groups.map((clipboardLayoutGroup) => {
         const groupId = nanoid()
         const pastedGroup = remapLayoutGroupForPaste(
           clipboardLayoutGroup,
@@ -286,8 +306,8 @@ export function pasteSelection(): void {
         reflowLayoutGroup(groupId)
         return groupId
       })
-      if (clipboardLayoutGroups.length === 1
-        && selectionClipboard.length === clipboardLayoutGroups[0].members.length) {
+      if (groups.length === 1
+        && items.length === groups[0].members.length) {
         selectLayoutGroupProxy(pastedGroupIds[0])
       }
       historyStore.saveState('paste:layout-group')

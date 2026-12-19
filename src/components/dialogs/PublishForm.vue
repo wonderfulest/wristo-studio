@@ -6,6 +6,10 @@
       </div>
     </template>
     <p v-show="!activeSection || activeSection === 'listing'" v-if="aiPrices && (aiCapabilities.TAGS || aiCapabilities.DESCRIPTION || aiCapabilities.BANNER)" class="ai-credit-hint">{{ t('credits.aiCost', { tags: aiPrices.TAGS, description: aiPrices.DESCRIPTION, banner: aiPrices.BANNER }) }}</p>
+    <details v-if="designWarnings.length" open style="color:var(--el-color-warning); margin:10px 0">
+      <summary>Design checks · {{ designWarnings.length }}</summary>
+      <div v-for="(warning, index) in designWarnings" :key="index">{{ warning }}</div>
+    </details>
     <el-form ref="formRef" :model="form" :rules="rules" label-width="120px" class="go-live-form">
       <section v-show="!activeSection || activeSection === 'listing'" class="publish-content-group" data-publish-section="listing">
       <DescriptionLanguageTabs v-model="descriptionLanguage" :languages="descriptionLanguages" :fixed-languages="['en', 'zh']" :disabled="loading || generatingDescription" @add="addDescriptionLanguage" @remove="removeDescriptionLanguage" />
@@ -377,6 +381,7 @@ import type { Category } from '@/types/api/category'
 import ProductTagSelector from '@/components/common/ProductTagSelector.vue'
 import BundleSelector from '@/components/common/BundleSelector.vue'
 import ProductImagesEditor from '@/components/common/ProductImagesEditor.vue'
+import { inspectDesign } from '@/engine/services/inspectDesign'
 import { useI18n } from '@/i18n'
 import {
   buildGenerateDescriptionPayload,
@@ -451,6 +456,7 @@ const formReady = ref(false)
 const loading = ref(false)
 const downloadingImages = ref(false)
 const currentDesign = ref<Design | null>(null)
+const designWarnings = computed(() => inspectDesign(currentDesign.value?.configJson))
 const displayWeightDraft = ref<number | undefined>(20)
 const displayWeightSaving = ref(false)
 const savedDisplayWeight = computed(() => currentDesign.value?.product.storeWeight ?? 20)

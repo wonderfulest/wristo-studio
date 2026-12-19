@@ -41,11 +41,23 @@
       </ol>
     </section>
 
-    <div id="prg-installer-downloads" ref="downloadHeading" class="download-heading" tabindex="-1">
+    <section v-if="isMobileGuide" class="guide-section" data-test="mobile-install">
+      <ol class="steps">
+        <li v-for="(step, index) in ['save', activeAudience, 'connect', activeAudience + 'Sync']" :key="step">
+          <div class="step-number">{{ index + 1 }}</div>
+          <div>
+            <h3>{{ t(`prgInstallerGuide.mobile.${step}Title`) }}</h3>
+            <p>{{ t(`prgInstallerGuide.mobile.${step}Body`) }}</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <div v-if="!isMobileGuide" id="prg-installer-downloads" ref="downloadHeading" class="download-heading" tabindex="-1">
       <h2>{{ t('prgInstallerGuide.download') }}</h2>
       <p>{{ t(activeAudience === 'watch' ? 'prgInstallerGuide.downloadHint' : 'prgInstallerGuide.designerDownloadHint') }}</p>
     </div>
-    <el-tabs v-model="activePlatform" class="platform-tabs">
+    <el-tabs v-if="!isMobileGuide" v-model="activePlatform" class="platform-tabs">
       <el-tab-pane v-for="platform in platforms" :key="platform" :name="platform" :label="platformLabel(platform)">
         <section v-if="platform === 'mac'" class="download-card">
           <div>
@@ -156,7 +168,7 @@
       <p class="manual-note">{{ t('prgInstallerGuide.manualNote') }}</p>
     </section>
 
-    <div class="info-grid">
+    <div v-if="!isMobileGuide" class="info-grid">
       <section class="guide-section compact">
         <div class="section-heading">
           <span>03</span>
@@ -214,8 +226,9 @@ const scrollToDownloads = () => {
   target.focus({ preventScroll: true })
   target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' })
 }
-const audiences = ['watch', 'designer'] as const
+const audiences = ['watch', 'designer', 'wechat', 'ios'] as const
 const activeAudience = ref<(typeof audiences)[number]>('watch')
+const isMobileGuide = computed(() => activeAudience.value === 'wechat' || activeAudience.value === 'ios')
 const platforms: PrgInstallerPlatform[] = ['windows', 'mac']
 const releases = ref(getPrgInstallerReleases())
 const macReleases = ref<Partial<Record<MacPrgInstallerArch, PrgInstallerRelease>>>({})

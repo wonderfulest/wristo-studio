@@ -66,6 +66,17 @@ beforeEach(() => {
 })
 
 describe('PRG Installer guide', () => {
+  it.each(['wechat', 'ios'])('shows %s sync steps without desktop downloads', async audience => {
+    const page = wrapper()
+    await page.get(`[data-test="audience-${audience}"]`).trigger('click')
+    const guide = page.get('[data-test="mobile-install"]')
+    expect(guide.findAll('li')).toHaveLength(4)
+    expect(guide.text()).toContain(`prgInstallerGuide.mobile.${audience}SyncBody`)
+    expect(page.find('#prg-installer-downloads').exists()).toBe(false)
+    await page.get('[data-test="audience-watch"]').trigger('click')
+    expect(page.find('#prg-installer-downloads').exists()).toBe(true)
+  })
+
   it('defaults to watch installation without simulator setup and switches between audiences', async () => {
     const page = wrapper()
     expect(page.text()).toContain('prgInstallerGuide.platformMac')

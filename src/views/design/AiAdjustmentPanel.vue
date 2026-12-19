@@ -12,7 +12,7 @@
         <template v-if="pending.job?.status === 'succeeded' && pending.job.result">
           <p>{{ pending.job.result.summary }}</p>
           <div v-if="pending.job.result.designName !== undefined" class="operation-preview" aria-label="Watch face name preview"><strong>Watch face name</strong><span>{{ pending.request.designName || 'Untitled' }} → {{ pending.job.result.designName }}</span></div>
-          <div class="changes" aria-label="Adjustment preview"><div v-for="change in pending.job.result.changes" :key="change.id"><strong>{{ elementName(change.id) }}</strong><dl><template v-for="(value, key) in change.patch" :key="key"><dt>{{ fieldLabel(String(key)) }}</dt><dd><span>{{ oldValue(change.id, String(key)) }}</span> → <b>{{ value }}</b></dd></template></dl></div></div>
+          <div class="changes" aria-label="Adjustment preview"><div v-for="change in pending.job.result.changes" :key="change.id"><label><input v-if="pending.job.result.changes.length > 1" type="checkbox" :checked="!excluded.includes(change.id)" :disabled="applying" @change="toggleChange(change.id)" /> <strong>{{ elementName(change.id) }}</strong></label><dl><template v-for="(value, key) in change.patch" :key="key"><dt>{{ fieldLabel(String(key)) }}</dt><dd><span>{{ oldValue(change.id, String(key)) }}</span> → <b>{{ value }}</b></dd></template></dl></div></div>
           <div v-for="addition in pending.job.result.additions || []" :key="addition.id" class="operation-preview"><strong>Add {{ addition.layerName || addition.eleType }}</strong><span>{{ addition.eleType }} · {{ weatherLabels[addition.weather || 'always'] }}</span><dl><template v-for="(value, key) in addition.fields" :key="key"><dt>{{ fieldLabel(String(key)) }}</dt><dd>{{ value }}</dd></template></dl></div>
           <div v-for="id in pending.job.result.removals || []" :key="id" class="operation-preview">Remove {{ elementName(id) }}</div>
           <div v-for="rule in pending.job.result.weatherRules || []" :key="rule.id" class="operation-preview">{{ elementName(rule.id) }} · Show: {{ weatherLabels[rule.weather] }}</div>
@@ -204,12 +204,20 @@ async function send() {
   } catch (cause) { if (current === generation) error.value = cause instanceof Error ? cause.message : 'Unable to prepare the current design.' }
   finally { if (current === generation) submitting.value = false }
 }
+const excluded = ref<string[]>([])
+watch(() => pending.value?.id, () => { excluded.value = [] })
+function toggleChange(id: string) {
+  excluded.value = excluded.value.includes(id) ? excluded.value.filter(key => key !== id) : [...excluded.value, id]
+}
 async function apply() {
   if (!pending.value?.job?.result || applying.value) return
   applying.value = true; error.value = ''
   const current = generation
   try {
-    await props.applyResult(pending.value, pending.value.job.result)
+    const result = pending.value.job.result
+    const changes = result.changes.filter(change => !excluded.value.includes(change.id))
+    if (!changes.length && !result.designName && !result.additions?.length && !result.removals?.length && !result.weatherRules?.length) throw Error('Select at least one change.')
+    await props.applyResult(pending.value, excluded.value.length ? { ...result, changes } : result)
     if (current !== generation) return
     finish(true)
   } catch (cause) { if (current === generation) error.value = cause instanceof Error ? cause.message : 'Unable to apply the adjustment.' }

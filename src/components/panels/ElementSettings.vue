@@ -9,6 +9,7 @@
       <div class="element-type">
         <Icon :icon="getElementIcon(activeElement?.eleType || '')" class="element-icon" />
         <span class="type-name">{{ getElementTypeName(activeElement) }}</span>
+        <small style="margin-left:auto" v-if="activeConfig">X {{ Math.round(Number(activeConfig.left ?? activeElement?.left)) }} · Y {{ Math.round(Number(activeConfig.top ?? activeElement?.top)) }}</small>
       </div>
     </div>
     <component 

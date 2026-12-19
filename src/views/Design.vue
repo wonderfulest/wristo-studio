@@ -20,6 +20,7 @@
     <CreateProjectDialog ref="createProjectDialog" :error="entryError" @retry="openEditorEntry" @cancel="router.push('/designs')" :width="designStore.designSpec.width" :height="designStore.designSpec.height" :canvas-version="() => draftRevision" :import-file="importNewProjectAi" />
     <!-- 编辑器更新日志 -->
     <ChangelogDialog ref="changelogDialog" />
+    <EditorTools v-if="baseStore.id && !baseStore.designLoading" :key="draftOwner() + '/' + baseStore.id" :owner="String(draftOwner())" :status="draftStorageError ? 'error' : dirtyStatus ? 'editing' : draftSaving ? 'saving' : savedStatus" :disabled="aiAdjustment.applying.value" />
     <div class="editor-workspace">
       <!-- 左侧面板 -->
       <div class="left-panel" :style="{ width: `${leftPanelWidth}px` }">
@@ -107,6 +108,7 @@ import { ElMessageBox } from 'element-plus'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import emitter from '@/utils/eventBus'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
+import EditorTools from './design/EditorTools.vue'
 import { useCanvas } from '@/composables/useCanvas'
 import { useExportStore } from '@/stores/exportStore'
 import { useEditorStore } from '@/stores/editorStore'
@@ -216,7 +218,14 @@ const getDraftDeviceKey = (): string => String(
 )
 let draftWriteQueue: Promise<unknown> = Promise.resolve()
 const draftStorageError = ref('')
-let draftSaving = 0
+const draftSaving = ref(0)
+const dirtyStatus = ref(false)
+const savedStatus = ref('ready')
+function markDraftDirty() {
+  dirtyStatus.value = true
+  savedStatus.value = 'ready'
+  draftAutosave.markDirty()
+}
 let latestDraftSavedAt = 0
 let latestDraftRevision: string | undefined
 let draftChangeTimer: ReturnType<typeof setTimeout> | undefined
@@ -228,11 +237,11 @@ const persistLocalDraft = (): void => {
     const id = loadedDesignId
     const owner = draftOwner()
     const name = designStore.watchFaceName
-    draftSaving += 1
+    draftSaving.value += 1
     draftWriteQueue = Promise.all([draftWriteQueue.catch(() => undefined), writeLocalProject(id, config)])
       .then(() => { rememberDraft(id, name, Date.now(), owner); draftStorageError.value = '' })
-      .catch(error => { draftAutosave.markDirty(); draftStorageError.value = localStorageError(error); console.error(error) })
-      .finally(() => { draftSaving -= 1 })
+      .catch(error => { markDraftDirty(); draftStorageError.value = localStorageError(error); console.error(error) })
+      .finally(() => { draftSaving.value -= 1 })
     return
   }
   const id = loadedDesignId
@@ -243,7 +252,7 @@ const persistLocalDraft = (): void => {
   latestDraftSavedAt = savedAt
   const revision = crypto.randomUUID()
   latestDraftRevision = revision
-  draftSaving += 1
+  draftSaving.value += 1
   // Capture while object URLs are still valid; serialize writes to prevent stale completion.
   const serializedConfig = JSON.stringify(config)
   const fonts = Array.from(new Map([...useFontStore().serverFonts, ...packageFonts]).values())
@@ -260,16 +269,19 @@ const persistLocalDraft = (): void => {
     rememberDraft(id, name, savedAt, owner)
     draftStorageError.value = ''
   }).catch((error) => {
-    draftAutosave.markDirty()
+    markDraftDirty()
     draftStorageError.value = localStorageError(error)
     console.error('Failed to save local project assets:', error)
-  }).finally(() => { draftSaving -= 1 })
+  }).finally(() => { draftSaving.value -= 1 })
 }
 const draftAutosave = createLocalDesignDraftAutosave(persistLocalDraft)
 const saveDirtyDraft = (): void => {
   if (aiAdjustment.applying.value) return
   try {
-    draftAutosave.saveIfDirty()
+    if (draftAutosave.saveIfDirty()) {
+      dirtyStatus.value = false
+      if (draftSaving.value) savedStatus.value = 'local'
+    }
   } catch (error) {
     draftStorageError.value = localStorageError(error)
     console.error('Failed to save local design draft:', error)
@@ -285,12 +297,14 @@ const flushBeforeNavigation = async (): Promise<boolean> => {
 onBeforeRouteLeave(flushBeforeNavigation)
 onBeforeRouteUpdate(flushBeforeNavigation)
 const startDraftTracking = (designId: string): void => {
+  savedStatus.value = 'ready'
+  dirtyStatus.value = false
   loadedDesignId = designId
   stopElementDataSubscription?.()
   const markChanged = () => {
     if (baseStore.designLoading) return
     draftRevision += 1
-    draftAutosave.markDirty()
+    markDraftDirty()
     clearTimeout(draftChangeTimer)
     draftChangeTimer = setTimeout(saveDirtyDraft, 500)
   }
@@ -464,7 +478,7 @@ const {
   },
   onDesignImported: () => {
     draftRevision += 1
-    draftAutosave.markDirty()
+    markDraftDirty()
     saveDirtyDraft()
   },
 })
@@ -522,7 +536,7 @@ const importNewProjectAi = async (file: File, automatic: boolean, _projectId: st
   const imported = await importAiWatchface(file, automatic, newProjectTargetId, revision)
   if (imported) {
     designStore.setAppLanguage(newProjectLanguage)
-    draftAutosave.markDirty()
+    markDraftDirty()
     saveDirtyDraft()
   }
   return imported
@@ -544,7 +558,7 @@ const unregisterBeforeLogin = registerBeforeStudioLogin(async () => {
 const handleBeforeUnload = (event: BeforeUnloadEvent): void => {
   const dirty = draftAutosave.isDirty()
   saveDirtyDraft()
-  if (dirty || draftSaving) { event.preventDefault(); event.returnValue = '' }
+  if (dirty || draftSaving.value) { event.preventDefault(); event.returnValue = '' }
 }
 const handleDesignSaveStarted = (input: any): void => {
   if (input?.designId !== loadedDesignId) return
@@ -559,6 +573,8 @@ const handleDesignSaved = (input: any): void => {
     saveDirtyDraft()
     return
   }
+  savedStatus.value = isLocalProject(loadedDesignId) ? 'local' : 'cloud'
+  dirtyStatus.value = false
   draftAutosave.markClean()
   clearTimeout(draftChangeTimer)
   const key = buildLocalDesignDraftKey(loadedDesignId, getDraftDeviceKey())
@@ -574,7 +590,7 @@ const handleDesignSaved = (input: any): void => {
 
 const handleLocalDesignPromoted = ({ designId }: { designId: string }) => {
   startDraftTracking(designId)
-  draftAutosave.markDirty()
+  markDraftDirty()
   saveDirtyDraft()
   void router.replace({ path: '/design', query: { id: designId } })
 }
