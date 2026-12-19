@@ -197,6 +197,8 @@ const { locale, t } = useI18n()
 const plansSectionRef = ref<HTMLElement | null>(null)
 const checkoutSectionRef = ref<HTMLElement | null>(null)
 const backendPlans = ref<StudioMembershipPlan[]>([])
+let checkoutDisposed = false
+let checkoutOpen = false
 const loadingPlanCode = ref<string | null>(null)
 const selectedPlanCode = ref<string | null>(null)
 const inlineCheckoutPlan = ref<PlanCard | null>(null)
@@ -471,7 +473,7 @@ const isPlanActionDisabled = (plan: PlanCard) => {
 }
 
 const selectPlan = async (plan: PlanCard) => {
-  if (isPlanActionDisabled(plan)) return
+  if (checkoutDisposed || loadingPlanCode.value !== null || isPlanActionDisabled(plan)) return
   selectedPlanCode.value = plan.code
   if (inlineCheckoutPlan.value) {
     await updateInlineCheckout(plan)
@@ -575,6 +577,8 @@ const handlePaddleEvent = async (event: any) => {
     }
   }
   if (event.name === 'checkout.closed' || event.name === 'checkout.error') {
+    checkoutOpen = false
+    inlineCheckoutPlan.value = null
     loadingPlanCode.value = null
   }
 }
@@ -616,7 +620,7 @@ const resetCheckoutTotals = () => {
 }
 
 const openInlineCheckout = (checkout: any, plan: PlanCard) => {
-  checkout.open(buildInlineCheckoutOpenRequest(plan))
+  return checkout.open(buildInlineCheckoutOpenRequest(plan))
 }
 
 const updateInlineCheckout = async (plan: PlanCard) => {
@@ -633,39 +637,51 @@ const updateInlineCheckout = async (plan: PlanCard) => {
     return
   }
 
-  const hasOpenInlineCheckout = Boolean(inlineCheckoutPlan.value)
+  const email = userStore.userInfo.email
+  loadingPlanCode.value = plan.code
   inlineCheckoutPlan.value = plan
   resetCheckoutTotals()
   await nextTick()
+  if (checkoutDisposed) return
   scrollToCheckout()
-  loadingPlanCode.value = plan.code
 
   try {
     await loadPaddle()
+    if (checkoutDisposed) return
+    if (email !== userStore.userInfo?.email) {
+      inlineCheckoutPlan.value = null
+      loadingPlanCode.value = null
+      checkoutOpen = false
+      return
+    }
     const win = window as any
     const checkout = win.Paddle?.Checkout
     if (!checkout) {
       throw new Error('Paddle checkout is unavailable')
     }
-    if (hasOpenInlineCheckout && checkout.updateCheckout) {
+    if (checkoutOpen && checkout.updateCheckout) {
       await checkout.updateCheckout(buildCheckoutRequest(plan))
       return
     }
-    if (checkout.close) {
+    if (checkoutOpen && checkout.close) {
       checkout.close()
     }
     if (!checkout.open) {
       throw new Error('Paddle checkout is unavailable')
     }
+    checkoutOpen = true
     await openInlineCheckout(checkout, plan)
   } catch (error) {
+    if (checkoutDisposed) return
+    checkoutOpen = false
+    inlineCheckoutPlan.value = null
     loadingPlanCode.value = null
     ElMessageBox.alert(t('membership.checkoutLoadFailed'), t('common.tip'))
   }
 }
 
 const handleCheckout = async (plan: (typeof plans.value)[number]) => {
-  if (isPlanActionDisabled(plan)) {
+  if (checkoutDisposed || loadingPlanCode.value !== null || isPlanActionDisabled(plan)) {
     if (hasActivePaidMembership.value && plan.code !== 'free' && plan.code !== currentLevel.value) {
       ElMessage.info(t('membership.alreadySubscribed'))
     }
@@ -676,7 +692,7 @@ const handleCheckout = async (plan: (typeof plans.value)[number]) => {
 }
 
 const removePaddleListener = onPaddleEvent(handlePaddleEvent)
-onUnmounted(() => { removePaddleListener(); (window as any).Paddle?.Checkout?.close() })
+onUnmounted(() => { checkoutDisposed = true; removePaddleListener(); (window as any).Paddle?.Checkout?.close() })
 
 onMounted(async () => {
   await Promise.allSettled([
