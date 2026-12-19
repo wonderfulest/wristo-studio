@@ -91,6 +91,12 @@ export function applyBitmapRecipePreview(
   applyFabricRecipePreviewPropsToObject(object, resolved.bitmapRecipePreview, fill)
 }
 
+// Offscreen exports must wait for the atlas as well as document.fonts.
+const pendingPreviews = new Set<Promise<void>>()
+export async function waitForBitmapPreviews(): Promise<void> {
+  while (pendingPreviews.size) await Promise.all([...pendingPreviews])
+}
+
 function applyResolvedFontRenderer(
   object: any,
   resolved: ResolvedTextPreviewFont,
@@ -113,7 +119,7 @@ function applyResolvedFontRenderer(
     return
   }
 
-  void applyFabricBitmapFontPreview(object, {
+  const pending = applyFabricBitmapFontPreview(object, {
     ...assets,
     color: typeof fill === 'string' ? fill : assets.color,
   }, {}, { fallbackToText }).then(() => {
@@ -126,7 +132,8 @@ function applyResolvedFontRenderer(
   }).catch((error) => {
     if (object[previewGeneration] !== generation) return
     console.error('Failed to apply BMFont canvas preview', error)
-  })
+  }).finally(() => pendingPreviews.delete(pending))
+  pendingPreviews.add(pending)
 }
 
 function applyCurrentElementPreviewFontMode(
