@@ -1,12 +1,16 @@
 <template>
-  <div class="tools" @keydown.stop>
+  <div class="tools">
     <span role="status">{{ labels[status] }}</span>
     <button v-for="(title, i) in titles" :key="title" :disabled="disabled" @click="open(i)">{{ title }}</button>
     <el-dialog v-model="visible" :title="titles[tab]" width="min(860px,92vw)" append-to-body destroy-on-close>
-      <div class="contents" @keydown.stop>
+      <div class="contents" @keydown.stop @keydown.esc.prevent="visible = false">
         <p v-if="error" role="alert">{{ error }}</p>
         <template v-if="tab === 0">
           <p>{{ zh ? '本次编辑的最近 100 步，可通过重做返回。' : 'Last 100 steps in this session. Use Redo to move forward.' }}</p>
+          <div class="row">
+            <el-button :disabled="disabled || !history.canUndo()" @click="history.undo()">{{ zh ? '撤销' : 'Undo' }}</el-button>
+            <el-button :disabled="disabled || !history.canRedo()" @click="history.redo()">{{ zh ? '重做' : 'Redo' }}</el-button>
+          </div>
           <div v-for="(row, i) in history.timeline" :key="row.index" class="row">
             <span>{{ row.index + 1 }} · {{ row.recordedAt && new Date(row.recordedAt).toLocaleTimeString() }} · {{ row.action || (zh ? '画布' : 'Canvas') }}</span>
             <el-button :disabled="!i || history.isRestoring || disabled" @click="restore(row.index)">{{ i ? (zh ? '恢复' : 'Restore') : zh ? '当前' : 'Current' }}</el-button>
@@ -51,8 +55,17 @@ const { locale } = useI18n()
 const zh = computed(() => locale.value.startsWith('zh'))
 const labels = computed<Record<string, string>>(() =>
   zh.value
-    ? { ready: '就绪', editing: '编辑中', saving: '正在保存到本地', local: '已保存到本地', cloud: '云端已保存', error: '本地保存失败' }
-    : { ready: 'Ready', editing: 'Editing', saving: 'Saving locally…', local: 'Saved locally', cloud: 'Saved to cloud', error: 'Local save failed' }
+    ? { syncing: '正在保存到云端', failed: '云端保存失败，请重试', ready: '就绪', editing: '编辑中', saving: '正在保存到本地', local: '已保存到本地', cloud: '云端已保存', error: '本地保存失败' }
+    : {
+        syncing: 'Saving to cloud…',
+        failed: 'Cloud save failed · retry Save',
+        ready: 'Ready',
+        editing: 'Editing',
+        saving: 'Saving locally…',
+        local: 'Saved locally',
+        cloud: 'Saved to cloud',
+        error: 'Local save failed'
+      }
 )
 const titles = computed(() => (zh.value ? ['历史版本', '多尺寸预览', '我的组件'] : ['History', 'Screen sizes', 'My components']))
 const history = useHistoryStore(),
@@ -66,6 +79,7 @@ const fullSize = ref(0)
 const frames = ref<{ width: number; height: number; url: string }[]>([])
 type Part = { name: string; data: SavedSelection }
 const library = shallowRef<Part[]>([])
+let libraryRevision: string | null = null
 const key = computed(() => 'studio:components:v1:' + props.owner)
 function open(i: number) {
   tab.value = i
@@ -75,7 +89,14 @@ function open(i: number) {
   frames.value = []
   library.value = []
   try {
-    if (i === 2) library.value = JSON.parse(localStorage.getItem(key.value) || '[]')
+    if (i === 2) {
+      libraryRevision = localStorage.getItem(key.value)
+      const parts = JSON.parse(libraryRevision || '[]')
+      if (!Array.isArray(parts) || parts.some((part) => !Array.isArray(part?.data?.items) || !part.data.center || !Array.isArray(part.data.groups))) {
+        throw Error('Invalid component library')
+      }
+      library.value = parts
+    }
     if (i !== 1) return
     const canvas = canvasStore.canvas
     if (!canvas) throw Error('Canvas unavailable')
@@ -95,7 +116,10 @@ async function restore(index: number) {
   else error.value = 'Restore failed'
 }
 function commit(parts: Part[]) {
-  localStorage.setItem(key.value, JSON.stringify(parts))
+  if (localStorage.getItem(key.value) !== libraryRevision) throw Error(zh.value ? '组件库已更改，请重新打开。' : 'Library changed in another tab. Reopen My components.')
+  const encoded = JSON.stringify(parts)
+  localStorage.setItem(key.value, encoded)
+  libraryRevision = encoded
   library.value = parts
 }
 function save() {
@@ -119,6 +143,7 @@ function remove(index: number) {
   }
 }
 function insert(data: SavedSelection) {
+  if (props.disabled || history.isRestoring) return
   pasteSelection(structuredClone(data))
   visible.value = false
 }
@@ -149,7 +174,11 @@ button {
   padding: 5px 9px;
   cursor: pointer;
 }
-button:hover {
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button:not(:disabled):hover {
   background: var(--el-fill-color);
 }
 .contents {

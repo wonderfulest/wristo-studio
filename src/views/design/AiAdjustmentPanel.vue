@@ -16,8 +16,9 @@
           <div v-for="addition in pending.job.result.additions || []" :key="addition.id" class="operation-preview"><strong>Add {{ addition.layerName || addition.eleType }}</strong><span>{{ addition.eleType }} · {{ weatherLabels[addition.weather || 'always'] }}</span><dl><template v-for="(value, key) in addition.fields" :key="key"><dt>{{ fieldLabel(String(key)) }}</dt><dd>{{ value }}</dd></template></dl></div>
           <div v-for="id in pending.job.result.removals || []" :key="id" class="operation-preview">Remove {{ elementName(id) }}</div>
           <div v-for="rule in pending.job.result.weatherRules || []" :key="rule.id" class="operation-preview">{{ elementName(rule.id) }} · Show: {{ weatherLabels[rule.weather] }}</div>
+          <p v-if="pending.job.result.changes.length > 1" class="hint" role="status">{{ pending.job.result.changes.length - excluded.length }} of {{ pending.job.result.changes.length }} element edits selected. Other listed operations will also apply.</p>
           <p class="hint">Review these changes before applying. Applying does not cost extra.</p>
-          <div class="actions"><el-button type="primary" :loading="applying" @click="apply">Apply</el-button><el-button :disabled="applying" @click="discard">Discard</el-button></div>
+          <div class="actions"><el-button type="primary" :loading="applying" :disabled="!hasEdits(pending.job.result)" @click="apply">Apply</el-button><el-button :disabled="applying" @click="discard">Discard</el-button></div>
         </template>
         <p v-if="pending.job?.status === 'failed'" class="hint">No valid adjustment was delivered. Any charged credits have been returned. Try a more specific request using the supported controls.</p>
         <p v-if="pending.job?.status === 'refund_pending'" class="hint">The adjustment failed. Your refund is being processed.</p>
@@ -209,6 +210,9 @@ watch(() => pending.value?.id, () => { excluded.value = [] })
 function toggleChange(id: string) {
   excluded.value = excluded.value.includes(id) ? excluded.value.filter(key => key !== id) : [...excluded.value, id]
 }
+function hasEdits(result: AdjustmentResult) {
+  return !!(result.changes.some(change => !excluded.value.includes(change.id)) || result.designName || result.additions?.length || result.removals?.length || result.weatherRules?.length)
+}
 async function apply() {
   if (!pending.value?.job?.result || applying.value) return
   applying.value = true; error.value = ''
@@ -216,7 +220,7 @@ async function apply() {
   try {
     const result = pending.value.job.result
     const changes = result.changes.filter(change => !excluded.value.includes(change.id))
-    if (!changes.length && !result.designName && !result.additions?.length && !result.removals?.length && !result.weatherRules?.length) throw Error('Select at least one change.')
+    if (!hasEdits(result)) throw Error('Select at least one change.')
     await props.applyResult(pending.value, excluded.value.length ? { ...result, changes } : result)
     if (current !== generation) return
     finish(true)

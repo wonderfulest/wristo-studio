@@ -303,8 +303,6 @@ const isOperationLocked = ref(false)
 // 定时轮训保存配置，只需要保存 name, kpayId, configJson 即可
 const saveConfig = async (options = {}) => {
   if (!userStore.isAuthenticated || isLocalProject(baseStore.id)) return ''
-  const saveToken = crypto.randomUUID()
-  emitter.emit('design-save-started', { designId: baseStore.id, saveToken })
   if (router.currentRoute.value.path !== '/design') {
     messageStore.error(t('export.notDesignPage'))
     return
@@ -314,6 +312,8 @@ const saveConfig = async (options = {}) => {
     return
   }
 
+  const saveToken = crypto.randomUUID()
+  emitter.emit('design-save-started', { designId: baseStore.id, saveToken })
   try {
     const config = baseStore.generateConfig({
       validateBindings: options.validateBindings ?? true,
@@ -332,8 +332,11 @@ const saveConfig = async (options = {}) => {
     emitter.emit('design-saved', { designId: baseStore.id, saveToken })
     return baseStore.id
   } catch (error) {
+    emitter.emit('design-save-failed', { saveToken })
     console.error('Auto save failed', error)
     return ''
+  } finally {
+    emitter.emit('design-save-ended', { saveToken })
   }
 }
 
@@ -341,6 +344,7 @@ const saveConfig = async (options = {}) => {
 const uploadApp = async () => {
   if (uploading.value || isOperationLocked.value) return -1
   isOperationLocked.value = true
+  const saveToken = crypto.randomUUID()
   try {
     if (!userStore.isAuthenticated) {
       await redirectToSsoLogin('studio')
@@ -353,16 +357,16 @@ const uploadApp = async () => {
       else throw error
       return -1
     }
-    return await uploadAuthenticatedApp()
+    return await uploadAuthenticatedApp(saveToken)
   } catch (error) {
     showErrorOnce(error, error?.message || t('export.loadDesignFailed'))
     return -1
   } finally {
+    emitter.emit('design-save-ended', { saveToken })
     isOperationLocked.value = false
   }
 }
-const uploadAuthenticatedApp = async () => {
-  const saveToken = crypto.randomUUID()
+const uploadAuthenticatedApp = async (saveToken) => {
   emitter.emit('design-save-started', { designId: baseStore.id, saveToken })
   // 检查应用名称
   if (!baseStore.watchFaceName) {
@@ -512,6 +516,7 @@ const uploadAuthenticatedApp = async () => {
     }, 1000)
     return 0
   } catch (error) {
+    emitter.emit('design-save-failed', { saveToken })
     console.error('Configuration upload failed:', error)
     currentStatus = t('editor.uploadFailedWithReason', { reason: error.message || t('common.unknown') })
     currentProgress = 0

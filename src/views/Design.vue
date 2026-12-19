@@ -20,7 +20,7 @@
     <CreateProjectDialog ref="createProjectDialog" :error="entryError" @retry="openEditorEntry" @cancel="router.push('/designs')" :width="designStore.designSpec.width" :height="designStore.designSpec.height" :canvas-version="() => draftRevision" :import-file="importNewProjectAi" />
     <!-- 编辑器更新日志 -->
     <ChangelogDialog ref="changelogDialog" />
-    <EditorTools v-if="baseStore.id && !baseStore.designLoading" :key="draftOwner() + '/' + baseStore.id" :owner="String(draftOwner())" :status="draftStorageError ? 'error' : dirtyStatus ? 'editing' : draftSaving ? 'saving' : savedStatus" :disabled="aiAdjustment.applying.value" />
+    <EditorTools v-if="baseStore.id && !baseStore.designLoading" :key="draftOwner() + '/' + baseStore.id" :owner="String(draftOwner())" :status="draftStorageError ? 'error' : saveRevisions.size ? 'syncing' : cloudError ? 'failed' : dirtyStatus ? 'editing' : draftSaving ? 'saving' : savedStatus" :disabled="aiAdjustment.applying.value" />
     <div class="editor-workspace">
       <!-- 左侧面板 -->
       <div class="left-panel" :style="{ width: `${leftPanelWidth}px` }">
@@ -209,7 +209,14 @@ const chooseUnsavedDesign = async (draft: UnsavedDesign): Promise<'resume' | 'ne
 }
 
 let draftRevision = 0
-const saveRevisions = new Map<string, number>()
+const saveRevisions = ref(new Map<string, number>())
+const cloudError = ref(false)
+function handleSaveFailed(input: {saveToken: string}) {
+  if (saveRevisions.value.has(input.saveToken)) cloudError.value = true
+}
+function handleSaveEnded(input: {saveToken: string}) {
+  saveRevisions.value.delete(input.saveToken)
+}
 const getDraftDeviceKey = (): string => String(
   userStore.editorDevice?.deviceId
   || userStore.editorDevice?.hardwarePartNumber
@@ -300,6 +307,8 @@ const startDraftTracking = (designId: string): void => {
   savedStatus.value = 'ready'
   dirtyStatus.value = false
   loadedDesignId = designId
+  saveRevisions.value.clear()
+  cloudError.value = false
   stopElementDataSubscription?.()
   const markChanged = () => {
     if (baseStore.designLoading) return
@@ -562,13 +571,14 @@ const handleBeforeUnload = (event: BeforeUnloadEvent): void => {
 }
 const handleDesignSaveStarted = (input: any): void => {
   if (input?.designId !== loadedDesignId) return
-  saveRevisions.set(input.saveToken, draftRevision)
+  cloudError.value = false
+  saveRevisions.value.set(input.saveToken, draftRevision)
 }
 const handleDesignSaved = (input: any): void => {
   const designId = typeof input === 'string' ? input : input?.designId
   if (!loadedDesignId || String(designId) !== loadedDesignId) return
-  const savedRevision = saveRevisions.get(input?.saveToken)
-  saveRevisions.delete(input?.saveToken)
+  const savedRevision = saveRevisions.value.get(input?.saveToken)
+  saveRevisions.value.delete(input?.saveToken)
   if (savedRevision === undefined || savedRevision !== draftRevision) {
     saveDirtyDraft()
     return
@@ -619,6 +629,8 @@ onMounted(() => {
   setupAutoSave()
   window.addEventListener('beforeunload', handleBeforeUnload)
   emitter.on('design-save-started', handleDesignSaveStarted as any)
+  emitter.on('design-save-failed', handleSaveFailed as any)
+  emitter.on('design-save-ended', handleSaveEnded as any)
   emitter.on('design-saved', handleDesignSaved as any)
   emitter.on('local-design-promoted', handleLocalDesignPromoted as any)
 
@@ -648,6 +660,8 @@ onBeforeUnmount(() => {
   stopElementDataSubscription = null
   emitter.off('import-wrt-design', importUserWrt as any)
   emitter.off('design-save-started', handleDesignSaveStarted as any)
+  emitter.off('design-save-failed', handleSaveFailed as any)
+  emitter.off('design-save-ended', handleSaveEnded as any)
   emitter.off('design-saved', handleDesignSaved as any)
   emitter.off('local-design-promoted', handleLocalDesignPromoted as any)
   window.removeEventListener('beforeunload', handleBeforeUnload)

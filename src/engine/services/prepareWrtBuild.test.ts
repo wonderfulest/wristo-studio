@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn() }))
 vi.mock('@/api/wristo/design', () => ({ designApi: { getDesignByUid: mocks.get } }))

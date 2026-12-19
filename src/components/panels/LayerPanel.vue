@@ -12,6 +12,7 @@
         </button>
       </div>
       <input v-model.trim="search" type="search" class="layer-search" :placeholder="locale.startsWith('zh') ? '搜索图层或分组' : 'Search layers or groups'" @keydown.stop />
+      <p v-if="search && !panelItems.some(matchesSearch)" role="status">{{ locale.startsWith('zh') ? '未找到匹配的图层' : 'No matching layers' }}</p>
       <draggable :disabled="!!search"
         :list="panelItems"
         class="layers-list"
@@ -29,7 +30,7 @@
               :class="{ 'layer-group-selected': isGroupActived(item) }"
               role="button"
               tabindex="0"
-              :aria-expanded="item.isExpanded"
+              :aria-expanded="!!search || item.isExpanded"
               @click.stop="selectLayerGroup(item)"
               @keydown.enter.prevent="selectLayerGroup(item)"
               @keydown.space.prevent="selectLayerGroup(item)"
@@ -61,9 +62,9 @@
                 <el-icon><Delete /></el-icon>
               </button>
             </div>
-            <div v-if="item.isExpanded" class="layer-group-members">
+            <div v-if="search || item.isExpanded" class="layer-group-members">
               <div
-                v-for="layer in item.members"
+                v-for="layer in matchingMembers(item)"
                 :key="layer.id"
                 class="layer-row layer-group-member"
                 :class="{
@@ -224,8 +225,14 @@ const panelLayers = ref<LayerElement[]>([])
 const search = ref('')
 function matchesSearch(item: LayerPanelItem) {
   if (!search.value) return true
-  const names = item.kind === 'group' ? [getGroupDisplayName(item), ...item.members.map(getLayerDisplayName)] : [getLayerDisplayName(item.layer)]
-  return names.some(name => name.toLowerCase().includes(search.value.toLowerCase()))
+  return item.kind === 'group' ? matchingMembers(item).length > 0 : matchesLayer(item.layer)
+}
+function matchesLayer(layer: LayerElement) {
+  return [getLayerDisplayName(layer), layer.eleType, layer.id].some(value => String(value ?? '').toLowerCase().includes(search.value.toLowerCase()))
+}
+function matchingMembers(item: LayerPanelGroupItem) {
+  if (!search.value || getGroupDisplayName(item).toLowerCase().includes(search.value.toLowerCase())) return item.members
+  return item.members.filter(matchesLayer)
 }
 const panelItems = ref<LayerPanelItem[]>([])
 const expandedGroupKeys = ref(new Set<string>())

@@ -38,15 +38,12 @@ export function attachKeyboardShortcuts({ isInEditor }: KeyboardManagerDeps): vo
       'ctrl+p',
       'ctrl+s',
       'ctrl+w',
-      'ctrl+z',
-      'ctrl+y',
       'command+d',
       'command+f',
       'command+h',
       'command+p',
       'command+s',
       'command+w',
-      'command+y',
     ]
 
     const key = e.key.toLowerCase()
@@ -66,7 +63,10 @@ export function attachKeyboardShortcuts({ isInEditor }: KeyboardManagerDeps): vo
   // 调整 Mousetrap 在编辑器中的 stopCallback 行为
   originalStop = Mousetrap.stopCallback
   Mousetrap.stopCallback = (e: KeyboardEvent, element: Element, combo: string) => {
-    if (isInEditor()) return false
+    if (isInEditor()) {
+      if ((element as HTMLElement)?.isContentEditable || element?.closest?.('input, textarea, select, [role="dialog"]')) return true
+      return false
+    }
     return originalStop ? originalStop(e, element, combo) : false
   }
 

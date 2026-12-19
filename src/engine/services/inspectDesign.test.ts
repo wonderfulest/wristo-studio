@@ -15,3 +15,13 @@ it('accepts current and legacy elements and rejects malformed data', () => {
   expect(inspectDesign('{')).toHaveLength(1)
   expect(inspectDesign({ elements: [{ id: 'a', eleType: 'data' }, { id: 'a', fontSize: -1 }, null] })).toHaveLength(5)
 })
+it('rejects blank coordinates and invalid opacity without rejecting transparent layers', () => {
+  expect(
+    inspectDesign({
+      elements: [
+        { id: 'a', eleType: 'rectangle', left: ' ', opacity: 1.5 },
+        { id: 'b', eleType: 'text', opacity: 0 }
+      ]
+    })
+  ).toEqual(['a · Invalid left', 'a · Invalid opacity'])
+})
