@@ -61,6 +61,17 @@ for (const unit of catalog.unitDefinitions) {
 const option = catalog.dataTypeOptions[0]
 
 describe('canonical metric label and unit resolvers', () => {
+  it('uses the requested weather pressure label length', () => {
+    const pressure = {
+      ...option, metricSymbol: ':FIELD_TYPE_WEATHER_PRESSURE', unitKey: 'pressure',
+      label: { eng: { short: 'Bar', medium: 'Barom', long: 'Barometer' }, zhs: '天气气压' },
+    }
+    expect(resolveMetricLabel(pressure, 'en', 'short')).toBe('Bar')
+    expect(resolveMetricLabel(pressure, 'en', 'medium')).toBe('Barom')
+    expect(resolveMetricLabel(pressure, 'en', 'long')).toBe('Barometer')
+    expect(resolveMetricLabel(pressure, 'zh')).toBe('天气气压')
+  })
+
   it('reads watchface labels only from canonical label', () => {
     expect(resolveMetricLabel(option, 'zh')).toBe('距离')
     expect(resolveMetricLabel(option, 'en', 'short')).toBe('Dist')
