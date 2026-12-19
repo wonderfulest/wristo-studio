@@ -1,3 +1,4 @@
+import { gpsPreview } from '@/engine/expression/gpsPosition'
 import { weatherPreview } from './weatherPreview'
 import type { AppLanguage } from '@/types/localization'
 // 简单数据模拟引擎：根据数据名称返回一个模拟值
@@ -499,7 +500,7 @@ export function getSimulatedDataByTokenCode(code: string, language: AppLanguage 
       : data
   }
 
-  const value = definition.exampleValue
+  const value = definition.category === 'gps' ? gpsPreview(code) : definition.exampleValue
   return {
     display: value == null ? '' : String(value),
     numeric: typeof value === 'number' ? value : null,

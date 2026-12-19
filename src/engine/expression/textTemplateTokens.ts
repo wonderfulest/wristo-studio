@@ -1,3 +1,4 @@
+import { gpsPreview } from '@/engine/expression/gpsPosition'
 import { DateFormatConstants } from '@/config/elements/options/dateFormats'
 import { formatChineseCulturalDate, getChineseLunarDate } from '@/utils/chineseCalendar'
 import { DEFAULT_EXPRESSION_TOKEN_CATALOG } from './tokenCatalog'
@@ -86,6 +87,7 @@ function tokenValue(definition: ExpressionTokenDefinition, date: Date): unknown 
       return formatChineseCulturalDate(date, DateFormatConstants.NEXT_SOLAR_TERM).match(/\+\d+$/)?.[0] ?? ''
     default: {
       const formatter = CHINESE_FORMATTERS[definition.id]
+      if (definition.category === 'gps') return gpsPreview(definition.code)
       return formatter === undefined ? definition.exampleValue : formatChineseCulturalDate(date, formatter)
     }
   }

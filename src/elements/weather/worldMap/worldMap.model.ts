@@ -1,3 +1,4 @@
+import { defaultGpsPosition } from '@/engine/expression/gpsPosition'
 import type { WorldMapElementConfig } from '@/types/elements/worldMap'
 import mapData from './world-map-data.json'
 
@@ -21,8 +22,8 @@ export function normalizeWorldMap(input: Record<string, any>): WorldMapElementCo
     markerColor: typeof input.markerColor === 'string' && /^#[0-9a-f]{6}$/i.test(input.markerColor) ? input.markerColor : '#ff8800',
     markerSize: bounded(input.markerSize, 10, 4, 30),
     mapOpacity: bounded(input.mapOpacity, 1, 0, 1),
-    previewLatitude: coordinate(input.previewLatitude === undefined ? 31.2 : input.previewLatitude, 90),
-    previewLongitude: coordinate(input.previewLongitude === undefined ? 121.5 : input.previewLongitude, 180),
+    previewLatitude: coordinate(input.previewLatitude === undefined ? defaultGpsPosition.previewLatitude : input.previewLatitude, 90),
+    previewLongitude: coordinate(input.previewLongitude === undefined ? defaultGpsPosition.previewLongitude : input.previewLongitude, 180),
     ...(input.layerName !== undefined ? { layerName: input.layerName } : {}),
     ...(input.displayStates ? { displayStates: input.displayStates } : {}),
     ...(input.visibility ? { visibility: input.visibility } : {})

@@ -138,6 +138,7 @@
 </template>
 
 <script setup lang="ts">
+import { gpsPreview } from '@/engine/expression/gpsPosition'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { AppLanguage } from '@/types/localization'
 import type { ExpressionTokenDefinition } from '@/engine/expression/types'
@@ -191,6 +192,7 @@ const validationError = computed(() => {
   return message ? t(message.key, { token: message.detail || '' }) : ''
 })
 function exampleValue(code: string) {
+  if (code.startsWith('gp')) return gpsPreview(code)
   if (code === 'w02' && props.appLanguage === 'zhs') return '局部多云'
   return DEFAULT_EXPRESSION_TOKEN_CATALOG.getByCode(code)?.exampleValue
 }

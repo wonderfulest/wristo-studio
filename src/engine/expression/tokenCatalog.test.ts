@@ -10,6 +10,7 @@ const EXPECTED_CODES = [
   'tm8', 'tm8.0', 'tm8.1', 'tm8.2',
   'tm9', 'tm9.0', 'tm9.3', 'tm9.4',
   'tm10', 'tm10.1', 'tm11',
+  'gp1', 'gp2', 'gp1.1', 'gp2.1',
   'as1', 'as1.1', 'as1.2',
   'as2', 'as2.1', 'as2.2', 'as2.3', 'as2.4', 'as2.5', 'as2.6', 'as2.7',
   'ai1', 'ai1.1', 'ai1.2', 'ai4', 'ai4.1', 'ai5', 'ai6', 'ai8', 'ai11', 'ai12', 'ai13', 'ai14',
@@ -70,7 +71,7 @@ describe('default expression token catalog', () => {
       expect(definition.labelCn.trim()).not.toBe('')
       expect(definition.description.trim()).not.toBe('')
       expect(definition.descriptionCn.trim()).not.toBe('')
-      expect(definition.category).toMatch(/^(date-time|activity|sensor|system|weather|astronomy|status)$/)
+      expect(definition.category).toMatch(/^(date-time|activity|sensor|system|weather|astronomy|gps|status)$/)
       expect(['number', 'string', 'boolean']).toContain(definition.valueType)
       expect(definition.supportedTargets).toEqual(['visibility'])
       expect(definition.providerKey.trim()).not.toBe('')

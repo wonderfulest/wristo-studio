@@ -1,3 +1,4 @@
+import { defaultGpsPosition, formatGps } from './gpsPosition'
 import type { ExpressionTokenCategory, ExpressionTokenDefinition, ExpressionValueType } from './types'
 
 type ScalarType = Extract<ExpressionValueType, 'number' | 'string' | 'boolean'>
@@ -324,6 +325,16 @@ const BASE_EXPRESSION_TOKEN_DEFINITIONS: readonly ExpressionTokenDefinition[] = 
     descriptionCn: '设备时间制状态：12 小时制返回上午或下午，24 小时制返回 24H。',
   }),
   time('dayOfYear', 'tm11', 'Day of Year', '年内天数', 227),
+  ...[
+    ['latitude', 'gp1', 'Latitude (degrees and minutes)', '纬度（度分）'],
+    ['longitude', 'gp2', 'Longitude (degrees and minutes)', '经度（度分）'],
+    ['latitudeDecimal', 'gp1.1', 'Latitude (decimal)', '纬度（十进制）'],
+    ['longitudeDecimal', 'gp2.1', 'Longitude (decimal)', '经度（十进制）'],
+  ].map(([id, code, label, labelCn]) => token({
+    id: `gps.${id}`, code, label, labelCn, category: 'gps', source: 'system',
+    valueType: 'string', providerKey: 'gpsPosition', exampleValue: formatGps(code, defaultGpsPosition),
+    requirement: 'Last known device position', wfbEquivalent: '',
+  })),
   astronomy({
     id: 'astronomy.trueSolarSeconds', code: 'as1', label: 'True Solar Time', labelCn: '真太阳时',
     exampleValue: 52200, nullable: true,
