@@ -27,12 +27,11 @@ function setup(selectedCount = 1) {
 }
 beforeEach(() => {
   vi.clearAllMocks(); vi.stubGlobal('indexedDB', new IDBFactory()); vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] }); sessionStorage.clear(); localStorage.clear()
-  Object.defineProperty(crypto, 'randomUUID', { configurable: true, value: () => 'id-' + Math.random() })
   mocks.user = reactive({ isAuthenticated: true, userInfo: { id: 7 } })
   mocks.capabilities.mockResolvedValue({ data: { WATCHFACE_ADJUST: true } }); mocks.prices.mockResolvedValue({ data: { WATCHFACE_ADJUST: 5 } }); mocks.balance.mockResolvedValue({ data: { balance: 100 } })
   mocks.start.mockImplementation(async id => ({ data: job(id) })); mocks.status.mockImplementation(async id => ({ data: job(id, 'succeeded') }))
 })
-afterEach(() => { wrappers.splice(0).forEach(w => w.unmount()); vi.useRealTimers() })
+afterEach(() => { wrappers.splice(0).forEach(w => w.unmount()); vi.useRealTimers(); vi.unstubAllGlobals() })
 it('shows configured cost and selection; insufficient balance blocks sending', async () => {
   mocks.balance.mockResolvedValue({ data: { balance: 4 } })
   const s = setup(); await flushPromises(); await s.wrapper.find('textarea').setValue('Larger time')
