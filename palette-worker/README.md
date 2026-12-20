@@ -8,14 +8,17 @@ npm ci --prefix palette-worker
 export PALETTE_DIST=/Users/mac/workspace/wristo/generated/palette-worker-dist
 node palette-worker/build.mjs "$PALETTE_DIST"
 node palette-worker/test.mjs
+node --test palette-worker/export-release.test.mjs
 node palette-worker/server.mjs
 ```
 
 渲染进程和 wristo-api 需要在同一个网络命名空间中运行。只监听 127.0.0.1:17854，禁止将内部接口或构建目录公开。运行时需要访问 api.wristo.io 的公开字体接口和 cdn.wristo.io、img.wristo.cn 的素材。构建产物放在独立目录，环境变量 PALETTE_DIST 指向该目录。
 
-小程序通过国内接口 GET /api/public/products/app/{appId}/palette?exact=true 请求预览。主 API 优先读取最近完成的 IQ 打包快照，没有快照时读取已有设计。渲染任务包含当前数据目录、设计配置、资源包地址和已排序的颜色属性键。对外只返回原有配色信息和 preview。不要把私有配置写入公开响应或日志。
+小程序先通过国内接口 `GET /api/public/products/app/{appId}/palette` 取得配色定义，再向同一路径请求 `?exact=true&previewVersion=…`。主 API 优先读取当前 IQ 的冻结快照，或按 appId 和包 MD5 查找预渲染文件。基础配色与精确响应共用 `previewVersion`。该值是发布包、预览输入和渲染协议的摘要。旧任务或可编辑设计无法证明与当前 IQ 匹配，主 API 为兼容旧客户端保留按需渲染，并明确返回空版本。小程序不会把空版本的图层作为当前发布包预览。
 
-首次请求返回 pending，后续按任务内容的 SHA-256 复用结果。最多并行两个浏览器，进程内缓存最多 64 项，成功保留一小时，失败保留一分钟。更新渲染代码后重新构建并重启该进程。历史表盘按访问生成，无需重新保存或打包。缺少可用设计、依赖不可用、渲染未稳定或等待超时时，小程序保留商品图和色块编辑。
+渲染任务包含当前数据目录、设计配置、资源包地址和已排序的颜色属性键。不要把私有配置写入公开响应或日志。绑了 `fillProperty` 的 `tick12` 和 `tick60` 使用刻度图的透明度生成图层，未绑定的刻度和背景保留原图。更新此功能时先升级渲染器，再执行主 API 的 V351 迁移，避免旧渲染器重新生成缺色的刻度。迁移仅将已有预览且含活动绑定刻度的快照重新排队。
+
+首次渲染返回 pending，后续按任务内容的 SHA-256 复用结果。最多并行两个浏览器，进程内缓存最多 64 项，成功保留一小时，失败保留一分钟。渲染未就绪时小程序轮询，加载失败时保留色块编辑并显示重试入口。商品图仅作原图展示。
 
 base 是 454 × 454 的 RGB 字节流，以 Base64 编码。每个 layers 项只包含该颜色属性从黑到白引起的可见通道变化，空字符串表示无变化。每段以小端 uint32 RGB 字节偏移、uint16 字节数开头，随后是对应通道的覆盖率字节。解码见 wristo-miniprogram/miniprogram/pages/palette/preview.ts。采用线性通道合成，特殊混合效果可能存在舍入或插值差异。
 
