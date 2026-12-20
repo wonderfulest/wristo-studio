@@ -3,15 +3,11 @@ import { computed, ref, watch } from 'vue'
 import QrcodeVue from 'qrcode.vue'
 import type { FaceDevice } from './catalog'
 
-const props = defineProps<{ appId: number; devices: FaceDevice[]; preferred?: string; token?: string | null; zh: boolean }>()
+const props = defineProps<{ appId: number; devices: FaceDevice[]; preferred?: string; zh: boolean }>()
 const tr = (zh: string, en: string) => (props.zh ? zh : en)
 const web = computed(() => 'https://www.wristo.io/app/' + props.appId)
 const install = ref(false)
-const wechat = ref(props.zh)
-watch(
-  () => props.zh,
-  (zh) => (wechat.value = zh)
-)
+const wechat = ref(false)
 const device = ref('')
 watch(
   () => [props.devices, props.preferred],
@@ -35,18 +31,16 @@ function requestBuild() {
 }
 const messages = computed<Record<string, string>>(() => ({
   loading: tr('正在加载…', 'Loading…'),
-  login: tr('请先登录后使用会员安装', 'Sign in for member installation.'),
-  premium: tr('此表盘需要大会员权限才能快捷安装', 'Premium is required for this installation.'),
   missing: tr('此型号尚未生成安装包', 'No package yet for this model.'),
   pending: tr('正在打包，完成后自动显示安装码', 'Preparing the package. The code will appear automatically.'),
   failed: tr('打包失败，请重新生成', 'Build failed. Please rebuild.'),
   error: tr('暂时无法获取安装码', 'Installation code unavailable.'),
-  miniError: tr('小程序码暂不可用，可切换普通二维码', 'WeChat code unavailable. Try the standard QR code.'),
+  miniError: tr('小程序码暂不可用，可切换到 Wristo App', 'WeChat code unavailable. Try the standard QR code.'),
   unavailable: tr('此型号暂不支持快捷安装', 'Quick install unavailable for this model.')
 }))
 
 watch(
-  [install, wechat, device, () => props.token, retry],
+  [install, wechat, device, retry],
   (_, __, cleanup) => {
     payload.value = ''
     state.value = ''
@@ -61,7 +55,7 @@ watch(
       controller.abort()
       clearTimeout(timer)
     })
-    const path = '/wristo-api/public/products/app/' + props.appId + '/prg'
+    const path = '/wristo-api/public/products/app/' + props.appId + '/prg/studio'
     async function load(post = false) {
       try {
         const url = prg ? path + (post ? '/build' : '?deviceId=' + encodeURIComponent(id)) : '/wristo-api/public/miniapp/share/' + props.appId + '/code'
@@ -70,7 +64,7 @@ watch(
           credentials: 'omit',
           cache: 'no-store',
           signal: controller.signal,
-          headers: { ...(prg && props.token ? { Authorization: 'Bearer ' + props.token } : {}), ...(post ? { 'Content-Type': 'application/json' } : {}) },
+          headers: { ...(post ? { 'Content-Type': 'application/json' } : {}) },
           body: post ? JSON.stringify({ deviceId: id }) : undefined
         })
         const result = response.ok ? await response.json() : { code: response.status }
@@ -82,7 +76,7 @@ watch(
           return
         }
         if (result.code !== 0) {
-          state.value = ({ 400: 'unavailable', 401: 'login', 403: 'premium', 404: 'unavailable' } as Record<number, string>)[result.code] || 'error'
+          state.value = ({ 400: 'unavailable', 403: 'unavailable', 404: 'unavailable' } as Record<number, string>)[result.code] || 'error'
           return
         }
         const data = result.data
@@ -137,8 +131,8 @@ watch(
         <img v-if="mini" :src="mini" :alt="tr('微信小程序码', 'WeChat Mini Program code')" @error="miniFailed" />
       </template>
       <template v-else>
-        <strong>{{ tr('用手机相机扫一扫', 'Scan with your camera') }}</strong>
-        <p>{{ tr('也可以用 Wristo 首页扫一扫查看详情', 'Or use the scanner on Wristo Home.') }}</p>
+        <strong>{{ tr('用 Wristo App 扫一扫', 'Scan with the Wristo app') }}</strong>
+        <p>{{ tr('打开首页「扫一扫」，也可使用手机相机', 'Use the scanner on Home or your phone camera.') }}</p>
         <QrcodeVue :value="web" :size="204" :margin="4" level="M" render-as="svg" />
       </template>
       <p v-if="state">{{ messages[state] }}</p>
@@ -146,7 +140,7 @@ watch(
       <button v-else-if="state && !['pending', 'loading'].includes(state)" type="button" @click="retry++">{{ tr('重试', 'Retry') }}</button>
     </div>
     <button v-if="!install" type="button" @click="wechat = !wechat">
-      {{ wechat ? tr('不用微信？切换到普通二维码 ›', 'Use standard QR code ›') : tr('切换到微信小程序 ›', 'Use WeChat Mini Program ›') }}
+      {{ wechat ? tr('切换到 Wristo App ›', 'Use Wristo app ›') : tr('切换到微信小程序 ›', 'Use WeChat Mini Program ›') }}
     </button>
     <a :href="web" target="_blank" rel="noopener noreferrer">{{ tr('打开 Wristo 网页 ↗', 'Open on Wristo ↗') }}</a>
   </div>

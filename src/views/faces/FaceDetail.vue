@@ -46,7 +46,7 @@
           <p v-if="!canEdit && face.allowRemix" class="muted">{{ t('faceDetail.createYourOwnCopyWithAttributionToTheOriginalDesign') }}</p>
           <FaceScanPanel v-if="face.appId > 0" :key="face.appId" :app-id="face.appId"
             :devices="face.devices || []" :preferred="userStore.userInfo?.device?.deviceId"
-            :token="userStore.token" :zh="locale.startsWith('zh')" />
+            :zh="locale.startsWith('zh')" />
           <div v-if="face.appId" class="share-row">
             <span>{{ t('faceDetail.share') }}</span>
             <button v-for="platform in socialPlatforms" :key="platform" class="share-button" aria-haspopup="dialog" :disabled="shareLoading" @click="openShare(platform)">{{ platform }}</button>
