@@ -28,3 +28,16 @@ assert.equal(masks[0][pixel(265)*3],0)
 assert.equal(masks[1][pixel(100)*3],0)
 assert.equal(masks[1][pixel(130)*3],255)
 console.log('Studio palette OK')
+
+// The hand must point to six throughout extraction, independent of wall time.
+const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="160"><rect width="8" height="160" fill="red"/></svg>'
+const hand = {
+  id:'seconds', eleType:'secondHand', left:227, top:147, height:160,
+  targetHeight:160, pivotOffsetX:0, pivotOffsetY:80, rotationCenter:{x:227,y:227},
+  originX:'center', originY:'center', imageUrl:'data:image/svg+xml;base64,'+Buffer.from(svg).toString('base64')
+}
+const analog = await render({config:{...config,elements:[...config.elements,hand]},keys:['a','b']})
+const rgb = Buffer.from(analog.base,'base64')
+const offset = (454*320+227)*3
+assert.deepEqual([...rgb.subarray(offset,offset+3)],[255,0,0])
+console.log('Analog pose OK')

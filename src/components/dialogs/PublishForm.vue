@@ -231,6 +231,10 @@
         </div>
       </el-form-item>
 
+      <el-form-item v-if="currentDesign?.designUid && (!activeSection || activeSection === 'media')" :label="t('goLive.promo')">
+        <PromoVideo :key="currentDesign.designUid" :uid="currentDesign.designUid" />
+      </el-form-item>
+
       <el-form-item :label="t('goLive.youtubeUrl')">
         <el-input
           v-model="form.youtubeUrl"
@@ -336,6 +340,7 @@
 </template>
 
 <script setup lang="ts">
+import PromoVideo from './PromoVideo.vue'
 import DescriptionLanguageTabs from '@/components/common/DescriptionLanguageTabs.vue'
 import PaymentSettings from './PaymentSettings.vue'
 import type { PaymentConfig } from '@/api/wristo/paymentConfig'

@@ -1,3 +1,4 @@
+import { pauseSimulatedClock, setSimulatedTime } from '@/engine/simulator/simulatedClock'
 import { waitForBitmapPreviews } from '@/composables/useGarminSystemFont'
 import { useDataCatalogStore, validateDataCatalog } from '@/stores/dataCatalogStore'
 import { createPinia, setActivePinia } from 'pinia'
@@ -42,6 +43,11 @@ function spans(base: Uint8Array, white: Uint8Array) {
 
 async function render({ config, keys, assetBundleUrl, catalog }: any) {
   setActivePinia(createPinia())
+  // Hand timers keep firing during mask extraction. All passes must share one pose.
+  pauseSimulatedClock()
+  const pose = new Date()
+  pose.setHours(10, 10, 30, 0)
+  setSimulatedTime(pose)
   loadPlugins()
   if (catalog) useDataCatalogStore().snapshot = validateDataCatalog(catalog)
   const canvas = new Canvas('dial', { width:454, height:454, enableRetinaScaling:false })
@@ -80,7 +86,8 @@ async function render({ config, keys, assetBundleUrl, catalog }: any) {
     canvas.renderAll()
     ctx.fillStyle = 'black'
     ctx.fillRect(0,0,454,454)
-    ctx.drawImage(canvas.lowerCanvasEl,0,0)
+    // Fabric export omits editor selection handles even if a plugin selected an object.
+    ctx.drawImage(canvas.toCanvasElement(),0,0)
     const pixels = ctx.getImageData(0,0,454,454).data
     const rgb = new Uint8Array(454*454*3)
     for (let i=0,j=0; i<pixels.length; i+=4) {
