@@ -268,6 +268,8 @@ export async function buildBitmapFontPackage(
     ? { profile: 'wristo-source-v1', codepoints: [...source.supportedCodepoints]
       .filter(code => {
         if (code === 32) return true
+        // U+FFFC is an inline object placeholder, even in fonts with an outline for it.
+        if (code === 0xfffc) return false
         const character = String.fromCodePoint(code)
         // FontFace suppresses controls such as soft hyphen even when the font
         // contains an outline. They cannot produce standalone bitmap glyphs.

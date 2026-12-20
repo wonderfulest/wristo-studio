@@ -97,7 +97,7 @@ describe('buildBitmapFontPackage', () => {
     const fixture = adapters()
     fixture.value.parseSource.mockResolvedValue({
       ...parsedSource, sourceWeight: 300,
-      supportedCodepoints: new Set([32, 48, 65, 0xad, 0x200b, 0x85]),
+      supportedCodepoints: new Set([32, 48, 65, 0xad, 0x200b, 0x85, 0xfffc]),
       font: { charToGlyph: () => ({ path: { commands: [{ type: 'M', x: 0, y: 0 }] } }) },
     } as unknown as ParsedFontSource)
     fixture.value.createRendererSession.mockResolvedValue({
