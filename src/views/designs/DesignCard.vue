@@ -246,6 +246,12 @@
               </span>
             </el-button>
           </div>
+          <details v-if="studioCode" :key="studioCode" class="studio-qr">
+            <summary><Icon icon="material-symbols:qr-code-2" /> {{ locale.startsWith('zh') ? 'iOS 扫码安装' : 'Install with iOS' }}</summary>
+            <QrcodeVue :value="studioCode" :size="216" :margin="4" level="M" render-as="svg" />
+            <strong>PRG · {{ currentDeviceId }}</strong>
+            <p>{{ locale.startsWith('zh') ? '在 Wristo iOS 的「设备 → 快捷安装」扫描，核对手表后通过蓝牙发送。' : 'In Wristo for iOS, open Devices → Quick install. Scan, verify the watch and send via Bluetooth.' }}</p>
+          </details>
           <div v-if="packageRows.length" class="build-task-status" role="status" aria-live="polite">
             <div v-for="row in packageRows" :key="row.key" class="build-task-row" :class="`package-${row.tone}`">
               <strong>{{ row.label }}</strong>
@@ -471,6 +477,7 @@ import { ArrowDown, Box, Delete, DocumentCopy, Download, Switch, Upload } from '
 import { Icon } from '@iconify/vue'
 import InlineActions from './InlineActions.vue'
 import AppDetail from '@/views/meter/AppDetail.vue'
+import QrcodeVue from 'qrcode.vue'
 import { useI18n } from '@/i18n'
 import { useUserStore } from '@/stores/user'
 import {
@@ -544,7 +551,7 @@ const emit = defineEmits<{
   (e: 'rename', design: T, name: string): void
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const userStore = useUserStore()
 const currentDeviceId = computed(() => userStore.userInfo?.device?.deviceId || '')
@@ -877,6 +884,18 @@ const packageRows = computed(() => {
   }
 
   return rows
+})
+
+const studioCode = computed(() => {
+  const row = packageRows.value.find(item => item.key === 'prg')
+  if (!props.management || !props.showPackageDownload || row?.tone !== 'ready' || !row.downloadUrl) return ''
+  try {
+    const url = new URL(row.downloadUrl, window.location.origin)
+    const code = 'wristo-prg:v1:' + url.href
+    return url.protocol === 'https:' && !url.username && !url.password && code.length <= 2300 ? code : ''
+  } catch {
+    return ''
+  }
 })
 
 const prgBuildOutdated = computed(() => packageRows.value.some(row =>
@@ -1307,6 +1326,10 @@ const downloadPackage = (type: 'prg' | 'iq') => {
   box-shadow: 0 0 0 2px rgba(255, 77, 79, 0.2);
 }
 
+.studio-qr { text-align: center; font-size: 13px; }
+.studio-qr summary { cursor: pointer; color: var(--el-color-primary); padding: 8px; }
+.studio-qr > svg { display: block; margin: 6px auto; max-width: 100%; height: auto; }
+.studio-qr p { line-height: 1.5; margin: 6px auto 12px; max-width: 260px; }
 .package-info-item {
   display: flex;
   flex-wrap: wrap;

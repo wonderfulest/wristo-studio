@@ -44,6 +44,13 @@
           </div>
           <p v-if="remixError" class="sharing-error" role="alert">{{ remixError }}</p>
           <p v-if="!canEdit && face.allowRemix" class="muted">{{ t('faceDetail.createYourOwnCopyWithAttributionToTheOriginalDesign') }}</p>
+          <a v-if="face.appId && face.appId > 0" class="product-qr" :href="`https://www.wristo.io/app/${face.appId}`" target="_blank" rel="noopener noreferrer">
+            <QrcodeVue :value="`https://www.wristo.io/app/${face.appId}`" :size="111" :margin="4" level="M" render-as="svg" />
+            <span>
+              <strong>{{ locale.startsWith('zh') ? '扫码查看应用详情' : 'Open in Wristo' }}</strong>
+              {{ locale.startsWith('zh') ? '使用手机相机或 Wristo 首页扫一扫' : 'Scan with your phone camera or the scanner on Wristo Home.' }}
+            </span>
+          </a>
           <div v-if="face.appId" class="share-row">
             <span>{{ t('faceDetail.share') }}</span>
             <button v-for="platform in socialPlatforms" :key="platform" class="share-button" aria-haspopup="dialog" :disabled="shareLoading" @click="openShare(platform)">{{ platform }}</button>
@@ -101,6 +108,7 @@
 <script setup lang="ts">
 import FaceSyncButton from './FaceSyncButton.vue'
 import AppBuildVersion from '@/components/layout/AppBuildVersion.vue'
+import QrcodeVue from 'qrcode.vue'
 import { useI18n } from '@/i18n'
 const { t, locale } = useI18n()
 const buildRecordStatus = (status: string) => t(({ complete: 'card.packageCompleted', completed: 'card.packageCompleted', init: 'card.packagePending', pending: 'card.packagePending', cancelled: 'card.packageCancelled', cancel_requested: 'card.cancellingPrgBuild', processing: 'card.packaging', failed: 'card.packageFailed', none: 'faceDetail.noBuildRecord' } as Record<string, string>)[status] || 'card.packaging')
@@ -343,6 +351,10 @@ dt { font-size: 12px; color: var(--studio-text-muted); }dd { margin: 4px 0 0; fo
 .capability-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }.capability-section:only-child { grid-column: 1 / -1; }.capability-section { padding: 18px; }.capability-section summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; }.capability-section summary::-webkit-details-marker { display: none; }.capability-section summary > svg { color: var(--studio-primary); width: 22px; height: 22px; flex-shrink: 0; }.capability-section strong { display: block; font-size: 14px; font-weight: 600; }.capability-section small { display: block; font-size: 12px; color: var(--studio-text-muted); margin-top: 3px; }.disclosure { margin-left: auto; color: var(--studio-text-subtle); font-size: 20px; }.capability-section[open] .disclosure { transform: rotate(45deg); }
 .devices, .data-field-list { display: flex; flex-wrap: wrap; gap: 6px; padding: 16px 0 0; list-style: none; margin: 0; }.devices a, .data-field-list li { padding: 4px 7px; font-size: 11px; color: var(--studio-text-muted); background: var(--studio-surface-soft); border-radius: 4px; text-decoration: none; overflow-wrap: anywhere; }.devices a:hover { color: var(--studio-primary); }
 .primary-actions { display: grid; gap: 10px; margin-top: 10px; }.primary-button, .secondary-button { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 42px; padding: 9px 12px; border-radius: 8px; font: inherit; font-size: 13px; text-decoration: none; cursor: pointer; }.primary-button { background: var(--studio-primary); color: #fff; border: 1px solid var(--studio-primary); font-weight: 700; }.secondary-button { border: 1px solid var(--studio-border); color: var(--studio-text-muted); background: var(--studio-surface-raised); }.secondary-button svg { margin-left: auto; }.secondary-button:hover { color: var(--studio-primary); border-color: var(--studio-primary); }
+.product-qr { display: flex; align-items: center; gap: 14px; margin-top: 16px; padding: 10px; border: 1px solid var(--studio-border); border-radius: 14px; text-decoration: none; color: var(--studio-text-muted); font-size: 13px; line-height: 1.5; }
+.product-qr svg { flex: none; border-radius: 8px; }
+.product-qr strong { display: block; color: var(--studio-text); font-size: 15px; margin-bottom: 4px; }
+.product-qr:hover { border-color: var(--studio-primary); }
 .share-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 14px 0; margin-top: 6px; color: var(--studio-text-subtle); font-size: 11px; }.share-row > span:first-child { letter-spacing: 1.3px; font-size: 9px; }.share-button { font: inherit; min-height: 32px; border: 0; background: none; padding: 0; color: var(--studio-text-muted); cursor: pointer; }.share-button:hover { color: var(--studio-primary); }
 .muted, .source-unavailable { color: var(--studio-text-muted); font-size: 13px; }.sharing-error { color: var(--studio-danger, #c93838); }.owner-sharing-settings { margin-top: 16px; padding: 10px 14px; border-radius: 8px; background: var(--studio-primary-soft); }
 button:disabled { opacity: .6; cursor: wait; }a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--studio-primary); outline-offset: 3px; }

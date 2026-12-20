@@ -254,6 +254,17 @@ describe('watch face details', () => {
     await flushPromises()
     expect(wrapper.find('.supported-data-fields').exists()).toBe(false)
   })
+  it('keeps the phone QR and universal link in sync across faces', async () => {
+    const { wrapper, router } = await setup()
+    const code = () => wrapper.get('.product-qr svg').html()
+    const first = code()
+    expect(wrapper.get('.product-qr').attributes('href')).toBe('https://www.wristo.io/app/123')
+    vi.mocked(loadFaceDetail).mockResolvedValue({ ...fixture, appId: 247099 })
+    await router.push('/faces/247099')
+    await flushPromises()
+    expect(wrapper.get('.product-qr').attributes('href')).toBe('https://www.wristo.io/app/247099')
+    expect(code()).not.toBe(first)
+  })
   it('opens the actual design and renders untrusted descriptions as text', async () => {
     const { wrapper, router } = await setup()
     expect(wrapper.get('h1').text()).toBe('Test face')

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import DesignCard from './DesignCard.vue'
 vi.mock('@/api/wristo/platformVersions', () => ({ loadAppBuildVersion: vi.fn().mockResolvedValue('2.10.0') }))
 vi.mock('@/stores/user', () => ({ useUserStore: () => ({ userInfo: { device: { deviceId: 'venu3' } }, studioMembership: null }) }))
-vi.mock('@/i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
+vi.mock('@/i18n', () => ({ useI18n: () => ({ locale: 'en', t: (key: string) => key }) }))
 vi.mock('@/views/meter/AppDetail.vue', () => ({ default: { template: '<div />' } }))
 const design = { id: 1, name: 'Test face', designUid: 'one', designStatus: 'draft' as const, createdAt: 1, updatedAt: 2, user: { id: 7, username: 'Creator' }, product: { id: 10, appId: 211889, name: 'Test face', release: { id: 2, packageUrl: 'https://example.com/test.iq', updatedAt: 1 } } }
 const props = { design, showPackageDownload: true, isMerchantUser: true, isAdminUser: true, canDeleteDesign: true, showCreator: true, loadingStates: { submit: new Set<number>(), copy: new Set<number>(), delete: new Set<number>(), favorite: new Set<number>(), prgBuild: new Set<number>(), previewPrg: new Set<number>() }, currentUserId: 7, statusText: 'Draft', statusColor: '#999', lastGoLiveText: 'Never', creatorName: 'Creator', designImageUrl: '/preview.png', hasNewRelease: false, hasDownloadablePackage: true }
@@ -68,6 +68,7 @@ describe('design card management placement', () => {
     expect(row).toBeDefined()
     expect(row.text()).toContain('card.devicePrgMissing')
     expect(row.find('.build-task-download').exists()).toBe(false)
+    expect(wrapper.find('.studio-qr').exists()).toBe(false)
     expect(row.find('.build-task-preview').exists()).toBe(false)
     wrapper.unmount()
   })
@@ -167,6 +168,7 @@ describe('design card management placement', () => {
       },
     } })
     const buttons = wrapper.findAll('.build-task-download')
+    expect(wrapper.find('.studio-qr svg').exists()).toBe(true)
     expect(buttons).toHaveLength(2)
     await buttons[0].trigger('click')
     await buttons[1].trigger('click')
