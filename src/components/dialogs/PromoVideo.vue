@@ -10,7 +10,7 @@
       <el-button v-if="loaded" :loading="busy" @click="picker?.click()">
         {{ url ? t('goLive.promoReplace') : t('common.upload') }}
       </el-button>
-      <el-popconfirm v-if="url" :title="t('goLive.promoDelete')" @confirm="save()">
+      <el-popconfirm v-if="url" :title="t('goLive.promoDelete')" @confirm="removeVideo()">
         <template #reference>
           <el-button type="danger" text :disabled="busy">{{ t('common.delete') }}</el-button>
         </template>
@@ -58,7 +58,7 @@ async function request(method: 'get' | 'post' | 'delete', data?: FormData) {
 }
 
 const load = () => request('get')
-const save = () => request('delete')
+const removeVideo = () => request('delete')
 onMounted(load)
 
 function selectFile(event: Event) {

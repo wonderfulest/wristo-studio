@@ -144,6 +144,7 @@ declare module 'vue' {
     ProductImagesEditor: typeof import('./src/components/common/ProductImagesEditor.vue')['default']
     ProductTagSelector: typeof import('./src/components/common/ProductTagSelector.vue')['default']
     ProfileDeviceDisplay: typeof import('./src/components/profile/ProfileDeviceDisplay.vue')['default']
+    PromoVideo: typeof import('./src/components/dialogs/PromoVideo.vue')['default']
     PropertiesPanel: typeof import('./src/components/properties/PropertiesPanel.vue')['default']
     PropertyKeyField: typeof import('./src/components/properties/common/PropertyKeyField.vue')['default']
     PublishForm: typeof import('./src/components/dialogs/PublishForm.vue')['default']

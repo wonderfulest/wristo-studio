@@ -10,7 +10,7 @@ const config = {properties:{a:{type:'color',value:'#ffffff'},b:{type:'color',val
 ]}
 const {base,layers} = await render({config,keys:['a','b']})
 const pixel = x => 454*227+x
-const masks = layers.map(layer => {
+function decodeMask(layer) {
   const bytes = Buffer.from(layer,'base64'), result = new Uint8Array(454*454*3)
   for(let i=0;i<bytes.length;) {
     const start=bytes.readUInt32LE(i), n=bytes.readUInt16LE(i+4)
@@ -18,7 +18,8 @@ const masks = layers.map(layer => {
     i+=6+n
   }
   return result
-})
+}
+const masks = layers.map(decodeMask)
 assert.equal(Buffer.from(base,'base64')[pixel(227)*3],255)
 assert.equal(masks[0][pixel(100)*3],255)
 assert.equal(masks[0][pixel(350)*3],255)
@@ -41,3 +42,33 @@ const rgb = Buffer.from(analog.base,'base64')
 const offset = (454*320+227)*3
 assert.deepEqual([...rgb.subarray(offset,offset+3)],[255,0,0])
 console.log('Analog pose OK')
+
+// Garmin tints only ticks with a fill binding. Artwork colors on static dials stay intact.
+function dial(eleType, x, fillProperty, opacity = 1) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="454" height="454"><rect x="${x - 12}" y="215" width="24" height="24" fill="red" opacity="${opacity}"/></svg>`
+  return { id:eleType+x, eleType, left:227, top:227, fillProperty,
+    imageUrl:'data:image/svg+xml;base64,'+Buffer.from(svg).toString('base64') }
+}
+const ticks = await render({config:{properties:config.properties,elements:[
+  dial('tick12',100,'a'), dial('tick60',180,'b',0.5),
+  dial('tick12',260), dial('romans',340,'a'),
+]},keys:['a','b']})
+const tickBase = Buffer.from(ticks.base,'base64')
+const [major, minor] = ticks.layers.map(decodeMask)
+const channels = (buffer, x) => [...buffer.subarray(pixel(x)*3, pixel(x)*3+3)]
+assert.deepEqual(channels(tickBase,100),[0,0,0])
+assert.deepEqual(channels(major,100),[255,255,255])
+assert.deepEqual(channels(minor,100),[0,0,0])
+assert.deepEqual(channels(major,180),[0,0,0])
+assert.deepEqual(channels(minor,180),[128,128,128])
+for (const x of [260,340]) {
+  assert.deepEqual(channels(tickBase,x),[255,0,0])
+  assert.deepEqual(channels(major,x),[0,0,0])
+  assert.deepEqual(channels(minor,x),[0,0,0])
+}
+const builtIn = await render({config:{properties:config.properties,elements:[
+  {id:'major',eleType:'tick12',imageUrl:'/assets/analog/dials/ticks-12/tick-12-1.svg',fillProperty:'a'},
+  {id:'minor',eleType:'tick60',imageUrl:'/assets/analog/dials/ticks-60/tick-60-1.svg',fillProperty:'b'},
+]},keys:['a','b']})
+assert.ok(builtIn.layers.every(layer => layer.length > 0))
+console.log('Bound tick masks OK')

@@ -19,7 +19,9 @@ export async function render(job) {
       const url = new URL(route.request().url())
       const path = url.pathname
       if (route.request().method() !== 'GET') return route.abort()
-      if (url.origin === origin && (path === '/palette-worker/index.html' || /^\/assets\/[\w.-]+$/.test(path))) {
+      const bundledTick = route.request().resourceType() === 'image' &&
+          /^\/assets\/analog\/dials\/ticks-(?:12|60)\/[\w-]+\.svg$/.test(path)
+      if (url.origin === origin && (path === '/palette-worker/index.html' || /^\/assets\/[\w.-]+$/.test(path) || bundledTick)) {
         return route.fulfill({path:root+path})
       }
       if (url.origin === origin && /^\/wristo-api\/public\/fonts\/get-by-slug\/[\w.-]+$/.test(path)) {

@@ -3,7 +3,7 @@ import { waitForBitmapPreviews } from '@/composables/useGarminSystemFont'
 import { useDataCatalogStore, validateDataCatalog } from '@/stores/dataCatalogStore'
 import { createPinia, setActivePinia } from 'pinia'
 import { ref } from 'vue'
-import { Canvas } from 'fabric'
+import { Canvas, FabricImage } from 'fabric'
 import { useBaseStore } from '@/stores/baseStore'
 import { loadPlugins } from '@/engine/plugins'
 import { useDesignLoader } from '@/views/design/useDesignLoader'
@@ -58,11 +58,25 @@ async function render({ config, keys, assetBundleUrl, catalog }: any) {
   if (!await loader.applyRuntimeDesignConfig(structuredClone(restored), 0)) throw Error('Load failed')
   await document.fonts.ready
   const fields = new Map<string, [string, number][]>()
+  const tickMasks = new Map<string, CanvasRenderingContext2D>()
   const ids = new Set<string>()
   for (const element of config.elements) {
     if (element.id == null || ids.has(String(element.id))) throw Error('Ambiguous element ID')
     ids.add(String(element.id))
     if (element.displayStates?.active === false) continue
+    // Studio preserves dial artwork. Garmin uses only the alpha of explicitly bound ticks.
+    if ((element.eleType === 'tick12' || element.eleType === 'tick60') && keys.includes(element.fillProperty)) {
+      const live = canvas.getObjects().find((obj:any) => String(obj.id) === String(element.id))
+      if (!(live instanceof FabricImage)) throw Error('Missing tick mask')
+      const mask = document.createElement('canvas')
+      mask.width = live.width
+      mask.height = live.height
+      const tint = mask.getContext('2d')!
+      tint.drawImage(live.getElement(), 0, 0, mask.width, mask.height)
+      tint.globalCompositeOperation = 'source-in'
+      live.setElement(mask)
+      tickMasks.set(String(element.id), tint)
+    }
     const bindings: [string, number][] = []
     for (const [field, property] of VISUAL_THEME_COLOR_BINDINGS) {
       const slot = keys.indexOf(element[property])
@@ -78,7 +92,14 @@ async function render({ config, keys, assetBundleUrl, catalog }: any) {
       const live = canvas.getObjects().find((obj:any) => String(obj.id) === id)
       if (!live) throw Error('Missing bound element')
       const patch = Object.fromEntries(bindings.map(([field,slot]) => [field, slot === active ? '#ffffff' : '#000000']))
-      await applyVisualThemeElementPatch(live, patch, {persist:false})
+      const tint = tickMasks.get(id)
+      if (tint) {
+        tint.fillStyle = patch.fill
+        tint.fillRect(0, 0, tint.canvas.width, tint.canvas.height)
+        live.dirty = true
+      } else {
+        await applyVisualThemeElementPatch(live, patch, {persist:false})
+      }
     }
     await waitForBitmapPreviews()
     await document.fonts.ready

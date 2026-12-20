@@ -18,7 +18,10 @@ const colors = keys.map(k => properties[k].value.replace(/^(0x|#)/i,'').toUpperC
 if (!keys.length || keys.length > 128 || colors.some(c => !/^[0-9A-F]{6}$/.test(c))) throw Error('Invalid colors')
 const schema = createHash('sha256').update(keys.join('\0')).digest('hex').slice(0,12)
 const preview = await render({config, keys, catalog:json(catalogFile)})
-if (preview.layers.some(layer => !layer)) throw Error('Missing visible layer')
+// Hidden slots (e.g. ambient-only colors) still occupy a position in ColorCode.
+if (!Array.isArray(preview.layers) || preview.layers.length !== keys.length ||
+    keys.some((_, i) => typeof preview.layers[i] !== 'string')) throw Error('Invalid palette layers')
+if (!preview.layers.some(layer => layer.trim())) throw Error('Missing visible layer')
 const output = join(directory, metadata.appId + '-' + hash('md5') + '.json')
 writeFileSync(output, JSON.stringify({colors,schema,preview:{pending:false,...preview}}), {flag:'wx'})
 console.log(output, schema, colors)
