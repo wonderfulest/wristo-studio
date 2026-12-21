@@ -45,6 +45,7 @@ export default defineConfig(({ mode }) => {
       'import.meta.env.VITE_WRISTO_STUDIO_URL': JSON.stringify(rootEnv.VITE_WRISTO_STUDIO_URL || 'https://studio.wristo.io'),
       'import.meta.env.VITE_WRISTO_STORE_URL': JSON.stringify(rootEnv.VITE_WRISTO_STORE_URL || 'https://wristo.io'),
     },
+    optimizeDeps: { exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/core'] },
     plugins: [
       vue(),
       searchPagesPlugin(rootEnv.VITE_WRISTO_STUDIO_URL || 'https://studio.wristo.io'),

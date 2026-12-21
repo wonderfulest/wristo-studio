@@ -15,6 +15,8 @@
           <el-button type="danger" text :disabled="busy">{{ t('common.delete') }}</el-button>
         </template>
       </el-popconfirm>
+      <p v-if="stage" role="status">{{ t('goLive.promo.' + stage) }}</p>
+      <p v-if="pending" role="status">{{ t('goLive.promo.pending') }}</p>
       <p>{{ t('goLive.promoHint') }}</p>
     </div>
   </div>
@@ -27,6 +29,11 @@ import instance from '@/config/axios'
 import { useI18n } from '@/i18n'
 import type { ApiResponse } from '@/types/api/api'
 
+import { dualUpload, encodePromo, type Stage, type PromoResult } from '@/api/wristo/promoUpload'
+
+const stage = ref<Stage>()
+const pending = ref(false)
+const dualSupported = ref(false)
 const props = defineProps<{ uid: string }>()
 const { t } = useI18n()
 const endpoint = '/dsn/design/' + encodeURIComponent(props.uid) + '/promo-video'
@@ -36,16 +43,29 @@ const busy = ref(false)
 const failed = ref(false)
 const loaded = ref(false)
 
-async function request(method: 'get' | 'post' | 'delete', data?: FormData) {
+async function request(method: 'get' | 'post' | 'delete', file?: File) {
   if (busy.value) return
   busy.value = true
   try {
-    const result = await instance.request<never, ApiResponse<{ url?: string }>>({
-      url: endpoint, method, data, timeout: 180000,
-      headers: data ? { 'Content-Type': 'multipart/form-data' } : undefined,
-    })
-    if (result.code !== 0 || !result.data) throw new Error(result.msg)
-    url.value = result.data.url || ''
+    let data: PromoResult
+    if (file && dualSupported.value) {
+      stage.value = 'encoding'
+      const video = await encodePromo(file)
+      data = await dualUpload(endpoint, video, value => { stage.value = value })
+    } else {
+      // Older API versions still accept the original multipart request during rollout.
+      const form = file ? new FormData() : undefined
+      if (file) form?.append('file', file)
+      const result = await instance.request<never, ApiResponse<PromoResult>>({
+        url: endpoint, method, data: form, timeout: 180000,
+        headers: form ? { 'Content-Type': 'multipart/form-data' } : undefined,
+      })
+      if (result.code !== 0 || !result.data) throw new Error(result.msg)
+      data = result.data
+      if (method === 'get') dualSupported.value = !!data.dualUpload
+    }
+    url.value = data.url || ''
+    pending.value = data.chinaStatus === 'pending'
     failed.value = false
     loaded.value = true
     if (method === 'post') ElMessage.success(t('goLive.promoSaved'))
@@ -53,6 +73,7 @@ async function request(method: 'get' | 'post' | 'delete', data?: FormData) {
     if (method === 'get') failed.value = true
     else ElMessage.error(error instanceof Error && error.message || t('goLive.promoError'))
   } finally {
+    stage.value = undefined
     busy.value = false
   }
 }
@@ -70,9 +91,7 @@ function selectFile(event: Event) {
     ElMessage.warning(t('goLive.promoHint'))
     return
   }
-  const data = new FormData()
-  data.append('file', file)
-  void request('post', data)
+  void request('post', file)
 }
 </script>
 
