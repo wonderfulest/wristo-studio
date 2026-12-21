@@ -464,6 +464,10 @@ export function formatChineseCulturalDate(date: Date, formatter: number, locale:
       const name = event.name
       return event.days === 0 ? name : `${name}+${event.days}`
     }
+    case 58:
+      return calendarSolar(date).getLunar().getHou().replace(/\s/g, '')
+    case 59:
+      return calendarSolar(date).getLunar().getWuHou()
     case 50: {
       const event = getNextSolarTerm(date)
       return event ? (event.days === 0 ? event.name : `${event.name}+${event.days}`) : ''

@@ -54,6 +54,8 @@ export enum DateFormatConstants {
   FOUR_PILLAR_DAY = 55,
   FOUR_PILLAR_HOUR = 56,
   YEAR = 57,
+  SOLAR_TERM_HOU = 58,
+  WU_HOU = 59,
 }
 
 export const DateFormatOptions: OptionFormat<number>[] = [
@@ -102,6 +104,8 @@ export const DateFormatOptions: OptionFormat<number>[] = [
   { value: DateFormatConstants.LUNAR_DAY, label: 'Lunar day', zhsLabel: '农历日', example: '初四' },
   { value: DateFormatConstants.LUNAR_MONTH_PREFIX, label: 'Prefixed lunar month', zhsLabel: '带前缀农历月', example: '农历七月' },
   { value: DateFormatConstants.NEXT_GREGORIAN_FESTIVAL, label: 'Next Gregorian festival', zhsLabel: '下一个公历节日', example: '国庆节+10' },
+  { value: DateFormatConstants.SOLAR_TERM_HOU, label: 'Solar term and period', zhsLabel: '节气与候序', example: '大雪初候' },
+  { value: DateFormatConstants.WU_HOU, label: '72 seasonal signs', zhsLabel: '七十二候', example: '鹖鴠不鸣' },
   { value: DateFormatConstants.NEXT_SOLAR_TERM, label: 'Next solar term', zhsLabel: '下一个节气', example: '处暑+6' },
   { value: DateFormatConstants.ZODIAC, label: 'Zodiac', zhsLabel: '生肖', example: '马' },
   { value: DateFormatConstants.SHICHEN_BRANCH, label: 'Shichen branch', zhsLabel: '时支', example: '申' },

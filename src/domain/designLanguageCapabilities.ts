@@ -35,6 +35,8 @@ const CHINESE_DATE_FORMATTERS = [
   DateFormatConstants.FOUR_PILLAR_MONTH,
   DateFormatConstants.FOUR_PILLAR_DAY,
   DateFormatConstants.FOUR_PILLAR_HOUR,
+  DateFormatConstants.SOLAR_TERM_HOU,
+  DateFormatConstants.WU_HOU,
 ] as const
 
 const ENGLISH_DATE_FORMATTERS = [

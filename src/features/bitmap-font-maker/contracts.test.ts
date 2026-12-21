@@ -111,7 +111,10 @@ describe('bitmap font contracts', () => {
     expect(charsetForType('text_font').codepoints).not.toContain(8208)
     expect(charsetForType('text_font').codepoints).not.toContain(8211)
     const chinese = charsetForType('text_font_zh')
-    expect(chinese.profile).toBe('wristo-text-zh-v1')
+    expect(chinese.profile).toBe('wristo-text-zh-v2')
+    for (const char of '初候二候三候鹖鴠不鸣鵙始鸣天气上升地气下降') {
+      expect(chinese.codepoints).toContain(char.codePointAt(0))
+    }
     expect(chinese.codepoints).toContain('中'.codePointAt(0))
     expect(chinese.codepoints).toContain('℃'.codePointAt(0))
     expect(new Set(chinese.codepoints).size).toBe(chinese.codepoints.length)

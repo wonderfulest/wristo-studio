@@ -585,6 +585,8 @@ const BASE_EXPRESSION_TOKEN_DEFINITIONS: readonly ExpressionTokenDefinition[] = 
     descriptionCn: '下一个节气的数字编号：立春为 0，依次排列，大寒为 23。',
   }),
   chineseCalendar('solarTerm.suffix', 'cn2.4', 'Solar-Term Distance Suffix', '节气距离后缀', '+6', 'string', true),
+  chineseCalendar('solarTerm.period', 'cn2.5', 'Solar term and period', '节气与候序', '大雪初候'),
+  chineseCalendar('solarTerm.sign', 'cn2.6', 'Seasonal sign', '七十二候', '鹖鴠不鸣'),
   chineseCalendar('ganzhi.year', 'cn3', 'Traditional Ganzhi Year', '传统干支年', '丙午'),
   chineseCalendar('pillar.year', 'cn3.1', 'Year Pillar', '四柱年柱', '丙午'),
   chineseCalendar('pillar.month', 'cn3.2', 'Month Pillar', '四柱月柱', '丙申'),

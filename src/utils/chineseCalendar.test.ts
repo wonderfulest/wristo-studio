@@ -112,3 +112,17 @@ describe('expanded Chinese date formatters', () => {
     expect(formatChineseCulturalDate(localDate(2026, 8, 8), DateFormatConstants.NEXT_SOLAR_TERM)).toBe('处暑+15')
   })
 })
+
+describe('七十二候', () => {
+  it('covers all 72 signs and rolls over at local midnight', () => {
+    const sign = (date: Date) => formatChineseCulturalDate(date, DateFormatConstants.WU_HOU)
+    const period = (date: Date) => formatChineseCulturalDate(date, DateFormatConstants.SOLAR_TERM_HOU)
+    const days = Array.from({ length: 365 }, (_, i) => new Date(2026, 0, i + 1))
+    expect(new Set(days.map(sign)).size).toBe(72)
+    expect(new Set(days.map(period)).size).toBe(72)
+    expect(sign(new Date(2026, 11, 11, 23, 59))).toBe('鹖鴠不鸣')
+    expect(sign(new Date(2026, 11, 12))).toBe('虎始交')
+    expect(period(new Date(2026, 11, 17))).toBe('大雪三候')
+    expect(sign(new Date(2026, 11, 22))).toBe('蚯蚓结')
+  })
+})

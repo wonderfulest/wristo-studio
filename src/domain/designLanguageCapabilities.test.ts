@@ -73,6 +73,8 @@ describe('design language capabilities', () => {
       DateFormatConstants.FOUR_PILLAR_MONTH,
       DateFormatConstants.FOUR_PILLAR_DAY,
       DateFormatConstants.FOUR_PILLAR_HOUR,
+      DateFormatConstants.SOLAR_TERM_HOU,
+      DateFormatConstants.WU_HOU,
     ])
     expect(getAllowedDateFormatters('eng')).not.toContain(DateFormatConstants.LUNAR_DATE)
   })

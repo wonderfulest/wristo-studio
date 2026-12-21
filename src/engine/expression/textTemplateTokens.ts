@@ -25,6 +25,8 @@ const CHINESE_FORMATTERS: Record<string, number> = {
   'chinaCalendar.lunar.monthText': DateFormatConstants.LUNAR_MONTH,
   'chinaCalendar.lunar.dayText': DateFormatConstants.LUNAR_DAY,
   'chinaCalendar.festival.today': DateFormatConstants.FESTIVAL_OR_SOLAR_TERM,
+  'chinaCalendar.solarTerm.period': DateFormatConstants.SOLAR_TERM_HOU,
+  'chinaCalendar.solarTerm.sign': DateFormatConstants.WU_HOU,
   'chinaCalendar.solarTerm.next': DateFormatConstants.NEXT_SOLAR_TERM,
   'chinaCalendar.ganzhi.year': DateFormatConstants.GANZHI_YEAR,
   'chinaCalendar.pillar.year': DateFormatConstants.FOUR_PILLAR_YEAR,

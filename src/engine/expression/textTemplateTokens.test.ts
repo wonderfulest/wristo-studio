@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { resolveTokenTemplate, validateTokenTemplate } from './textTemplateTokens'
 
 describe('token text templates', () => {
+  it('renders the current five-day period and seasonal sign', () => {
+    const template = '(cn2.5) + " · " + (cn2.6)'
+    expect(validateTokenTemplate(template)).toEqual([])
+    expect(resolveTokenTemplate(template, new Date(2026, 11, 7))).toBe('大雪初候 · 鹖鴠不鸣')
+    expect(resolveTokenTemplate(template, new Date(2026, 11, 12))).toBe('大雪二候 · 虎始交')
+  })
+
   it('pairs values with string unit tokens and rejects numeric unit formatting', () => {
     const template = '"TEMP " + (w10) + (w10u)'
     expect(validateTokenTemplate(template)).toEqual([])

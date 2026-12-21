@@ -18,7 +18,7 @@ const EXPECTED_CODES = [
   'w01', 'w02', 'w03', 'w04', 'w05', 'w06', 'w08', 'w08.1', 'w09', 'w09.1', 'w10', 'w10.1', 'w11', 'w11.1', 'w12', 'w13', 'w14', 'w15', 'w16', 'w17',
   'as3', 'as3.1', 'as3.2', 'as3.3',
   'cn1', 'cn1.1', 'cn1.2', 'cn1.3', 'cn1.4', 'cn1.5', 'cn1.6', 'cn1.7',
-  'cn2', 'cn2.1', 'cn2.2', 'cn2.3', 'cn2.3.1', 'cn2.4',
+  'cn2', 'cn2.1', 'cn2.2', 'cn2.3', 'cn2.3.1', 'cn2.4', 'cn2.5', 'cn2.6',
   'cn3', 'cn3.1', 'cn3.2', 'cn3.3', 'cn3.4',
   'cn4', 'cn4.1', 'cn4.1.1', 'cn4.2', 'cn4.3',
   'cn5', 'cn5.1', 'cn5.2', 'cn5.3', 'cn5.4', 'cn5.5', 'cn5.6',
@@ -98,7 +98,8 @@ describe('default expression token catalog', () => {
     })
     expect(DEFAULT_EXPRESSION_TOKEN_CATALOG.getByCode('cn2.3.1')?.valueType).toBe('number')
     expect(DEFAULT_EXPRESSION_TOKEN_CATALOG.getByCode('cn4.1.1')?.valueType).toBe('number')
-    expect(DEFAULT_EXPRESSION_TOKEN_CATALOG.getByCode('cn2.5')).toBeUndefined()
+    expect(DEFAULT_EXPRESSION_TOKEN_CATALOG.getByCode('cn2.5')?.valueType).toBe('string')
+    expect(DEFAULT_EXPRESSION_TOKEN_CATALOG.getByCode('cn2.6')?.valueType).toBe('string')
   })
 
   it('exposes all 24 next-solar-term numeric enum values', () => {

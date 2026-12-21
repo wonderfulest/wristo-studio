@@ -3,6 +3,8 @@ declare module 'lunar-javascript' {
     getFestivals(): string[]
     getLunar(): {
       getJieQi(): string
+      getHou(): string
+      getWuHou(): string
       getNextJieQi(): { getName(): string; getSolar(): CalendarSolar } | null
     }
     subtract(other: CalendarSolar): number
