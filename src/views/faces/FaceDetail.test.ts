@@ -85,6 +85,12 @@ describe('watch face details', () => {
     expect(wrapper.find('.membership-promotion').exists()).toBe(false)
   })
 
+  it('shows creation and update dates separately in the byline', async () => {
+    vi.mocked(loadFaceDetail).mockResolvedValue({ ...fixture, createdAt: '2024-05-10', updatedAt: '2026-12-21' })
+    const { wrapper } = await setup()
+    expect(wrapper.get('.byline').text()).toMatch(/Created.*2024.*Updated.*2026/)
+  })
+
   it('links the creator name to their public profile', async () => {
     vi.mocked(loadFaceDetail).mockResolvedValue({ ...fixture, user: { nickname: 'Maisie' } })
     const { wrapper } = await setup()
