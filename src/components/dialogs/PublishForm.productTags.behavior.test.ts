@@ -8,6 +8,7 @@ import type { ProductTag } from '@/types/api/productTag'
 
 const mocks = vi.hoisted(() => ({
   isAdmin: false,
+  updateWechatAccess: vi.fn(),
   updateStoreWeight: vi.fn(),
   getPayment: vi.fn(),
   savePayment: vi.fn(),
@@ -45,6 +46,7 @@ vi.mock('@/api/wristo/studioAi', () => ({ getAiCapabilities: mocks.getAiCapabili
 vi.mock('@/api/wristo/productTags', () => ({ getProductTagsPage: mocks.getProductTagsPage, getProductTagGeneration: mocks.getProductTagGeneration, generateProductTags: mocks.generateProductTags }))
 vi.mock('@/api/wristo/products', () => ({
   productsApi: {
+    updateWechatAccess: mocks.updateWechatAccess,
     updateStoreWeight: mocks.updateStoreWeight,
     getPointsRedemption: mocks.getPointsRedemption,
     getBundles: mocks.getBundles,
@@ -983,7 +985,23 @@ describe('administrator display weight', () => {
   it('hides weight settings from merchants', async () => {
     const wrapper = mountDialog()
     await showDialog(wrapper)
+    expect(wrapper.find('[data-testid="wechat-access"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="display-weight"]').exists()).toBe(false)
+  })
+  it.each([true, false])('saves WeChat access %s independently', async value => {
+    mocks.isAdmin = true
+    mocks.updateWechatAccess.mockResolvedValue({ code: 0, data: { wechatAccess: value } })
+    const wrapper = mountDialog()
+    const item = structuredClone(design)
+    item.product.wechatAccess = !value
+    ;(wrapper.vm as unknown as { show: (value: Design) => void }).show(item)
+    await flushPromises()
+    const toggle = wrapper.get<HTMLInputElement>('[data-testid="wechat-access"]')
+    expect(toggle.element.checked).toBe(!value)
+    await toggle.setValue(value)
+    await flushPromises()
+    expect(mocks.updateWechatAccess).toHaveBeenCalledWith(item.product.appId, value)
+    expect(item.product.wechatAccess).toBe(value)
   })
   it.each([0, 99])('saves weight %s independently', async weight => {
     mocks.isAdmin = true

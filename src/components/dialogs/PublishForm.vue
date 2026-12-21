@@ -255,6 +255,12 @@
           @click="saveDisplayWeight">{{ t('common.save') }}</el-button>
         <div class="form-tip">{{ t('goLive.displayWeightHint') }}</div>
       </el-form-item>
+      <el-form-item v-if="userStore.isAdminUser && currentDesign?.product?.appId" :label="t('goLive.wechatAccess')">
+        <el-switch data-testid="wechat-access" :aria-label="t('goLive.wechatAccess')"
+          :model-value="currentDesign.product.wechatAccess === true" :loading="wechatAccessSaving"
+          :disabled="loading || wechatAccessSaving" @update:model-value="saveWechatAccess" />
+        <div class="form-tip">{{ t('goLive.wechatAccessHint') }}</div>
+      </el-form-item>
       <!-- Garmin Store URL -->
       <el-form-item :label="t('goLive.garminStoreUrl')" prop="garminStoreUrl">
         <el-input 
@@ -462,6 +468,24 @@ const loading = ref(false)
 const downloadingImages = ref(false)
 const currentDesign = ref<Design | null>(null)
 const designWarnings = computed(() => inspectDesign(currentDesign.value?.configJson))
+const wechatAccessSaving = ref(false)
+async function saveWechatAccess(value: boolean | string | number) {
+  const design = currentDesign.value
+  if (!userStore.isAdminUser || !design?.product.appId || loading.value || wechatAccessSaving.value || typeof value !== 'boolean') return
+  wechatAccessSaving.value = true
+  try {
+    const response = await productsApi.updateWechatAccess(design.product.appId, value)
+    if (currentDesign.value !== design) return
+    if (response.code !== 0 || response.data?.wechatAccess !== value) throw new Error(response.msg || t('common.saveFailed'))
+    design.product.wechatAccess = value
+    messageStore.success(t('common.savedSuccessfully'))
+  } catch (error) {
+    if (currentDesign.value === design) showErrorOnce(error, t('common.saveFailed'))
+  } finally {
+    wechatAccessSaving.value = false
+  }
+}
+
 const displayWeightDraft = ref<number | undefined>(20)
 const displayWeightSaving = ref(false)
 const savedDisplayWeight = computed(() => currentDesign.value?.product.storeWeight ?? 20)

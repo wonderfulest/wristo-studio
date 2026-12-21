@@ -124,6 +124,10 @@ export const productsApi = {
     return instance.get(`/dsn/products/${productId}/description-generation/${encodeURIComponent(jobId)}`)
   },
 
+  updateWechatAccess(appId: number, wechatAccess: boolean): Promise<ApiResponse<ProductVo>> {
+    return instance.post(`/admin/products/update/${appId}`, { wechatAccess })
+  },
+
   updateStoreWeight(appId: number, storeWeight: number): Promise<ApiResponse<ProductVo>> {
     return instance.post(`/admin/products/store-display/${appId}`, { storeWeight })
   },

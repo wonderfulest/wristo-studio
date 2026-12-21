@@ -116,6 +116,7 @@ export interface Product {
   isActive: number
   isDeleted: number
   status: number
+  wechatAccess?: boolean
   storeWeight?: number | null
   payment: ProductPaymentVo
   /** legacy packaging log */
