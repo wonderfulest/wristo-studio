@@ -8,10 +8,12 @@
             <span v-if="!selectedCategories.length" class="selection-muted">{{ t(loadingCategories ? 'common.loading' : 'category.selectCategories') }}</span>
           </div>
           <span class="selection-count" aria-live="polite">{{ selectedCategories.length }} / {{ selectionLimit }}</span>
-          <button type="button" class="selection-action" :aria-expanded="editing" @click="editing = !editing">{{ t(editing ? 'common.done' : 'common.edit') }}</button>
+          <button type="button" class="selection-action" :aria-expanded="editing" @click="query = ''; editing = !editing">{{ t(editing ? 'common.done' : 'common.edit') }}</button>
         </div>
         <template v-if="editing">
           <p class="selection-hint">{{ t('category.tip') }} {{ t('category.limit', { limit: selectionLimit }) }}</p>
+          <input v-model="query" type="search" class="selection-search" :placeholder="t('common.search')"
+            :aria-label="[t('category.categories'), t('common.search')].join(' ')" @keydown.enter.prevent />
           <div class="selection-grid" role="group" :aria-label="t('category.categories')">
             <button v-for="category in filteredCategories" :key="category.id" type="button" class="selection-option"
               :class="{ 'is-selected': categoryIds.includes(category.id) }" :aria-pressed="categoryIds.includes(category.id)"
@@ -20,7 +22,7 @@
               <span>{{ categoryLabel(category) }}</span><span class="selection-check" aria-hidden="true">{{ categoryIds.includes(category.id) ? '✓' : '' }}</span>
             </button>
           </div>
-          <p v-if="!filteredCategories.length" class="selection-hint" role="status">{{ t(loadingCategories ? 'common.loading' : 'category.loadFailed') }}</p>
+          <p v-if="!filteredCategories.length" class="selection-hint" role="status">{{ t(loadingCategories ? 'common.loading' : availableCategories.length ? 'common.noData' : 'category.loadFailed') }}</p>
         </template>
       </div>
     </el-form-item>
@@ -51,9 +53,15 @@ const emit = defineEmits<{
 }>()
 
 const selectionLimit = computed(() => props.categoryLimit)
-const filteredCategories = computed(() => props.categories.filter((category) => category.slug !== 'whole'))
+const availableCategories = computed(() => props.categories.filter((category) => category.slug !== 'whole'))
 const editing = ref(false)
-const selectedCategories = computed(() => filteredCategories.value.filter(category => props.categoryIds.includes(category.id)))
+const query = ref('')
+const filteredCategories = computed(() => {
+  const term = query.value.trim().toLowerCase()
+  return availableCategories.value.filter(category =>
+    [category.name, category.slug].some(value => value?.toLowerCase().includes(term)))
+})
+const selectedCategories = computed(() => availableCategories.value.filter(category => props.categoryIds.includes(category.id)))
 const categoryLabel = (category: Category) => category.isActive === 0 ? `${category.name} (${t('category.inactive')})` : category.name
 const toggleCategory = (id: number) => {
   if (props.loadingCategories) return

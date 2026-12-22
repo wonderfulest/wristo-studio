@@ -37,9 +37,15 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const editing = ref(false)
+const query = ref('')
 const pastedText = ref('')
 const unavailable = computed(() => props.disabled || props.loading || props.generating)
-const visibleTags = computed(() => props.tags.filter(tag => tag.status === 1 || props.tagIds.includes(tag.id)))
+const visibleTags = computed(() => {
+  const term = query.value.trim().toLowerCase()
+  return props.tags.filter(tag =>
+    (tag.status === 1 || props.tagIds.includes(tag.id)) &&
+    [tag.nameZh, tag.name, tag.slug].some(value => value?.toLowerCase().includes(term)))
+})
 const selectedTags = computed(() => props.tags.filter(tag => props.tagIds.includes(tag.id)))
 const addTags = (ids: number[]) => {
   const next = [...new Set([...props.tagIds, ...ids])]
@@ -60,7 +66,7 @@ const applyText = (text: string) => {
   if (unmatched.length) ElMessage.warning(`${t('productTags.noMatch')}: ${unmatched.join(', ')}`)
 }
 const handlePaste = (event: ClipboardEvent) => {
-  if (unavailable.value) return
+  if (unavailable.value || (event.target instanceof HTMLInputElement && event.target.type === 'search')) return
   const text = event.clipboardData?.getData('text') || ''
   if (!text) return
   event.preventDefault()
@@ -89,7 +95,7 @@ const handleChange = (next: number[]) => {
           <span v-if="!tagIds.length" class="selection-muted">{{ t(loading ? 'common.loading' : 'productTags.placeholder') }}</span>
         </div>
         <span class="selection-count" aria-live="polite">{{ tagIds.length }} / {{ limit }}</span>
-        <button type="button" class="selection-action" :aria-expanded="editing" @click="editing = !editing">{{ t(editing ? 'common.done' : 'common.edit') }}</button>
+        <button type="button" class="selection-action" :aria-expanded="editing" @click="query = ''; editing = !editing">{{ t(editing ? 'common.done' : 'common.edit') }}</button>
       </div>
       <div v-if="editing" @paste.capture="handlePaste">
         <div class="selection-toolbar selection-edit-toolbar">
@@ -97,6 +103,8 @@ const handleChange = (next: number[]) => {
           <button type="button" class="selection-action" data-testid="clear-tags" :disabled="unavailable || !tagIds.length" @click="handleChange([])">{{ t('common.clearAll') }}</button>
           <button v-if="showGeneration" type="button" class="selection-action" data-testid="generate-tags" :disabled="unavailable || !canGenerate || tagIds.length > 0" @click="generate">{{ t(generating ? 'productTags.generating' : 'productTags.generate') }}</button>
         </div>
+        <input v-model="query" type="search" class="selection-search" :placeholder="t('common.search')"
+          :aria-label="[t('productTags.label'), t('common.search')].join(' ')" @keydown.enter.prevent />
         <div class="selection-grid" role="group" :aria-label="t('productTags.label')">
           <button v-for="tag in visibleTags" :key="tag.id" type="button" class="selection-option"
             :class="{ 'is-selected': tagIds.includes(tag.id) }" :aria-pressed="tagIds.includes(tag.id)"

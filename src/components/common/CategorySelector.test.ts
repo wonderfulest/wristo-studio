@@ -44,3 +44,15 @@ describe('CategorySelector', () => {
     expect(wrapper.emitted('update:categoryIds')).toBeUndefined()
   })
 })
+
+it('keeps selected categories when adding a filtered result', async () => {
+  const wrapper = mountSelector({ categoryLimit: 2 })
+  await wrapper.get('.selection-action').trigger('click')
+  const input = wrapper.get('input[type="search"]')
+  await input.setValue('whole')
+  expect(wrapper.get('[role="status"]').text()).toBe('common.noData')
+  await input.setValue(' OL ')
+  expect(wrapper.findAll('.selection-option')).toHaveLength(1)
+  await wrapper.get('.selection-option').trigger('click')
+  expect(wrapper.emitted('update:categoryIds')).toEqual([[[6, 1]]])
+})

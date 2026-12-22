@@ -110,3 +110,19 @@ describe('ProductTagSelector', () => {
     expect(wrapper.emitted('generate')).toBeUndefined()
   })
 })
+
+it('filters by either language without applying pasted search text as tags', async () => {
+  const wrapper = mountSelector()
+  await edit(wrapper)
+  const input = wrapper.get('input[type="search"]')
+  await input.trigger('paste', { clipboardData: { getData: () => 'AMOLED' } })
+  for (const term of ['简', ' MINI ']) {
+    await input.setValue(term)
+    expect(wrapper.findAll('.selection-option')).toHaveLength(1)
+    expect(wrapper.get('.selection-option').text()).toContain('极简')
+  }
+  expect(wrapper.emitted('update:tagIds')).toBeUndefined()
+  await edit(wrapper)
+  await edit(wrapper)
+  expect(wrapper.findAll('.selection-option')).toHaveLength(3)
+})
