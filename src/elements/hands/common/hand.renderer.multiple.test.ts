@@ -22,7 +22,9 @@ vi.mock('@/stores/analogAssetStore', () => ({ useAnalogAssetStore: () => ({}) })
 vi.mock('@/api/wristo/analogAsset', () => ({ analogAssetApi: {} }))
 vi.mock('@/engine/simulator/simulatedClock', () => ({ getSimulatedNow: () => new Date() }))
 
-import { createHand } from './hand.renderer'
+vi.mock('@/stores/properties', () => ({ usePropertiesStore: () => ({ secondTimeZone: {city: 0} }) }))
+import { encodeHand, decodeHand } from './hand.encoder'
+import { createHand, updateHand } from './hand.renderer'
 
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); state.objects = [] })
 
@@ -48,4 +50,32 @@ it('keeps main and subdial hour hands rotating at independent pivots and replace
   expect(state.objects.map(item => item.id)).toEqual(['main', 'sub'])
   expect(state.removeElement).toHaveBeenCalledWith('sub')
   expect(state.removeElement).not.toHaveBeenCalledWith('main')
+})
+
+it('preserves GMT mode zero and calibration, and hides only the fourth pointer', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-01-01T04:00Z'))
+  const hand = await createHand({
+    id: 'fourth', eleType: 'hourHand', imageUrl: 'arrow.png', centerX: 227, centerY: 227,
+    timeSource: 'hour24', fourthMode: 0, fourthOffset: 120,
+  } as any) as any
+  expect(hand.angle).toBe(180)
+  expect(decodeHand(encodeHand(hand))).toMatchObject({ fourthMode: 0, fourthOffset: 120 })
+  await updateHand(hand, { fourthMode: 4 }, { persist: false })
+  expect(hand.hidePointer).toBe(true)
+  await updateHand(hand, { fourthMode: 0 }, { persist: false })
+  expect(hand.hidePointer).toBe(false)
+  expect(hand.angle).toBe(180)
+})
+
+it('creates a separate fourthHand with GMT as the default and keeps its ID and type', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-01-01T05:00Z'))
+  const fourth = await createHand({
+    id: 'pointer', eleType: 'fourthHand', imageUrl: 'arrow.png', centerX: 227, centerY: 227,
+  } as any) as any
+  expect(fourth.angle).toBe(75)
+  expect(decodeHand(encodeHand(fourth))).toMatchObject({ id: 'pointer', eleType: 'fourthHand', fourthMode: 0 })
+  await updateHand(fourth, { fourthMode: 5 }, { persist: false })
+  expect(fourth.angle).toBe(0)
 })

@@ -75,6 +75,7 @@ export const STRUCTURAL_ELEMENT_TYPES: ReadonlySet<string> = new Set([
   'tick60',
   'romans',
   'hourHand',
+  'fourthHand',
   'minuteHand',
   'secondHand',
   'centerCap',

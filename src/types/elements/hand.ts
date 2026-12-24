@@ -6,6 +6,8 @@ export interface RotationCenter {
 }
 
 export interface HandElementConfig extends BaseElementConfig {
+  fourthOffset?: number
+  fourthMode?: number | null
   timeSource?: 'dayOfMonth' | 'hour24'
   assetId: number | null
   imageUrl: string | null

@@ -43,7 +43,7 @@ const SCALAR_FIELDS = new Set([
   'segmentGap',
 ])
 const UNIFORM_SIZE_ELEMENT_TYPES = new Set(['image'])
-const HAND_ELEMENT_TYPES = new Set(['hourHand', 'minuteHand', 'secondHand', 'rotatingHand'])
+const HAND_ELEMENT_TYPES = new Set(['hourHand', 'fourthHand', 'minuteHand', 'secondHand', 'rotatingHand'])
 
 function safeRatio(next: number, prev: number): number {
   if (!Number.isFinite(next) || !Number.isFinite(prev) || prev === 0) return 1

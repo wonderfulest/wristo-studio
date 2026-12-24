@@ -1,6 +1,6 @@
 <template>
   <div class="settings-section">
-    <h3>{{ t('editor.hourHand') }} {{ t('nav.settings') }}</h3>
+    <h3>{{ t((config || element)?.eleType === 'fourthHand' ? 'editor.fourthHand' : 'editor.hourHand') }} {{ t('nav.settings') }}</h3>
 
     <el-form ref="formRef" :model="element" label-position="left" label-width="100px">
       <div class="setting-item">
@@ -13,7 +13,19 @@
           :on-upload="handleAssetUpload"
         />
       </div>
-      <HandSetPicker />
+      <template v-if="(config || element)?.eleType === 'fourthHand'">
+        <el-form-item :label="t('hand.function')">
+          <el-select :model-value="(config || element)?.fourthMode ?? 0"
+            @change="applyUpdate({ fourthMode: $event })">
+            <el-option v-for="(label, index) in t('hand.fourthModes').split('|')" :key="index" :label="label" :value="index" />
+          </el-select>
+        </el-form-item>
+        <el-form-item v-if="(config || element)?.fourthMode != null" :label="t('hand.fourthOffset')">
+          <el-input-number :model-value="(config || element)?.fourthOffset ?? 0" :min="-360" :max="360"
+            @change="applyUpdate({ fourthOffset: $event ?? 0 })" />
+        </el-form-item>
+      </template>
+      <HandSetPicker v-else />
       <HandGeometrySettings :model="config || element" @update="applyUpdate" />
     </el-form>
   </div>

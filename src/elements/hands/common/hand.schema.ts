@@ -75,3 +75,11 @@ export const secondHandSchema: HandElementSchema = {
   resizable: false,
   rotatable: false,
 }
+
+export const fourthHandSchema: HandElementSchema = {
+  ...hourHandSchema,
+  type: 'fourthHand' as ElementType,
+  name: 'Fourth Hand',
+  icon: 'mdi:compass-outline',
+  defaultConfig: { ...hourHandSchema.defaultConfig, fourthMode: 0, fourthOffset: 0 },
+}

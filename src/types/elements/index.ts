@@ -145,6 +145,7 @@ export interface ElementConfigMap {
   'line': _Line
   'gridLines': _GridLines
   'hourHand': _Hand
+  'fourthHand': _Hand
   'minuteHand': _Hand
   'secondHand': _Hand
   'rotatingHand': _RotatingHand

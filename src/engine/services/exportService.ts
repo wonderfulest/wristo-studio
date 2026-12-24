@@ -60,7 +60,7 @@ const t = (key: string, params?: Record<string, string | number>): string => {
   return translate(key, localeStore.currentLocale, params)
 }
 
-const PACKAGE_ASSET_ELEMENT_TYPES = new Set(['hourHand', 'minuteHand', 'secondHand', 'rotatingHand', 'centerCap'])
+const PACKAGE_ASSET_ELEMENT_TYPES = new Set(['hourHand', 'fourthHand', 'minuteHand', 'secondHand', 'rotatingHand', 'centerCap'])
 
 function normalizeTransparentColors(encodeConfig: AnyElementConfig): void {
   const record = encodeConfig as unknown as Record<string, unknown>

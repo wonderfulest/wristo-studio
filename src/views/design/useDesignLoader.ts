@@ -365,6 +365,9 @@ export function useDesignLoader(options: UseDesignLoaderOptions) {
     }
     const runtimeElements = (loadConfig.elements as AnyElementConfig[]).map((element) => {
       const record = element as unknown as Record<string, unknown>
+      if (record.eleType === 'hourHand' && record.fourthMode != null) {
+        return { ...element, eleType: 'fourthHand' } as AnyElementConfig
+      }
       if (record.fontSource !== 'system') return element
       const normalized = normalizeLegacyTextFont(record, {
         family: 'roboto-condensed-regular',

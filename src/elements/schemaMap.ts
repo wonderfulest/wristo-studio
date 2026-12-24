@@ -50,7 +50,7 @@ import { angledTextSchema } from '@/elements/texts/angledText/angledText.schema'
 import { radialTextSchema } from '@/elements/texts/radialText/radialText.schema'
 
 // hands
-import { hourHandSchema, minuteHandSchema, secondHandSchema } from '@/elements/hands/common/hand.schema'
+import { fourthHandSchema, hourHandSchema, minuteHandSchema, secondHandSchema } from '@/elements/hands/common/hand.schema'
 import { rotatingHandSchema } from '@/elements/hands/rotatingHand/rotatingHand.schema'
 
 // dials
@@ -144,6 +144,7 @@ export const elementConfigs: ElementConfigs = {
     hourHand: buildConfigFromSchema(hourHandSchema as AnySchema),
     minuteHand: buildConfigFromSchema(minuteHandSchema as AnySchema),
     secondHand: buildConfigFromSchema(secondHandSchema as AnySchema),
+    fourthHand: buildConfigFromSchema(fourthHandSchema as AnySchema),
     rotatingHand: buildConfigFromSchema(rotatingHandSchema as AnySchema),
     centerCap: buildConfigFromSchema(centerCapSchema as AnySchema),
   },

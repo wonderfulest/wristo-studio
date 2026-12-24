@@ -1,3 +1,6 @@
+import { fourthAngle } from './fourthHand'
+import { usePropertiesStore } from '@/stores/properties'
+import { getSimulatedDataByName } from '@/utils/dataSimulator'
 import { Image as FabricImage } from 'fabric'
 import { nanoid } from 'nanoid'
 import type { ElementType, FabricElement } from '@/types/element'
@@ -55,6 +58,26 @@ export function getAngleByType(eleType: ElementType, time = getSimulatedNow(), s
   if (eleType === 'minuteHand') return getMinuteHandAngle(time)
   if (eleType === 'secondHand') return getSecondHandAngle(time)
   return getHourHandAngle(time)
+}
+
+function liveAngle(hand: any, time: Date) {
+  const mode = hand.fourthMode
+  if (mode == null) return getAngleByType(hand.eleType, time, hand.timeSource)
+  const value = mode === 2 || mode === 3 ? getSimulatedDataByName(mode === 2 ? 'battery' : 'steps', time).numeric : null
+  // Studio simulates a 10,000 step target. Garmin reads the device goal.
+  const angle = fourthAngle(mode, time, usePropertiesStore().secondTimeZone, mode === 3 && value != null ? value / 100 : value)
+  if (hand.hidePointer !== (angle == null)) hand.dirty = true
+  hand.hidePointer = angle == null
+  return ((angle ?? 0) + (hand.fourthOffset ?? 0)) % 360
+}
+
+function enablePointerHiding(hand: any) {
+  if (hand.pointerHidingEnabled) return
+  const original = hand._render
+  hand.pointerHidingEnabled = true
+  hand._render = function (ctx: CanvasRenderingContext2D) {
+    if (this.fourthMode == null || !this.hidePointer) original.call(this, ctx)
+  }
 }
 
 function rotateHand(element: any, angle: number) {
@@ -126,6 +149,7 @@ function removeExistingHandInstance(id: string | number) {
 
 const timers: Partial<Record<ElementType, number | null>> = {
   hourHand: null,
+  fourthHand: null,
   minuteHand: null,
   secondHand: null,
 }
@@ -146,7 +170,7 @@ function ensureTimer(eleType: ElementType) {
     const now = getSimulatedNow()
     elements.forEach((el: any) => {
       if (handCalibrationState.active && String(el.id) === handCalibrationState.selectedHandId) return
-      rotateHand(el, getAngleByType(targetType, now, el.timeSource))
+      rotateHand(el, liveAngle(el, now))
     })
     canvas.requestRenderAll?.()
   }
@@ -197,6 +221,16 @@ export async function createHand(
 
   const eleType = (config.eleType as ElementType) || 'hourHand'
   const id = config.id || nanoid()
+  if (eleType === 'fourthHand') {
+    config = { ...config, fourthMode: config.fourthMode ?? 0 }
+    if (canvas.getObjects?.().some((item: any) => item.id !== id && item.eleType === 'fourthHand')) {
+      const { useI18n } = await import('@/i18n')
+      const { ElMessage } = await import('element-plus')
+      const message = useI18n().t('hand.duplicateFourth')
+      ElMessage.warning(message)
+      throw new Error(message)
+    }
+  }
 
   const { url, assetId } = await resolveImageUrl({ ...config, eleType })
   assertElementRenderCurrent(renderContext)
@@ -223,6 +257,8 @@ export async function createHand(
     lockScalingX: true,
     lockScalingY: true,
     lockRotation: true,
+    fourthMode: config.fourthMode,
+    fourthOffset: config.fourthOffset,
     timeSource: config.timeSource,
     angle: getAngleByType(eleType, getSimulatedNow(), config.timeSource),
     left:
@@ -242,7 +278,8 @@ export async function createHand(
   img.set(commonOptions)
 
   applyHandGeometry(img, config)
-  rotateHand(img, commonOptions.angle)
+  if (config.fourthMode != null) enablePointerHiding(img)
+  rotateHand(img, config.fourthMode == null ? commonOptions.angle : liveAngle(img, getSimulatedNow()))
 
   img.setCoords()
   assertElementRenderCurrent(renderContext)
@@ -298,11 +335,17 @@ export async function updateHand(
     hand.assetId = patch.assetId
   }
 
+  if (patch.fourthOffset !== undefined) hand.fourthOffset = patch.fourthOffset
+  if (patch.fourthMode !== undefined) {
+    hand.fourthMode = patch.fourthMode
+    if (hand.fourthMode != null) enablePointerHiding(hand)
+    hand.dirty = true
+  }
   applyHandGeometry(hand, patch)
 
   const isCalibratingThisHand = handCalibrationState.active
     && String(hand.id) === handCalibrationState.selectedHandId
-  const newAngle = isCalibratingThisHand ? 0 : getAngleByType(eleType, getSimulatedNow(), hand.timeSource)
+  const newAngle = isCalibratingThisHand ? 0 : liveAngle(hand, getSimulatedNow())
   rotateHand(hand, newAngle)
   hand.setCoords()
   if (context.persist !== false && hand.id != null) {
@@ -312,6 +355,8 @@ export async function updateHand(
       originX: hand.originX,
       originY: hand.originY,
       angle: newAngle,
+      ...(patch.fourthOffset !== undefined && { fourthOffset: patch.fourthOffset }),
+      ...(patch.fourthMode !== undefined && { fourthMode: patch.fourthMode }),
       imageUrl: hand.imageUrl,
       assetId: hand.assetId,
       centerX: hand.centerX,

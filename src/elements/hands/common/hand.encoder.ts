@@ -8,6 +8,8 @@ export function encodeHand(element: FabricElement): HandElementConfig {
 
   const config: HandElementConfig = {
     eleType: (hand.eleType as any) || 'hourHand',
+    ...(hand.fourthOffset != null && { fourthOffset: hand.fourthOffset }),
+    ...(hand.fourthMode != null && { fourthMode: hand.fourthMode }),
     ...(hand.timeSource && { timeSource: hand.timeSource }),
     id: String(hand.id ?? ''),
     left: Number(hand.centerX ?? hand.left ?? 0),
@@ -38,6 +40,8 @@ export function encodeHand(element: FabricElement): HandElementConfig {
 export function decodeHand(config: HandElementConfig): Partial<FabricElement> {
   return {
     eleType: config.eleType as any,
+    ...(config.fourthOffset != null && { fourthOffset: config.fourthOffset }),
+    ...(config.fourthMode != null && { fourthMode: config.fourthMode }),
     ...(config.timeSource && { timeSource: config.timeSource }),
     id: config.id,
     left: config.left,

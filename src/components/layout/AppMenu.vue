@@ -420,7 +420,7 @@ const shortcutDraft = (
   }
 }
 
-const AXIS_TYPES = new Set(['hourHand', 'minuteHand', 'secondHand', 'centerCap'])
+const AXIS_TYPES = new Set(['hourHand', 'fourthHand', 'minuteHand', 'secondHand', 'centerCap'])
 
 const resolvePlacementKind = (category: string, elementType: string): ShortcutPlacementKind => {
   if (AXIS_TYPES.has(elementType)) return 'axis'

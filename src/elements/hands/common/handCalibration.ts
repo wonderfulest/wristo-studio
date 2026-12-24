@@ -10,7 +10,7 @@ import {
   moveHandPivotKeepingCenter,
 } from './hand.geometry'
 
-const HAND_TYPES = new Set(['hourHand', 'minuteHand', 'secondHand', 'rotatingHand'])
+const HAND_TYPES = new Set(['hourHand', 'fourthHand', 'minuteHand', 'secondHand', 'rotatingHand'])
 const PIVOT_MARKER_TYPE = 'handCalibrationPivot'
 
 type HandInteractionState = {
