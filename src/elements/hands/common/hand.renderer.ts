@@ -49,7 +49,9 @@ function getSecondHandAngle(time?: Date): number {
   return (seconds + ms / 1000) * 6
 }
 
-function getAngleByType(eleType: ElementType, time?: Date): number {
+export function getAngleByType(eleType: ElementType, time = getSimulatedNow(), source?: HandElementConfig['timeSource']): number {
+  if (eleType === 'hourHand' && source === 'dayOfMonth') return time.getDate() % 31 * 360 / 31
+  if (eleType === 'hourHand' && source === 'hour24') return time.getHours() * 15
   if (eleType === 'minuteHand') return getMinuteHandAngle(time)
   if (eleType === 'secondHand') return getSecondHandAngle(time)
   return getHourHandAngle(time)
@@ -141,10 +143,10 @@ function ensureTimer(eleType: ElementType) {
     const elements = objects.filter((obj: any) => obj.eleType === targetType)
     if (!elements.length) return
 
-    const angle = getAngleByType(targetType, getSimulatedNow())
+    const now = getSimulatedNow()
     elements.forEach((el: any) => {
       if (handCalibrationState.active && String(el.id) === handCalibrationState.selectedHandId) return
-      rotateHand(el, angle)
+      rotateHand(el, getAngleByType(targetType, now, el.timeSource))
     })
     canvas.requestRenderAll?.()
   }
@@ -221,7 +223,8 @@ export async function createHand(
     lockScalingX: true,
     lockScalingY: true,
     lockRotation: true,
-    angle: getAngleByType(eleType),
+    timeSource: config.timeSource,
+    angle: getAngleByType(eleType, getSimulatedNow(), config.timeSource),
     left:
       config.left ??
       (eleType === 'hourHand'
@@ -299,7 +302,7 @@ export async function updateHand(
 
   const isCalibratingThisHand = handCalibrationState.active
     && String(hand.id) === handCalibrationState.selectedHandId
-  const newAngle = isCalibratingThisHand ? 0 : getAngleByType(eleType)
+  const newAngle = isCalibratingThisHand ? 0 : getAngleByType(eleType, getSimulatedNow(), hand.timeSource)
   rotateHand(hand, newAngle)
   hand.setCoords()
   if (context.persist !== false && hand.id != null) {

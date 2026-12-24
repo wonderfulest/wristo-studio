@@ -6,6 +6,7 @@ export interface RotationCenter {
 }
 
 export interface HandElementConfig extends BaseElementConfig {
+  timeSource?: 'dayOfMonth' | 'hour24'
   assetId: number | null
   imageUrl: string | null
   rotationCenter: RotationCenter

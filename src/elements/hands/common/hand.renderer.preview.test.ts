@@ -149,3 +149,15 @@ describe('hand renderer preview persistence', () => {
     }))
   })
 })
+
+it('keeps calendar and 24-hour subdials independent of the main hour hand', async () => {
+  const { getAngleByType } = await import('./hand.renderer')
+  const late = new Date(2026, 11, 31, 23, 30)
+  const midnight = new Date(2027, 0, 1)
+  expect(getAngleByType('hourHand', late)).toBe(345)
+  expect(getAngleByType('hourHand', late, 'dayOfMonth')).toBe(0)
+  expect(getAngleByType('hourHand', late, 'hour24')).toBe(345)
+  expect(getAngleByType('hourHand', midnight, 'dayOfMonth')).toBeCloseTo(360 / 31)
+  expect(getAngleByType('hourHand', midnight, 'hour24')).toBe(0)
+  expect(getAngleByType('hourHand', new Date(2027, 0, 1, 13), 'hour24')).toBe(195)
+})
