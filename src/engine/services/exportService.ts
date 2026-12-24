@@ -567,6 +567,17 @@ export function generateConfig(options: GenerateConfigOptions): RuntimeDesignCon
       config.elements.push(encodeConfig)
     }
 
+    // Only prune the serialized copy when both the store and canvas agree.
+    // A hand can temporarily leave the canvas while its image is being replaced.
+    if (config.visualThemes?.enabled && options.baseElements) {
+      for (const slot of ['hourHand', 'minuteHand', 'secondHand', 'centerCap'] as const) {
+        if (baseElements.some(element => element.eleType === slot)
+          || objects.some(element => element.eleType === slot)
+          || config.elements.some(element => element.eleType === slot)) continue
+        for (const theme of config.visualThemes.themes) delete theme.assets[slot]
+      }
+    }
+
     // ── 导出前校验：颜色属性的值必须在元素的颜色设置中被引用 ──
     if (validateBindings) {
       const invalidBindings = validateExplicitColorBindings(config.elements, properties)

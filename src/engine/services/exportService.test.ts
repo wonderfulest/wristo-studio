@@ -322,6 +322,22 @@ describe('visual theme export persistence', () => {
     }
   })
 
+  it('drops deleted second hands from all six themes without changing editor state', async () => {
+    const { generateConfig } = await import('./exportService')
+    const themes = Array.from({ length: 6 }, (_, i) => ({
+      id: String(i), name: String(i),
+      assets: { secondHand: { assetId: null, imageUrl: `second-${i}.png` } },
+    }))
+    const config = generateConfig({
+      canvas: { getObjects: () => [{ id: 'global', eleType: 'global' }] } as any,
+      properties: {}, designId: 'design-1', watchFaceName: 'Ocean', textCase: 0,
+      bitmapMode: false, baseElements: [],
+      visualThemes: { version: 1, enabled: true, defaultThemeId: '0', selectionMode: 'user', themes },
+    })
+    expect(config?.visualThemes?.themes.map(theme => theme.assets)).toEqual(themes.map(() => ({})))
+    expect(themes.every(theme => theme.assets.secondHand)).toBe(true)
+  })
+
   it('copies visual themes into generated config without preview-only state', async () => {
     const { generateConfig } = await import('./exportService')
     const visualThemes = {
