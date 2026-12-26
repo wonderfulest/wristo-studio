@@ -45,3 +45,12 @@ export function resolveRotatingHandAngle(
   const direction = config.counterClockwise ? -1 : 1
   return Number(config.startAngle) + normalizedProgress * sweep * direction
 }
+
+export const calendarSources = ['weekday', 'date', 'month'] as const
+export type CalendarSource = typeof calendarSources[number]
+
+export function calendarAngle(source: CalendarSource, date: Date, start: number, reverse: boolean) {
+  const fraction = source === 'weekday' ? date.getDay() / 7
+    : source === 'date' ? (date.getDate() - 1) / 31 : date.getMonth() / 12
+  return normalizeAngle(start + (reverse ? -360 : 360) * fraction)
+}

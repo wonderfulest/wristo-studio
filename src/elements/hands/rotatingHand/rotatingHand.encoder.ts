@@ -1,6 +1,7 @@
 import type { FabricElement } from '@/types/element'
 import type { RotatingHandElementConfig } from '@/types/elements'
-import { resolveRotatingHandAngle, resolveRotatingHandDirectionAngle, toRotatingHandRenderAngle } from './rotatingHand.math'
+import { getSimulatedNow } from '@/engine/simulator/simulatedClock'
+import { calendarAngle, resolveRotatingHandAngle, resolveRotatingHandDirectionAngle, toRotatingHandRenderAngle } from './rotatingHand.math'
 
 export function encodeRotatingHand(element: FabricElement): RotatingHandElementConfig {
   const hand = element as any
@@ -13,6 +14,7 @@ export function encodeRotatingHand(element: FabricElement): RotatingHandElementC
     top: centerY,
     originX: hand.originX ?? 'center',
     originY: hand.originY ?? 'center',
+    ...(hand.calendarSource && { calendarSource: hand.calendarSource }),
     dialProperty: String(hand.dialProperty ?? ''),
     progressMode: hand.progressMode === 'goal' || hand.progressMode === 'direction' ? hand.progressMode : 'range',
     previewProgress: Number(hand.previewProgress ?? 50),
@@ -33,7 +35,9 @@ export function encodeRotatingHand(element: FabricElement): RotatingHandElementC
 }
 
 export function decodeRotatingHand(config: RotatingHandElementConfig): Partial<FabricElement> {
-  const configuredAngle = config.progressMode === 'direction'
+  const configuredAngle = config.calendarSource
+    ? calendarAngle(config.calendarSource, getSimulatedNow(), config.startAngle, config.counterClockwise)
+    : config.progressMode === 'direction'
     ? resolveRotatingHandDirectionAngle(Number(config.previewBearing ?? 0), {
         northAngle: Number(config.northAngle ?? 270),
         counterClockwise: config.counterClockwise,

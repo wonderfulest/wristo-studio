@@ -1,3 +1,4 @@
+import { calendarSources } from '@/elements/hands/rotatingHand/rotatingHand.math'
 import { validateComplicationConfig } from '@/elements/complication/complication.catalog'
 import type { FabricElement } from '@/types/element'
 import type { PropertiesMap, DataOptionsMap } from '@/types/properties'
@@ -63,6 +64,11 @@ export function validateDataGoalBindings(
     if ((element as any).eleType !== 'rotatingHand') continue
     const id = String((element as any).id ?? 'rotatingHand')
     const key = String((element as any).dialProperty ?? '').trim()
+    const source = (element as any).calendarSource
+    if (source) {
+      if (key || !calendarSources.includes(source)) errors.push(t('export.validation.dialModeMismatch', { id, key }))
+      continue
+    }
     const property = key ? properties[key] : undefined
     if (!key || property?.type !== 'dial') {
       errors.push(t('export.validation.missingDialProperty', { id, key }))

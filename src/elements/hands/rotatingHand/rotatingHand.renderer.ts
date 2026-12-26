@@ -13,7 +13,8 @@ import { assertElementRenderCurrent } from '@/engine/runtime/elementRenderContex
 import type { ElementUpdateContext } from '@/engine/registry/elementRegistry'
 import { getHandGeometry, getRotatedHandCenter } from '@/elements/hands/common/hand.geometry'
 import { handCalibrationState } from '@/elements/hands/common/handCalibration'
-import { resolveRotatingHandAngle, resolveRotatingHandDirectionAngle, toRotatingHandRenderAngle } from './rotatingHand.math'
+import { getSimulatedNow } from '@/engine/simulator/simulatedClock'
+import { calendarAngle, resolveRotatingHandAngle, resolveRotatingHandDirectionAngle, toRotatingHandRenderAngle } from './rotatingHand.math'
 
 function getRenderableAssetUrl(asset: { file?: { previewUrl?: string | null; url?: string | null } } | null | undefined): string | null {
   return asset?.file?.url || asset?.file?.previewUrl || null
@@ -74,7 +75,9 @@ function previewAngle(hand: any): number | null {
   if (handCalibrationState.active && String(hand.id) === handCalibrationState.selectedHandId) {
     return 0
   }
-  const configuredAngle = hand.progressMode === 'direction'
+  const configuredAngle = hand.calendarSource
+    ? calendarAngle(hand.calendarSource, getSimulatedNow(), hand.startAngle, hand.counterClockwise)
+    : hand.progressMode === 'direction'
     ? resolveRotatingHandDirectionAngle(Number(hand.previewBearing), hand)
     : resolveRotatingHandAngle(Number(hand.previewProgress) / 100, hand)
   return configuredAngle == null ? null : toRotatingHandRenderAngle(configuredAngle)
@@ -90,8 +93,35 @@ function applyPreviewRotation(hand: any): void {
   hand.set({ angle, visible: true, ...position })
 }
 
+// Refresh only when the simulated calendar crosses a step. No persisted angle changes.
+const calendarTimers = new WeakMap<object, () => void>()
+function syncCalendarClock(hand: any) {
+  const timer = calendarTimers.get(hand)
+  if (!hand.calendarSource || !hand.canvas) {
+    timer?.()
+    return
+  }
+  if (timer !== undefined) return
+  const stop = () => {
+    clearInterval(interval)
+    calendarTimers.delete(hand)
+    hand.off('removed', stop)
+  }
+  const interval = setInterval(() => {
+    if (!hand.canvas || !hand.calendarSource) return stop()
+    const angle = previewAngle(hand)
+    if (angle == null || hand.angle === angle) return
+    hand.set({ angle, ...getRotatedHandCenter(hand, angle) })
+    hand.setCoords()
+    hand.canvas.requestRenderAll()
+  }, 500)
+  calendarTimers.set(hand, stop)
+  hand.on('removed', stop)
+}
+
 function snapshot(hand: any): Partial<RotatingHandElementConfig> & { angle: number } {
   return {
+    calendarSource: hand.calendarSource || '',
     dialProperty: String(hand.dialProperty ?? ''),
     progressMode: hand.progressMode === 'goal' || hand.progressMode === 'direction' ? hand.progressMode : 'range',
     previewProgress: Number(hand.previewProgress ?? 50),
@@ -154,6 +184,7 @@ export async function createRotatingHand(
   hand.setCoords()
 
   canvas.add(hand)
+  syncCalendarClock(hand)
   useLayerStore().addLayer(hand)
   useElementDataStore().upsertElement({
     ...input,
@@ -207,6 +238,7 @@ export async function updateRotatingHand(
   }
 
   hand.set(patch)
+  syncCalendarClock(hand)
   applyGeometry(hand, patch)
   applyPreviewRotation(hand)
   hand.setCoords()

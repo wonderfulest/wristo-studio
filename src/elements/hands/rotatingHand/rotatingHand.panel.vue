@@ -4,39 +4,47 @@
     <el-form label-position="top">
       <section class="settings-card">
         <h4>{{ t('rotatingHand.data') }}</h4>
-        <el-form-item :label="t('rotatingHand.progressMode')">
-          <el-segmented
-            :model-value="model.progressMode"
-            :options="progressOptions"
-            @change="changeProgressMode($event as RotatingHandDialMode)"
-          />
+        <el-form-item :label="t('rotatingHand.source')">
+          <el-select :model-value="model.calendarSource || 'dial'" @change="changeSource">
+            <el-option v-for="source in ['dial', ...calendarSources]" :key="source"
+              :label="t('rotatingHand.' + source)" :value="source" />
+          </el-select>
         </el-form-item>
-        <DialPropertyField
-          :model-value="model.dialProperty"
-          :mode="model.progressMode"
-          @change="patch({ dialProperty: $event })"
-        />
-        <el-alert v-if="bindingIssue" :title="bindingIssue" type="error" :closable="false" show-icon />
-        <el-form-item v-if="model.progressMode === 'direction'" :label="t('rotatingHand.previewBearing')">
-          <el-slider
-            :model-value="model.previewBearing"
-            :min="0"
-            :max="359"
-            :step="1"
-            show-input
-            @input="patch({ previewBearing: Number($event) })"
+        <template v-if="!model.calendarSource">
+          <el-form-item :label="t('rotatingHand.progressMode')">
+            <el-segmented
+              :model-value="model.progressMode"
+              :options="progressOptions"
+              @change="changeProgressMode($event as RotatingHandDialMode)"
+            />
+          </el-form-item>
+          <DialPropertyField
+            :model-value="model.dialProperty"
+            :mode="model.progressMode"
+            @change="patch({ dialProperty: $event })"
           />
-        </el-form-item>
-        <el-form-item v-else :label="t('rotatingHand.previewProgress')">
-          <el-slider
-            :model-value="model.previewProgress"
-            :min="0"
-            :max="100"
-            :step="1"
-            show-input
-            @input="patch({ previewProgress: Number($event) })"
-          />
-        </el-form-item>
+          <el-alert v-if="bindingIssue" :title="bindingIssue" type="error" :closable="false" show-icon />
+          <el-form-item v-if="model.progressMode === 'direction'" :label="t('rotatingHand.previewBearing')">
+            <el-slider
+              :model-value="model.previewBearing"
+              :min="0"
+              :max="359"
+              :step="1"
+              show-input
+              @input="patch({ previewBearing: Number($event) })"
+            />
+          </el-form-item>
+          <el-form-item v-else :label="t('rotatingHand.previewProgress')">
+            <el-slider
+              :model-value="model.previewProgress"
+              :min="0"
+              :max="100"
+              :step="1"
+              show-input
+              @input="patch({ previewProgress: Number($event) })"
+            />
+          </el-form-item>
+        </template>
       </section>
 
       <section class="settings-card">
@@ -50,7 +58,7 @@
             <template #label><AngleHelpLabel :label="t('elementSettings.startAngle')" /></template>
             <el-input-number :model-value="model.startAngle" @change="patch({ startAngle: Number($event) })" />
           </el-form-item>
-          <el-form-item v-if="model.progressMode !== 'direction'">
+          <el-form-item v-if="!model.calendarSource && model.progressMode !== 'direction'">
             <template #label><AngleHelpLabel :label="t('elementSettings.endAngle')" /></template>
             <el-input-number :model-value="model.endAngle" @change="patch({ endAngle: Number($event) })" />
           </el-form-item>
@@ -62,7 +70,7 @@
               @change="patch({ counterClockwise: Boolean($event) })"
             />
           </el-form-item>
-          <el-form-item v-if="model.progressMode !== 'direction'" :label="t('rotatingHand.outOfRange')">
+          <el-form-item v-if="!model.calendarSource && model.progressMode !== 'direction'" :label="t('rotatingHand.outOfRange')">
             <el-select
               :model-value="model.outOfRangeBehavior"
               @change="patch({ outOfRangeBehavior: $event as RotatingHandOutOfRangeBehavior })"
@@ -107,6 +115,7 @@ import type {
   RotatingHandDialMode,
   RotatingHandOutOfRangeBehavior,
 } from '@/types/elements'
+import { calendarSources, type CalendarSource } from './rotatingHand.math'
 import { resolveRotatingHandBindingIssue } from './rotatingHand.binding'
 
 const props = defineProps<{
@@ -138,6 +147,12 @@ function patch(next: Record<string, any>): void {
     return
   }
   if (props.element) void elementManager.updateElement(props.element, next)
+}
+
+function changeSource(value: CalendarSource | 'dial') {
+  const source = value === 'dial' ? '' : value
+  patch({ calendarSource: source, dialProperty: '', progressMode: 'range',
+    startAngle: source ? 270 : 150, endAngle: source ? 630 : 390 })
 }
 
 function changeProgressMode(mode: RotatingHandDialMode): void {

@@ -6,6 +6,7 @@ export type RotatingHandOutOfRangeBehavior = 'clamp' | 'hide'
 
 export interface RotatingHandElementConfig extends BaseElementConfig {
   eleType: 'rotatingHand'
+  calendarSource?: 'weekday' | 'date' | 'month' | ''
   dialProperty: string
   progressMode: RotatingHandProgressMode
   previewProgress: number
