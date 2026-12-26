@@ -8,8 +8,12 @@ describe('compact token simulation', () => {
   })
 
   it('previews native weather tokens and preserves missing values', () => {
-    expect(getSimulatedDataByTokenCode('w02', 'zhs')?.display).toBe('局部多云')
+    expect(getSimulatedDataByTokenCode('w02', 'zhs')?.display).toBe('少云')
     expect(getSimulatedDataByTokenCode('w02', 'eng')?.display).toBe('Sunny')
+    setDataSimulatorScenario('long-text')
+    try {
+      expect(getSimulatedDataByTokenCode('w02', 'zhs')?.display).toBe('或雨夹雪')
+    } finally { setDataSimulatorScenario('default') }
     const codes = ['w02', 'w09', 'w11', 'w11.1', 'w13', 'w14', 'w15', 'w16', 'w17']
     for (const code of codes) expect(getSimulatedDataByTokenCode(code)?.display).toBeTruthy()
     expect(getSimulatedDataByTokenCode('w13')).toMatchObject({ display: '40', numeric: 40, unit: '%' })

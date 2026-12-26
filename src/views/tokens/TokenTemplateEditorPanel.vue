@@ -193,7 +193,7 @@ const validationError = computed(() => {
 })
 function exampleValue(code: string) {
   if (code.startsWith('gp')) return gpsPreview(code)
-  if (code === 'w02' && props.appLanguage === 'zhs') return '局部多云'
+  if (code === 'w02' && props.appLanguage === 'zhs') return '少云'
   return DEFAULT_EXPRESSION_TOKEN_CATALOG.getByCode(code)?.exampleValue
 }
 const resultValue = computed(() => resolveTokenTemplate(

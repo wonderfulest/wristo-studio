@@ -14,7 +14,7 @@ describe('single application language persistence', () => {
       store.setWeatherDescriptionLength(length)
       expect(store.getLocalizationConfig()).toMatchObject({ weatherDescriptionLength: length, dataLabelLength: 'short' })
       expect(getSimulatedDataByTokenCode('w02')?.display).toBe(display)
-      expect(getSimulatedDataByTokenCode('w02', 'zhs')?.display).toBe('局部多云')
+      expect(getSimulatedDataByTokenCode('w02', 'zhs')?.display).toBe('少云')
     }
     store.setWeatherDescriptionLength(undefined)
     expect(store.getLocalizationConfig()).not.toHaveProperty('weatherDescriptionLength')

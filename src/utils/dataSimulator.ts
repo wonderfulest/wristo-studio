@@ -176,7 +176,7 @@ export function tickSimulatedData(): void {
 export function getSimulatedDataByName(name: string, now: Date = new Date(), language: AppLanguage = 'eng'): SimulatedData {
   const key = name.trim()
   if (language === 'zhs' && (key === 'weatherDescription' || key === 'weatherDesc') && activeScenario !== 'missing-data') {
-    return { display: activeScenario === 'long-text' ? '多云可能有雨夹雪' : '局部多云', unit: '' }
+    return { display: activeScenario === 'long-text' ? '或雨夹雪' : '少云', unit: '' }
   }
   const scenarioValue = scenarioData(key)
   if (scenarioValue) return scenarioValue
