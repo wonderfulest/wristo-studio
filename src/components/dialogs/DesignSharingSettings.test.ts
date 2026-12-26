@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-const api = vi.hoisted(() => ({ getDesignSharing: vi.fn(), updateDesignSharing: vi.fn() }))
+const api = vi.hoisted(() => ({ wechatEarlyRelease: vi.fn(), getDesignSharing: vi.fn(), updateDesignSharing: vi.fn() }))
+vi.mock('@/views/faces/permissions', () => api)
 vi.mock('@/api/wristo/designSharing', () => api)
 vi.mock('@/i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 import DesignSharingSettings from './DesignSharingSettings.vue'
@@ -14,6 +15,22 @@ describe('independent design visibility and copying switches', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     api.getDesignSharing.mockResolvedValue({ publiclyVisible: true, allowRemix: false })
+  })
+  it('saves early release independently and preserves the last confirmed state on failure', async () => {
+    api.wechatEarlyRelease.mockResolvedValueOnce(true).mockResolvedValueOnce(false).mockRejectedValueOnce(new Error())
+    const wrapper = mount(DesignSharingSettings, { props: { designUid: 'd1', appId: 123, compact: true, manageRelease: true } })
+    await flushPromises()
+    const toggle = wrapper.findAll('[role="switch"]')[2]
+    expect(toggle.attributes('aria-checked')).toBe('true')
+    await toggle.trigger('click')
+    await flushPromises()
+    expect(api.wechatEarlyRelease).toHaveBeenLastCalledWith(123, false)
+    expect(toggle.attributes('aria-checked')).toBe('false')
+    await toggle.trigger('click')
+    await flushPromises()
+    expect(toggle.attributes('aria-checked')).toBe('false')
+    expect(wrapper.text()).toContain('designSharing.saveFailed')
+    expect(api.updateDesignSharing).not.toHaveBeenCalled()
   })
   it('forces ineligible copying off and keeps visibility editable', async () => {
     api.getDesignSharing.mockResolvedValue({ publiclyVisible: true, allowRemix: true, copyEligible: false })

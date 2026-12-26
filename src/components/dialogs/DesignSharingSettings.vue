@@ -19,6 +19,15 @@
       ><span class="toggle-thumb" aria-hidden="true"></span></button>
       <span v-if="compact && settings" class="sharing-value" aria-live="polite">{{ t(`designSharing.${field.key}${settings[field.key] ? 'On' : 'Off'}`) }}</span>
     </div>
+    <div v-if="manageRelease && appId" class="sharing-row" :title="t('designSharing.earlyHelp')">
+      <label :for="`${controlId}-early`">{{ t('designSharing.early') }}</label>
+      <button :id="`${controlId}-early`" type="button" class="sharing-toggle" role="switch"
+        :aria-checked="early ?? false" :disabled="releaseBusy || early == null"
+        @click="changeRelease(!early)"><span class="toggle-thumb" aria-hidden="true"></span></button>
+      <span class="sharing-value" aria-live="polite">{{ t(releaseBusy ? (early == null ? 'designSharing.loading' : 'designSharing.saving') : early ? 'designSharing.earlyOn' : 'designSharing.earlyOff') }}</span>
+      <span v-if="releaseError" role="alert" class="sharing-error">{{ releaseError }}</span>
+      <button v-if="releaseError && early == null" type="button" @click="changeRelease()">{{ t('designSharing.retry') }}</button>
+    </div>
     <p v-if="error" class="sharing-error" role="alert">{{ error }}</p>
     <button v-if="error && !settings" type="button" :disabled="loading" @click="load">{{ t('designSharing.retry') }}</button>
     <p v-else-if="loading || saving" class="sharing-status" role="status">{{ loading ? t('designSharing.loading') : t('designSharing.saving') }}</p>
@@ -30,10 +39,10 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from '@/i18n'
 import { getDesignSharing, updateDesignSharing, type DesignSharingSettings } from '@/api/wristo/designSharing'
 
-import { updateFaceSharing } from '@/views/faces/permissions'
+import { updateFaceSharing, wechatEarlyRelease } from '@/views/faces/permissions'
 import { loadFaceDetail } from '@/views/faces/catalog'
 
-const props = defineProps<{ designUid?: string; appId?: number; compact?: boolean }>()
+const props = defineProps<{ designUid?: string; appId?: number; compact?: boolean; manageRelease?: boolean }>()
 const controlId = computed(() => props.designUid || `app-${props.appId}`)
 const emit = defineEmits<{ saved: [settings: DesignSharingSettings] }>()
 const { t } = useI18n()
@@ -45,6 +54,26 @@ const settings = ref<DesignSharingSettings | null>(null)
 const loading = ref(false)
 const saving = ref(false)
 const error = ref('')
+const early = ref<boolean>()
+const releaseBusy = ref(false)
+const releaseError = ref('')
+let releaseRequest = 0
+async function changeRelease(enabled?: boolean) {
+  const id = ++releaseRequest
+  releaseError.value = ''
+  if (enabled === undefined) early.value = undefined
+  if (!props.manageRelease || !props.appId) return
+  releaseBusy.value = true
+  try {
+    const value = await wechatEarlyRelease(props.appId, enabled)
+    if (id === releaseRequest) early.value = value
+  } catch {
+    if (id === releaseRequest) releaseError.value = t(enabled === undefined ? 'designSharing.loadFailed' : 'designSharing.saveFailed')
+  } finally {
+    if (id === releaseRequest) releaseBusy.value = false
+  }
+}
+watch(() => [props.manageRelease, props.appId], () => changeRelease(), { immediate: true })
 let request = 0
 async function load() {
   const current = ++request

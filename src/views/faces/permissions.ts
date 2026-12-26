@@ -16,3 +16,13 @@ export async function remixFace(designUid: string): Promise<string> {
   if (!result.data?.designUid) throw new Error('Could not create a copy. Please try again.')
   return result.data.designUid
 }
+
+export async function wechatEarlyRelease(appId: number, enabled?: boolean): Promise<boolean> {
+  const url = `/dsn/products/${appId}/wechat-early-release`
+  const options = { suppressForbiddenRedirect: true }
+  const result: ApiResponse<boolean> = enabled === undefined
+    ? await instance.get(url, options)
+    : await instance.patch(url, null, { ...options, params: { enabled } })
+  if (typeof result.data !== 'boolean') throw new Error('Invalid release status')
+  return result.data
+}

@@ -64,7 +64,7 @@
               <span v-if="formatDate(face.createdAt)">{{ t('faceDetail.createdDate', { date: formatDate(face.createdAt) }) }}</span>
               <span v-if="formatDate(face.updatedAt)">{{ t('faceDetail.updatedDate', { date: formatDate(face.updatedAt) }) }}</span>
             </div>
-            <DesignSharingSettings v-if="canEdit && (face.designId || face.appId)" :key="`${face.designId || face.appId}-${userStore.userInfo?.id}-${face.copyEligible}`" class="owner-sharing-settings" compact :design-uid="face.designId || undefined" :app-id="face.appId || undefined" @saved="Object.assign(face, $event)" />
+            <DesignSharingSettings v-if="canEdit && (face.designId || face.appId)" :key="`${face.designId || face.appId}-${userStore.userInfo?.id}-${face.copyEligible}`" :manage-release="userStore.isAdminUser || userStore.isMerchantUser" class="owner-sharing-settings" compact :design-uid="face.designId || undefined" :app-id="face.appId || undefined" @saved="Object.assign(face, $event)" />
             <dl class="face-stats">
               <div><dt>{{ t('faceDetail.price') }}</dt><dd>{{ face.price === 0 ? t('faceDetail.free') : face.price == null ? '—' : `$${face.price.toFixed(2)}` }}</dd></div>
               <div v-if="face.download != null"><dt>{{ t('faceDetail.downloads') }}</dt><dd>{{ face.download.toLocaleString(locale) }}</dd></div>
