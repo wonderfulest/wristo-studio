@@ -30,6 +30,7 @@ export interface Product {
   appId: number
   designId: string
   name: string
+  shortDescription?: string | null
   description: string
   price?: number
   rawImageUrl?: string
@@ -154,6 +155,7 @@ export interface ProductPaymentDto {
 
 /** 产品上线数据传输对象 */
 export interface GoToLiveDto {
+  shortDescription?: string
   pointsRedemption?: { enabled: boolean; points: number | null }
   /** 设计名称与产品名称共用 */
   name?: string

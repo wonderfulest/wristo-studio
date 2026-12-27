@@ -39,6 +39,7 @@ import { initCanvasManager, disposeCanvasManager } from '@/engine/managers/canva
 import { attachZoomManager, type ZoomManagerHandle } from '@/engine/managers/zoomManager'
 import { attachGuidelineManager, type GuidelineManagerHandle } from '@/engine/managers/guidelineManager'
 import { createHistoryManager, type HistoryManagerHandle } from '@/engine/managers/historyManager'
+import { useExpressionPreviewStore } from '@/stores/expressionPreviewStore'
 import { useDesignStore } from '@/stores/designStore'
 import { useElementDataStore } from '@/stores/elementDataStore'
 import { getDataSimulatorEngine } from '@/engine/simulator/dataSimulatorEngine'
@@ -60,6 +61,8 @@ import { isPngFile, isSvgFile, svgFileContainsRasterImage } from '@/utils/assetU
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const baseStore = useBaseStore()
 const designStore = useDesignStore()
+const expressionPreview = useExpressionPreviewStore()
+let unsubscribeFrame: (() => void) | undefined
 const layerStore = useLayerStore()
 const canvasStore = useCanvasStore()
 const elementDataStore = useElementDataStore()
@@ -131,12 +134,14 @@ onMounted(() => {
   })
 
   const engine = getDataSimulatorEngine()
+  unsubscribeFrame = engine.onPreviewFrame(now => expressionPreview.syncFrame(now, designStore.appLanguage))
   engine.start({ intervalMs: 1000 })
   ;(window as any).__dataSimulatorEngine = engine
   emitter.on('canvas-eyedropper-start', startCanvasEyedropper)
 })
 
 onUnmounted(() => {
+  unsubscribeFrame?.()
   getDataSimulatorEngine().stop()
   historyManager.dispose()
   disposeCanvasManager()

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import { pinPreviewMetric, clearPreviewPins, setDataSimulatorScenario } from '@/utils/dataSimulator'
 import { parseExpression } from '@/engine/expression/parser'
 import { DEFAULT_EXPRESSION_TOKEN_CATALOG } from '@/engine/expression/tokenCatalog'
 import { useExpressionPreviewStore } from './expressionPreviewStore'
@@ -92,5 +93,46 @@ describe('expression preview visibility', () => {
 
     expect(layerStore.layers[0].visible).toBe(false)
     expect(set).toHaveBeenLastCalledWith(expect.objectContaining({ visible: false }))
+  })
+
+  it('alternates complementary layers on the same clock across midnight', () => {
+    const preview = useExpressionPreviewStore()
+    const layers = useLayerStore()
+    for (const parity of [0, 1]) {
+      layers.addLayer({
+        id: 'icon-' + parity, eleType: 'icon', set: vi.fn(),
+        displayStates: { active: true, ambient: true },
+        visibility: { mode: 'expression', fallback: false,
+          expression: parseExpression('(tm9) % 2 == ' + parity, DEFAULT_EXPRESSION_TOKEN_CATALOG) },
+      } as any)
+    }
+    for (const seconds of [59, 60, 61]) {
+      preview.syncFrame(new Date(2026, 11, 27, 23, 59, seconds), 'eng')
+      expect(preview.tokenValues['time.second']).toBe(seconds % 60)
+      expect(preview.tokenValues['time.secondFirstDigitNullable']).toBe(seconds === 59 ? 5 : null)
+      expect(preview.tokenValues['time.minute']).toBe(seconds === 59 ? 59 : 0)
+      for (const layer of layers.layers) expect(layer.visible).toBe(layer.id === 'icon-' + seconds % 2)
+    }
+  })
+
+  it('uses shared metric pins, stages and missing values', () => {
+    const preview = useExpressionPreviewStore()
+    try {
+      pinPreviewMetric('hr', 123)
+      pinPreviewMetric('battery', 75)
+      preview.syncFrame(new Date(), 'eng')
+      expect(preview.tokenValues['sensor.heartRate']).toBe(123)
+      expect(preview.tokenValues['system.battery.stage']).toBe(3)
+      setDataSimulatorScenario('low-battery')
+      preview.syncFrame(new Date(), 'eng')
+      expect(preview.tokenValues['system.battery.level']).toBe(12)
+      expect(preview.tokenValues['system.battery.stage']).toBe(0)
+      setDataSimulatorScenario('missing-data')
+      preview.syncFrame(new Date(), 'eng')
+      expect(preview.tokenValues['sensor.heartRate']).toBeNull()
+    } finally {
+      clearPreviewPins()
+      setDataSimulatorScenario('default')
+    }
   })
 })

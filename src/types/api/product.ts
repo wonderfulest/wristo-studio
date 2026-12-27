@@ -96,6 +96,7 @@ export interface Product {
   appId: number
   designId: string
   name: string
+  shortDescription?: string | null
   description: string
   descriptions?: Record<string, string> | null
   price: number
@@ -137,6 +138,7 @@ export interface Product {
 }
 
 export interface GenerateDescriptionDto {
+  shortDescription?: string
   userId: number
   productId: number
   language: DescriptionTemplateLanguage

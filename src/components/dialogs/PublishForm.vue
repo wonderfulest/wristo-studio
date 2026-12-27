@@ -46,6 +46,11 @@
         </div>
       </el-form-item>
 
+      <el-form-item :label="t('goLive.shortDescription')" prop="shortDescription">
+        <el-input v-model="form.shortDescription" type="textarea" :rows="3" maxlength="255" show-word-limit :disabled="loading" />
+        <div class="form-tip">{{ t('goLive.shortDescriptionTip') }}</div>
+      </el-form-item>
+
       <el-form-item :label="t('submitDesign.description')" prop="description" required>
         <el-input class="product-description-input" :model-value="activeDescription" @update:model-value="writeDescription(descriptionLanguage, $event)" :disabled="loading" type="textarea" :rows="10" maxlength="20000" :aria-label="descriptionLanguageLabel(descriptionLanguage)" dir="auto" />
         <div class="description-actions">
@@ -604,6 +609,7 @@ const form = reactive({
   garminAppUuid: '',
   name: '',
   names: {} as Record<string, string>,
+  shortDescription: '',
   description: '',
   descriptions: {} as Record<string, string>,
   // Hero / raw image URLs used by goLive payload
@@ -832,6 +838,7 @@ const loadDesign = (design: Design) => {
   form.name = design.product.name
   form.names = { ...(design.product.names || {}) }
   delete form.names.en
+  form.shortDescription = design.product.shortDescription || ''
   form.description = design.product.description || ''
   form.descriptions = { ...(design.product.descriptions || {}) }
   delete form.descriptions.en
@@ -949,6 +956,7 @@ const handleConfirm = async (publish = true) => {
     const data: any = {
       name: form.name.trim(),
       names: Object.fromEntries(Object.entries(form.names).map(([language, text]) => [language, text.trim()])),
+      shortDescription: form.shortDescription.trim(),
       description: form.description.trim(),
       descriptions: Object.fromEntries(Object.entries(form.descriptions).map(([language, text]) => [language, text.trim()])),
       heroImage: form.garminImageUrl.trim(),
@@ -1331,18 +1339,19 @@ const refreshDescription = async () => {
   const pid = currentDesign.value.product.id
   const version = ++descriptionGenerationVersion
   const language = descriptionLanguage.value
+  const shortDescription = form.shortDescription.trim()
   const originalDescription = readDescription(language)
   const revision = descriptionRevisions[language] || 0
   const paymentMethod = form.paymentMethod
   const template = getDescriptionTemplate(descriptionConfig.value || {}, paymentMethod, language)
   const stillCurrent = () => version === descriptionGenerationVersion && formReady.value &&
     descriptionLanguages.value.includes(language) && (descriptionRevisions[language] || 0) === revision && readDescription(language) === originalDescription &&
-    form.paymentMethod === paymentMethod && getDescriptionTemplate(descriptionConfig.value || {}, paymentMethod, language) === template
+    form.shortDescription.trim() === shortDescription && form.paymentMethod === paymentMethod && getDescriptionTemplate(descriptionConfig.value || {}, paymentMethod, language) === template
   generatingDescription.value = true
   try {
     if (selectedTemplateUsesAi.value && !await confirmTextGenerationCost('DESCRIPTION', stillCurrent)) return
     if (!stillCurrent()) return
-    const payload = { ...buildGenerateDescriptionPayload(uid, pid, language as DescriptionTemplateLanguage), paymentMethod }
+    const payload = { ...buildGenerateDescriptionPayload(uid, pid, language as DescriptionTemplateLanguage), paymentMethod, shortDescription }
     const res = await productsApi.generateDescription(payload) as ApiResponse<string>
     if (!stillCurrent()) return
     if (typeof res.data === 'string') {

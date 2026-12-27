@@ -54,8 +54,16 @@ function dateIsoWeek(date: Date): number {
   return Math.ceil((((target.getTime() - yearStart.getTime()) / 86400000) + 1) / 7)
 }
 
-function tokenValue(definition: ExpressionTokenDefinition, date: Date): unknown {
-  const lunar = getChineseLunarDate(date)
+export function tokenValue(definition: ExpressionTokenDefinition, date: Date): unknown {
+  const lunar = definition.id.startsWith('chinaCalendar.lunar.') ? getChineseLunarDate(date) : null
+  const digit = /^time\.(hour24|hour12|minute|second)(FirstDigitNullable|FirstDigit|SecondDigit)$/.exec(definition.id)
+  if (digit) {
+    const value = digit[1] === 'second' ? date.getSeconds()
+      : digit[1] === 'minute' ? date.getMinutes()
+      : digit[1] === 'hour12' ? date.getHours() % 12 || 12 : date.getHours()
+    if (digit[2] === 'SecondDigit') return value % 10
+    return digit[2] === 'FirstDigitNullable' && value < 10 ? null : Math.floor(value / 10)
+  }
   switch (definition.id) {
     case 'date.year': return date.getFullYear()
     case 'date.shortYear': return date.getFullYear() % 100
@@ -63,15 +71,20 @@ function tokenValue(definition: ExpressionTokenDefinition, date: Date): unknown 
     case 'date.monthShort': return new Intl.DateTimeFormat('en-US', { month: 'short' }).format(date)
     case 'date.monthLong': return new Intl.DateTimeFormat('en-US', { month: 'long' }).format(date)
     case 'date.dayOfMonth': return date.getDate()
+    case 'time.isoWeek':
     case 'date.isoWeek': return dateIsoWeek(date)
     case 'date.weekdayShort': return new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(date)
     case 'date.weekdayLong': return new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(date)
+    case 'time.dayOfYear':
     case 'date.dayOfYear': return Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(date.getFullYear(), 0, 0)) / 86400000)
     case 'time.year': return date.getFullYear()
     case 'time.shortYear': return date.getFullYear() % 100
     case 'time.month': return date.getMonth() + 1
     case 'time.dayOfMonth': return date.getDate()
     case 'time.dayOfWeek': return date.getDay() + 1
+    case 'time.hour12': return date.getHours() % 12 || 12
+    case 'time.amPm': return Number(date.getHours() >= 12)
+    case 'time.deviceHour':
     case 'time.hour24': return date.getHours()
     case 'time.minute': return date.getMinutes()
     case 'time.second': return date.getSeconds()

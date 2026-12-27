@@ -9,7 +9,11 @@
         <span>{{ token.labelCn }} / {{ token.label }}</span>
         <code>({{ token.code }})</code>
       </label>
-      <div v-if="token.enumValues?.length" class="enum-preview-tags" role="radiogroup">
+      <el-button v-if="liveTokenIds.has(token.id)" text type="primary" size="small"
+        @click="editor.updateSetting('showTimeSimulator', true)">
+        {{ t('simulation.auto') }} · {{ previewStore.tokenValues[token.id] ?? '—' }}
+      </el-button>
+      <div v-else-if="token.enumValues?.length" class="enum-preview-tags" role="radiogroup">
         <el-tag
           v-for="option in enumOptions(token)"
           :key="option.value"
@@ -48,11 +52,13 @@
 
 <script setup lang="ts">
 import type { ExpressionTokenDefinition } from '@/engine/expression/types'
-import { useExpressionPreviewStore } from '@/stores/expressionPreviewStore'
+import { useEditorStore } from '@/stores/editorStore'
+import { liveTokenIds, useExpressionPreviewStore } from '@/stores/expressionPreviewStore'
 import { useI18n } from '@/i18n'
 import { resolveEnumPreviewOptions } from './tokenPreviewModel'
 
 defineProps<{ tokens: readonly ExpressionTokenDefinition[] }>()
+const editor = useEditorStore()
 const previewStore = useExpressionPreviewStore()
 const { locale, t } = useI18n()
 const enumOptions = (token: ExpressionTokenDefinition) =>

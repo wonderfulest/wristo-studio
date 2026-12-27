@@ -124,6 +124,7 @@ vi.mock('@/engine/simulator/simulatedClock', () => ({
 }))
 
 vi.mock('@/utils/dataSimulator', () => ({
+  hasSimulatedMetric: () => false,
   getSimulatedBarChartSeries: vi.fn(),
   getSimulatedDataByName,
   getSimulatedDataByTokenCode,

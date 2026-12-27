@@ -45,7 +45,7 @@ export const useLayerStore = defineStore('layerStore', {
   },
 
   actions: {
-    applyPreviewVisibility(): void {
+    applyPreviewVisibility(simulationFrame = false): void {
       let changed = false
       this.layers.forEach((layer) => {
         const previousVisible = layer.visible
@@ -80,9 +80,10 @@ export const useLayerStore = defineStore('layerStore', {
         reflowAllLayoutGroups({ persistPositions: false })
         refreshLayoutGroupProxies()
         const activeObjects = this.baseStore.canvas?.getActiveObjects?.() || []
-        if (activeObjects.some((element: any) => element.visible === false)) this.baseStore.canvas?.discardActiveObject?.()
+        if (!simulationFrame && activeObjects.some((element: any) => element.visible === false)) this.baseStore.canvas?.discardActiveObject?.()
       }
-      this.baseStore.canvas?.renderAll?.()
+      if (simulationFrame) this.baseStore.canvas?.requestRenderAll?.()
+      else this.baseStore.canvas?.renderAll?.()
     },
     setPreviewMode(mode: DisplayStateMode): void {
       for (const layer of this.layers) {

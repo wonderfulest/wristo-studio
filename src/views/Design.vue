@@ -20,7 +20,7 @@
     <CreateProjectDialog ref="createProjectDialog" :error="entryError" @retry="openEditorEntry" @cancel="router.push('/designs')" :width="designStore.designSpec.width" :height="designStore.designSpec.height" :canvas-version="() => draftRevision" :import-file="importNewProjectAi" />
     <!-- 编辑器更新日志 -->
     <ChangelogDialog ref="changelogDialog" />
-    <EditorTools :simulating="editorStore.showTimeSimulator" @toggle-simulation="editorStore.updateSetting('showTimeSimulator', !editorStore.showTimeSimulator)" v-if="baseStore.id && !baseStore.designLoading" :key="draftOwner() + '/' + baseStore.id" :owner="String(draftOwner())" :status="draftStorageError ? 'error' : saveRevisions.size ? 'syncing' : cloudError ? 'failed' : dirtyStatus ? 'editing' : draftSaving ? 'saving' : savedStatus" :disabled="aiAdjustment.applying.value" />
+    <EditorTools @open-simulator="openSimulator" :simulating="editorStore.showTimeSimulator" @toggle-simulation="editorStore.updateSetting('showTimeSimulator', !editorStore.showTimeSimulator)" v-if="baseStore.id && !baseStore.designLoading" :key="draftOwner() + '/' + baseStore.id" :owner="String(draftOwner())" :status="draftStorageError ? 'error' : saveRevisions.size ? 'syncing' : cloudError ? 'failed' : dirtyStatus ? 'editing' : draftSaving ? 'saving' : savedStatus" :disabled="aiAdjustment.applying.value" />
     <div class="editor-workspace">
       <!-- 左侧面板 -->
       <div class="left-panel" :style="{ width: `${leftPanelWidth}px` }">
@@ -85,7 +85,7 @@
         <ElementSettings v-else-if="baseStore.canvas != null" />
       </div>
     </div>
-    <TimeSimulatorPanel v-if="editorStore.showTimeSimulator && baseStore.id && !baseStore.designLoading" :key="baseStore.id" @close="editorStore.updateSetting('showTimeSimulator', false)" />
+    <TimeSimulatorPanel v-model:expanded="simulatorExpanded" v-if="editorStore.showTimeSimulator && baseStore.id && !baseStore.designLoading" :key="baseStore.id" @close="editorStore.updateSetting('showTimeSimulator', false)" />
     <EditorSettingsDialog :canvas-ref="canvasRef" />
     <ElementContextMenu
       :visible="contextMenu.visible"
@@ -181,6 +181,14 @@ const canvasRulersRef = ref<InstanceType<typeof CanvasRulers> | null>(null)
 const exportPanelRef = ref<InstanceType<typeof ExportPanel> | null>(null)
 const isDialogVisible = ref<boolean>(false)
 const editorStore = useEditorStore()
+const simulatorExpanded = ref(false)
+function openSimulator() {
+  simulatorExpanded.value = true
+  editorStore.updateSetting('showTimeSimulator', true)
+}
+watch(() => editorStore.showTimeSimulator, visible => {
+  if (!visible) simulatorExpanded.value = false
+})
 const themeStore = useThemeStore()
 let saveTimer: number | null = null
 let stopElementDataSubscription: (() => void) | null = null

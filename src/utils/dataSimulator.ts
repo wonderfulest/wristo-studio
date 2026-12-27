@@ -469,7 +469,7 @@ export function getSimulatedDataByName(name: string, now: Date = new Date(), lan
   }
 }
 
-const COMPACT_TOKEN_SIMULATION_KEYS: Readonly<Record<string, string>> = {
+export const COMPACT_TOKEN_SIMULATION_KEYS: Readonly<Record<string, string>> = {
   ai4: 'calories',
   'ai4.1': 'activeCalories',
   ai5: 'distance',
@@ -512,6 +512,12 @@ const COMPACT_TOKEN_SIMULATION_KEYS: Readonly<Record<string, string>> = {
   w12: 'windSpeed',
 }
 
+const stageCodes = new Set(['ds3.1', 'ds330.1', 'ds331.1', 'w08.1', 'w09.1', 'w10.1'])
+
+export function hasSimulatedMetric(code: string): boolean {
+  return Object.prototype.hasOwnProperty.call(COMPACT_TOKEN_SIMULATION_KEYS, code) || stageCodes.has(code) || code === 'ds3.3'
+}
+
 export function getSimulatedDataByTokenCode(code: string, language: AppLanguage = 'eng'): SimulatedData | undefined {
   const definition = DEFAULT_EXPRESSION_TOKEN_CATALOG.getByCode(code)
   if (!definition) return undefined
@@ -526,6 +532,18 @@ export function getSimulatedDataByTokenCode(code: string, language: AppLanguage 
     }
   }
   if (definition.source === 'time' || code.startsWith('cn')) return undefined
+
+  if (stageCodes.has(code) || code === 'ds3.3') {
+    const value = code === 'ds3.3' ? getSimulatedDataByName('batteryDays').numeric
+      : getSimulatedDataByTokenCode(code.split('.')[0], language)?.numeric
+    const numeric = value == null ? null
+      : code === 'ds3.3' ? Math.round(value * 86400)
+      : code === 'w08.1' ? (value < 30 ? 0 : value < 70 ? 1 : 2)
+      : code === 'w09.1' ? (value < 40 ? 0 : value <= 60 ? 1 : 2)
+      : code === 'w10.1' ? (value < 10 ? 0 : value < 18 ? 1 : value <= 25 ? 2 : 3)
+      : Math.min(3, Math.floor(value / 25))
+    return { numeric, display: numeric == null ? '--' : String(numeric), unit: definition.unit, label: definition.label }
+  }
 
   if (code === 'ds11') return { display: '1013', numeric: 101325, unit: 'hPa', label: 'BARO' }
 

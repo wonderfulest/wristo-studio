@@ -1,5 +1,9 @@
 <template>
-  <section class="time-simulator-panel" :aria-label="t('timeSimulator.title')">
+  <section class="time-simulator-panel" :class="{ expanded }" @keydown.esc.stop="emit('update:expanded', false)"  :aria-label="t('timeSimulator.title')">
+    <header v-if="expanded">
+      <strong>{{ zh ? '数据模拟器' : 'Data simulator' }}</strong>
+      <el-button @click="emit('update:expanded', false)">{{ zh ? '返回画布' : 'Back to canvas' }}</el-button>
+    </header>
     <div class="simulator-controls">
       <div class="simulator-main">
         <Icon icon="material-symbols:timer-outline-rounded" width="18" height="18" />
@@ -50,7 +54,8 @@
       <select class="scenario" :aria-label="t('simulation.scenario')" :value="scenario" @change="changeScenario">
         <option v-for="item in scenarios" :key="item" :value="item">{{ t('simulation.' + item) }}</option>
       </select>
-      <button type="button" class="close" :aria-label="t('common.close')" @click="emit('close')">×</button>
+      <el-button v-if="!expanded" size="small" @click="emit('update:expanded', true)">{{ zh ? '表盘数据' : 'Watch face data' }}</el-button>
+      <button type="button" class="close"  :aria-label="t('common.close')" @click="emit('close')">×</button>
     </div>
 
     <div v-if="clockMode === 'fixed'" class="day-time-control">
@@ -68,7 +73,8 @@
       <strong class="day-time-value">{{ dayTimeLabel }}</strong>
       <span class="day-time-boundary">24:00</span>
     </div>
-    <div class="metrics" @keydown.stop>
+    <SimulatorDataPage v-if="expanded" @back="emit('update:expanded', false)" :now="currentTime" :pins="pins" :values="values" @pin="pin" />
+    <div v-else class="metrics"  @keydown.stop>
       <div v-for="key in metricKeys" :key="key" class="metric" :class="{ pinned: pins[key] != null }">
         <label :for="'preview-' + key">{{ t('simulation.' + key) }}</label>
         <input v-if="values[key] != null" :id="'preview-' + key" type="number" inputmode="numeric"
@@ -87,7 +93,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { defineAsyncComponent, computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import { useI18n } from '@/i18n'
 import { getDataSimulatorEngine } from '@/engine/simulator/dataSimulatorEngine'
@@ -105,8 +111,11 @@ import {
 } from '@/utils/dataSimulator'
 import { TIME_SIMULATOR_SPEEDS, getSliderIndexForSpeed, getSpeedAtSliderIndex } from './timeSimulatorSpeed'
 
-const { t } = useI18n()
-const emit = defineEmits<{ (event: 'close'): void }>()
+const SimulatorDataPage = defineAsyncComponent(() => import('./SimulatorDataPage.vue'))
+defineProps<{ expanded?: boolean }>()
+const { t, locale } = useI18n()
+const zh = computed(() => locale?.value?.startsWith('zh'))
+const emit = defineEmits<{ (event: 'close'): void; (event: 'update:expanded', value: boolean): void }>()
 const metricKeys = Object.keys(previewRanges) as PreviewMetric[]
 const scenarios: DataSimulatorScenario[] = ['default', 'missing-data', 'low-battery', 'long-text']
 const scenario = ref(getDataSimulatorScenario())
@@ -261,6 +270,13 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.time-simulator-panel.expanded {
+  position: fixed; inset: 0; z-index: 1800; max-height: none; grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  padding: 24px max(20px, calc((100vw - 1180px) / 2)); gap: 16px;
+}
+.expanded header { display: flex; align-items: center; justify-content: space-between; font-size: 21px; }
+.expanded .metric-footer { grid-row: 5; }
+
 .time-simulator-panel {
   flex: 0 0 auto;
   display: grid;

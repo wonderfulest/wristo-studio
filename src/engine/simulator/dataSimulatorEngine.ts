@@ -37,7 +37,7 @@ const refreshSunEventsPreview = createSunEventsPreviewRefreshQueue(async (elemen
   }
 })
 
-function resolveChartMetricSymbol(propertiesStore: ReturnType<typeof usePropertiesStore>, chartProperty: string): string {
+export function resolveChartMetricSymbol(propertiesStore: ReturnType<typeof usePropertiesStore>, chartProperty: string): string {
   const key = String(chartProperty ?? '').trim()
   if (!key) return ''
   const item = (propertiesStore as any).allProperties?.[key]
@@ -95,7 +95,7 @@ function applyTextCase(text: string, textCase: number | undefined): string {
   return applyMetricTextCase(text, textCase)
 }
 
-function metricSymbolToSimKey(symbol: string | undefined | null): string | null {
+export function metricSymbolToSimKey(symbol: string | undefined | null): string | null {
   if (!symbol) return null
   switch (String(symbol)) {
     case ':FIELD_TYPE_HEART_RATE':
