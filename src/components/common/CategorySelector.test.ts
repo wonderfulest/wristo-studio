@@ -24,7 +24,7 @@ describe('CategorySelector', () => {
     expect(wrapper.emitted('update:categoryIds')).toBeUndefined()
   })
   it('replaces the selection in single-select mode, including legacy multiple categories', async () => {
-    const wrapper = mountSelector({ categoryIds: [6, 1], categoryLimit: 1 })
+    const wrapper = mountSelector({ categoryIds: [6, 1] })
     await wrapper.get('.selection-action').trigger('click')
     const options = wrapper.findAll('.selection-option')
     expect(options[0].attributes('disabled')).toBeUndefined()
@@ -45,8 +45,8 @@ describe('CategorySelector', () => {
   })
 })
 
-it('keeps selected categories when adding a filtered result', async () => {
-  const wrapper = mountSelector({ categoryLimit: 2 })
+it('replaces the category when selecting a filtered result', async () => {
+  const wrapper = mountSelector()
   await wrapper.get('.selection-action').trigger('click')
   const input = wrapper.get('input[type="search"]')
   await input.setValue('whole')
@@ -54,5 +54,5 @@ it('keeps selected categories when adding a filtered result', async () => {
   await input.setValue(' OL ')
   expect(wrapper.findAll('.selection-option')).toHaveLength(1)
   await wrapper.get('.selection-option').trigger('click')
-  expect(wrapper.emitted('update:categoryIds')).toEqual([[[6, 1]]])
+  expect(wrapper.emitted('update:categoryIds')).toEqual([[[1]]])
 })

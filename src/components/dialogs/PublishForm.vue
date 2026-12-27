@@ -62,7 +62,7 @@
           <el-link type="primary" @click="openSettings" style="font-size: 12px;">{{ t('nav.settings') }}</el-link>
         </div>
       </el-form-item>
-      <CategorySelector v-model:category-ids="form.categoryIds" :categories="categories" :loading-categories="loadingCategories" :category-limit="1" />
+      <CategorySelector v-model:category-ids="form.categoryIds" :categories="categories" :loading-categories="loadingCategories" />
       <ProductTagSelector
         :tag-ids="form.tagIds"
         :show-generation="aiCapabilities.TAGS"
