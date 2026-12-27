@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest'
-import { clearPreviewPins, getPreviewPins, getSimulatedDataByName, getSimulatedDataByTokenCode, pinPreviewMetric, setDataSimulatorScenario, tickSimulatedData } from './dataSimulator'
+import { getSimulatedBarChartSeries, clearPreviewPins, getPreviewPins, getSimulatedDataByName, getSimulatedDataByTokenCode, pinPreviewMetric, setDataSimulatorScenario, tickSimulatedData } from './dataSimulator'
 
 afterEach(() => { clearPreviewPins(); setDataSimulatorScenario('default') })
 
@@ -28,4 +28,10 @@ it('bounds inputs, honors missing-data scenarios and clears overrides', () => {
   expect(getSimulatedDataByName('hr').display).toBe('--')
   clearPreviewPins()
   expect(getPreviewPins()).toEqual({})
+})
+
+it('keeps the chart history stable during manual edits between ticks', () => {
+  const history = getSimulatedBarChartSeries('steps')
+  pinPreviewMetric('hr', 123)
+  expect(getSimulatedBarChartSeries('steps')).toEqual(history)
 })

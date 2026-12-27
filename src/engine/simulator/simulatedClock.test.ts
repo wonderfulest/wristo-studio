@@ -21,6 +21,19 @@ describe('simulatedClock fixed and running modes', () => {
     resetSimulatedClock()
   })
 
+  it('starts frozen and returns to a static frame after closing live preview', () => {
+    const initial = getSimulatedClockSnapshot()
+    vi.advanceTimersByTime(5000)
+    expect(getSimulatedClockSnapshot().currentTime).toEqual(initial.currentTime)
+    resumeSimulatedClock(1)
+    vi.advanceTimersByTime(1000)
+    expect(getSimulatedClockSnapshot().currentTime.getTime()).toBe(initial.currentTime.getTime() + 1000)
+    const closed = resetSimulatedClock()
+    vi.advanceTimersByTime(5000)
+    expect(closed.isRunning).toBe(false)
+    expect(getSimulatedClockSnapshot().currentTime).toEqual(closed.currentTime)
+  })
+
   it('keeps a selected date and time fixed while real time advances', () => {
     setSimulatedTime(new Date('2030-02-03T04:05:06.000Z'))
     pauseSimulatedClock()

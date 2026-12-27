@@ -1,6 +1,6 @@
 <template>
   <section v-if="elementIds.length" class="layout-visibility-field">
-    <label>Show in layouts</label>
+    <label>{{ zh ? '布局可见性' : 'Show in layouts' }}</label>
     <template v-if="layout">
       <el-select :model-value="selectedValues" multiple clearable :placeholder="mixed ? 'Mixed layouts' : 'All layouts'" aria-label="Show in layouts" style="width: 100%" :disabled="saving" @update:model-value="apply">
         <el-option v-for="option in layout[1].options" :key="Number(option.value)" :label="option.label" :value="Number(option.value)" />
@@ -8,11 +8,12 @@
       <el-button link type="primary" :disabled="saving" @click="apply([])">All layouts</el-button>
       <p>{{ mixed ? 'Selected elements have different layout bindings.' : 'No selection means all layouts. Dynamic visibility also applies.' }}</p>
     </template>
-    <el-button v-else link type="primary" @click="emitter.emit('open-app-properties', { type: 'layout' })">Configure global layouts</el-button>
+    <el-button v-else link type="primary" @click="emitter.emit('open-app-properties', { type: 'layout' })">{{ zh ? '配置全局布局' : 'Configure global layouts' }}</el-button>
   </section>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/i18n'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { usePropertiesStore } from '@/stores/properties'
@@ -61,6 +62,8 @@ async function apply(values: number[]) {
   } catch (error) { ElMessage.error((error as Error).message) }
   finally { saving.value = false }
 }
+const { locale } = useI18n()
+const zh = computed(() => locale.value.startsWith('zh'))
 </script>
 
 <style scoped>

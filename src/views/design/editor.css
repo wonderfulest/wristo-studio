@@ -1,0 +1,301 @@
+/* Keep the editor palette local to the design route, including its header. */
+[data-studio-theme='dark'] .studio-editor {
+  --studio-bg: #111318;
+  --studio-surface: #191c21;
+  --studio-surface-soft: #242830;
+  --studio-surface-raised: #21252c;
+  --studio-ruler-bg: #16191e;
+  --studio-border: #30343b;
+  --studio-text: #e7ebee;
+  --studio-text-muted: #aab3bf;
+  --studio-primary: #54e3ca;
+}
+.studio-editor .studio-header .document-name:not(:hover):not(:focus-within),
+.studio-editor .history-actions button:not(:hover) {
+  background: transparent;
+  border-color: transparent;
+}
+.studio-editor .studio-header .brand img {
+  background: #54e3ca;
+  padding: 3px;
+  border-radius: 7px;
+}
+.studio-editor .design-layout .center-area {
+  background-image: radial-gradient(color-mix(in srgb, var(--studio-text) 13%, transparent) 0.8px, transparent 1px);
+  background-size: 20px 20px;
+  background-position: center;
+}
+.studio-editor .watch-face-backdrop {
+  box-shadow:
+    0 0 0 1px var(--studio-border),
+    0 14px 40px #0003;
+}
+.studio-editor .design-layout {
+  --canvas-mid: calc((100% + var(--layers-width) - var(--settings-width)) / 2);
+  --canvas-space: calc(100% - var(--layers-width) - var(--settings-width));
+}
+.studio-editor .design-layout .tools,
+.studio-editor .canvas-zoom {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--studio-text);
+  background: var(--studio-surface);
+}
+.studio-editor .tools > button,
+.studio-editor .canvas-zoom button.icon-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  padding: 7px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.studio-editor .tools > button span {
+  color: inherit;
+}
+.studio-editor .tools > button:hover,
+.studio-editor .canvas-zoom button:hover {
+  background: var(--studio-surface-soft);
+}
+.studio-editor .tools > button[aria-pressed='true'] {
+  color: var(--studio-primary);
+  background: var(--studio-primary-soft);
+}
+.studio-editor .tools > [role='status'] {
+  font-size: 11px;
+  padding: 0 9px;
+  border-right: 1px solid var(--studio-border);
+}
+
+.studio-editor .editor-workspace {
+  position: relative;
+}
+.studio-editor .canvas-zoom:empty {
+  display: none;
+}
+.studio-editor .design-layout.floating-tools .tools {
+  position: absolute;
+  top: 52px;
+  left: calc(var(--canvas-mid) + 20px);
+  transform: translateX(-50%);
+  border: 1px solid var(--studio-border);
+  border-radius: 11px;
+  box-shadow: 0 5px 16px #0002;
+  z-index: 6;
+  flex-wrap: nowrap;
+  container: toolbar / inline-size;
+  width: min(470px, calc(var(--canvas-space) - 60px));
+}
+@container toolbar (max-width:470px) {
+  .studio-editor .tools > button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .studio-editor .tools > [role='status'] {
+    max-width: 100px;
+    overflow-wrap: anywhere;
+  }
+}
+.studio-editor .canvas-zoom {
+  position: absolute;
+  z-index: 6;
+  bottom: 20px;
+  left: calc(var(--canvas-mid) + 20px);
+  transform: translateX(-50%);
+  border-radius: 10px;
+  box-shadow: 0 4px 16px #0002;
+  border: 1px solid var(--studio-border);
+}
+.studio-editor .canvas-zoom .zoom-controls {
+  border: 0;
+}
+.studio-editor .layer-row .layer-icon {
+  color: var(--binding-color, var(--studio-text-muted));
+}
+.studio-editor .text-settings-grid .text-settings-pair {
+  grid-column: 1 / -1;
+}
+.studio-editor .right-panel .text-settings-panel {
+  padding-inline: 0;
+}
+.studio-editor .side-panel .add-element-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  font-size: 14px;
+}
+.studio-editor .add-element-button .op-btn {
+  width: auto;
+  padding: 0 8px;
+  height: 32px;
+  font-size: 12px;
+  font-weight: 500;
+  border: none;
+  background: var(--studio-primary-soft);
+  color: var(--studio-primary);
+}
+.studio-editor .layer-panel .layer-list {
+  padding: 12px;
+}
+.studio-editor .layer-list .display-tabs {
+  background: var(--studio-bg);
+  padding: 3px;
+  border: none;
+  border-radius: 8px;
+  margin: 0 0 12px;
+}
+.studio-editor .display-tabs .display-tab {
+  border: 0;
+  min-height: 30px;
+  font-weight: 500;
+}
+.studio-editor .display-tabs .display-tab.active {
+  background: var(--studio-surface-soft);
+  border-radius: 6px;
+  color: var(--studio-text);
+}
+.studio-editor .layer-list .layer-search {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 14px;
+  background: var(--studio-surface-soft);
+  padding: 8px 10px;
+  font-size: 12px;
+}
+.studio-editor .layer-list .layers-list {
+  gap: 2px;
+}
+.studio-editor .layer-list .layer-row .layer-item {
+  padding: 3px 6px;
+  min-height: 36px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+.studio-editor .layer-list .layer-row:hover .layer-item {
+  background: var(--studio-surface-soft);
+}
+.studio-editor .layer-list .layer-row.layer-selected .layer-item {
+  background: var(--studio-primary-soft);
+}
+.studio-editor .layer-row .layer-name {
+  font-weight: 500;
+  font-size: 13px;
+}
+.studio-editor .layer-row .layer-icon {
+  background: none;
+  flex-basis: 20px;
+}
+.studio-editor .layer-selected :is(.layer-icon, .layer-name) {
+  color: var(--studio-primary);
+}
+@media (hover: hover) {
+  .studio-editor .layer-row:not(:hover, :focus-within, .layer-selected, .layer-locked) .layer-actions {
+    opacity: 0.25;
+  }
+}
+.studio-editor .design-layout .right-panel {
+  padding: 0 16px 64px;
+  container: inspector / inline-size;
+}
+.studio-editor .right-panel .editor-panel-tabs {
+  height: 49px;
+  margin: 0 -16px 12px;
+  padding: 0 16px;
+  gap: 18px;
+  border-bottom: 1px solid var(--studio-border);
+}
+.studio-editor .editor-panel-tabs button[role='tab'] {
+  padding: 0 4px;
+  border-radius: 0;
+  background: none;
+}
+.studio-editor .editor-panel-tabs button[aria-selected='true'] {
+  border-bottom: 2px solid var(--studio-primary);
+}
+.studio-editor .right-panel .layout-visibility-field {
+  padding: 8px 0 14px;
+  border-top: 0;
+  border-bottom: 1px solid var(--studio-border);
+  font-size: 12px;
+}
+.studio-editor .layout-visibility-field:not(:has(.el-select)) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.studio-editor .right-panel .settings-panel .settings-section {
+  padding: 10px 0;
+}
+.studio-editor .right-panel .settings-panel .el-form-item__content {
+  min-width: 0;
+}
+@container inspector (min-width:290px) {
+  .studio-editor .settings-panel .battery-settings-panel .text-settings-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+.studio-editor .design-layout .time-simulator-panel:not(.expanded) {
+  gap: 5px;
+  padding: 6px 16px;
+}
+.studio-editor .time-simulator-panel:not(.expanded) .metric:not(.pinned) {
+  border-color: transparent;
+  background: transparent;
+}
+
+.studio-editor .tools .quick-insert {
+  display: flex;
+  align-items: center;
+  border-left: 1px solid var(--studio-border);
+  padding-left: 4px;
+  gap: 2px;
+}
+.studio-editor .quick-insert button {
+  display: grid;
+  place-items: center;
+  padding: 7px;
+}
+.studio-editor .quick-insert button:hover {
+  background: var(--studio-surface-soft);
+}
+@container toolbar (max-width:445px) {
+  .studio-editor .quick-insert button:not(:last-child) {
+    display: none;
+  }
+}
+@container toolbar (max-width:305px) {
+  .studio-editor .tools > button {
+    padding: 5px;
+  }
+  .studio-editor .tools > [role='status'] {
+    max-width: 68px;
+    padding: 0 4px;
+  }
+}
+.studio-editor .settings-panel .align-buttons button.active {
+  color: #112d29;
+}
+@container inspector (min-width:300px) {
+  .studio-editor .settings-section > .el-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .studio-editor .settings-section > .el-form > * {
+    grid-column: 1 / -1;
+  }
+  .studio-editor .settings-section > .el-form > .el-form-item:has(> .el-form-item__content > :is(.el-input-number, .font-size-select, .align-buttons):only-child) {
+    grid-column: auto;
+  }
+}

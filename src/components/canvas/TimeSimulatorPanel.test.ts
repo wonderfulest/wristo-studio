@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { createPinia } from 'pinia'
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -36,6 +37,7 @@ import TimeSimulatorPanel from './TimeSimulatorPanel.vue'
 
 const mountPanel = () => mount(TimeSimulatorPanel, {
   global: {
+    plugins: [createPinia()],
     stubs: {
       Icon: true,
       ElButton: { template: '<button @click="$emit(\'click\')"><slot /></button>' },
@@ -72,9 +74,9 @@ describe('TimeSimulatorPanel', () => {
     clock.reset.mockImplementation(() => {
       clock.snapshot = {
         currentTime: new Date('2026-08-11T08:31:38.000Z'),
-        speedMultiplier: 1,
+        speedMultiplier: 0,
         offsetMs: 0,
-        isRunning: true,
+        isRunning: false,
       }
       return clock.snapshot
     })
@@ -136,8 +138,11 @@ describe('TimeSimulatorPanel', () => {
   it('switches between fixed mode and running mode without losing the selected speed', async () => {
     const wrapper = mountPanel()
 
+    const displayed = new Date('2026-12-27T23:07:45.000Z')
+    clock.onFrame.mock.calls[0][0](displayed)
     await wrapper.get('.fixed').trigger('click')
     expect(clock.pause).toHaveBeenCalled()
+    expect(clock.setTime).toHaveBeenCalledWith(displayed)
 
     await wrapper.get('.running').trigger('click')
     expect(clock.resume).toHaveBeenCalledWith(60)
@@ -181,6 +186,18 @@ describe('TimeSimulatorPanel', () => {
     expect(clock.setTime).toHaveBeenCalledWith(new Date(2026, 7, 29, 12, 34, 0, 0))
     expect(clock.updateCanvas).toHaveBeenCalled()
     expect(wrapper.text()).toContain('12:34')
+  })
+
+  it('opens and resets statically until live preview is explicitly started', async () => {
+    clock.snapshot = { ...clock.snapshot, isRunning: false, speedMultiplier: 0 }
+    const wrapper = mountPanel()
+    await wrapper.get('.reset-button').trigger('click')
+    expect(clock.resume).not.toHaveBeenCalled()
+    expect(wrapper.vm.running).toBe(false)
+    wrapper.vm.startPreview()
+    expect(clock.resume).toHaveBeenCalledWith(1)
+    expect(wrapper.vm.running).toBe(true)
+    wrapper.unmount()
   })
 
   it('resets to now in running mode at 1x', async () => {

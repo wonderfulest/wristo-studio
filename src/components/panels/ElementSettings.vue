@@ -32,6 +32,7 @@
 
 <script setup lang="ts">
 import { computed, toRaw, watch } from 'vue'
+import { useI18n } from '@/i18n'
 import { elementConfigs } from '@/elements/schemaMap'
 import { provideSelectionPreview } from '@/components/font-picker/selectionPreview'
 import { useCanvasStore } from '@/stores/canvasStore'
@@ -179,9 +180,12 @@ const getElementIcon = (type: string) => {
 }
 
 // 获取元素类型名称
+const { t } = useI18n()
 const getElementTypeName = (layer: any) => {
   if (!layer) return ''
-  return layer.eleType
+  const key = 'addElement.type.' + layer.eleType
+  const label = t(key)
+  return label === key ? layer.eleType : label
 }
 
 // 通过 settingsRegistry 解析 Settings 组件（所有 Settings 均已迁移到 panels/settings 下）

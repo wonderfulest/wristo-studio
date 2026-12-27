@@ -170,6 +170,7 @@ function formatFloat(n: number, digits: number = 1): string {
 }
 
 export function tickSimulatedData(): void {
+  chartFrame.clear()
   const simState = liveState
   simState.steps = Math.max(0, simState.steps + randInt(0, 9))
   simState.hr = clamp(simState.hr + randInt(-2, 3), 55, 165)
@@ -601,7 +602,20 @@ function buildSeries(pointCount: number, maxValue: number, seed: number): number
   return list.slice(0, safeCount)
 }
 
+// Redraws, including manual edits while paused, must reuse the same history.
+const chartFrame = new Map<string, SimulatedBarChartSeries>()
+
 export function getSimulatedBarChartSeries(chartProperty: string): SimulatedBarChartSeries {
+  const key = normalizeChartKey(chartProperty)
+  let series = chartFrame.get(key)
+  if (!series) {
+    series = buildChartSeries(key)
+    chartFrame.set(key, series)
+  }
+  return { ...series, data: [...series.data] }
+}
+
+function buildChartSeries(chartProperty: string): SimulatedBarChartSeries {
   const simState = previewState()
   const key = normalizeChartKey(chartProperty)
 

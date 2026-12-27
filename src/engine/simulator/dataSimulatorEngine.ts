@@ -1,3 +1,5 @@
+import { getActivePinia } from 'pinia'
+import { useExpressionPreviewStore } from '@/stores/expressionPreviewStore'
 import { previewBatteryLevel } from '@/elements/status/battery/battery.renderer'
 import { previewZoneMetric } from '@/elements/metric/zoneMetric/zoneMetric.renderer'
 import { updateTime } from '@/elements/time/time/time.renderer'
@@ -14,7 +16,7 @@ import { isChineseDateFormatter, normalizeDateFormatterForRuntimeLocale } from '
 import { getSimulatedBarChartSeries, getSimulatedDataByName, getSimulatedDataByTokenCode, tickSimulatedData } from '@/utils/dataSimulator'
 import { formatDataNumberDisplay } from '@/utils/dataNumberFormat'
 import * as elementManager from '@/engine/managers/elementManager'
-import { getSimulatedNow } from '@/engine/simulator/simulatedClock'
+import { getSimulatedNow, getSimulatedClockSnapshot } from '@/engine/simulator/simulatedClock'
 import { useDesignStore } from '@/stores/designStore'
 import { useEditorStore } from '@/stores/editorStore'
 import { formatTimePreview } from '@/elements/time/time/formatTimePreview'
@@ -196,7 +198,9 @@ function formatSimulatedDisplay(data: ReturnType<typeof getSimulatedDataByName>,
 }
 
 function resolveTextTemplate(template: string, now: Date, propertiesStore: ReturnType<typeof usePropertiesStore>, language: ReturnType<typeof useDesignStore>['appLanguage']): string {
+  const manual = getActivePinia() ? useExpressionPreviewStore().manualValues : undefined
   return resolveTokenTemplate(template, now, (code, format, usage) => {
+    if (manual && Object.prototype.hasOwnProperty.call(manual, code)) return manual[code]
     const data = getSimulatedDataByTokenCode(code, language)
     if (!data) return undefined
     if (usage === 'numeric') return data.numeric
@@ -255,7 +259,7 @@ export class DataSimulatorEngine {
   }
 
   tick(): void {
-    tickSimulatedData()
+    if (getSimulatedClockSnapshot().isRunning) tickSimulatedData()
     this.updateCanvas()
   }
 
@@ -365,7 +369,7 @@ export class DataSimulatorEngine {
       }
 
       if (eleType === 'arcSunEvents' || eleType === 'curveSunEvents' || eleType === 'lineSunEvents') {
-        const previewTime = editorStore.showTimeSimulator ? now : new Date()
+        const previewTime = now
         refreshSunEventsPreview(obj, previewTime)
         return
       }

@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   paste: vi.fn(),
   render: vi.fn((scale: number) => ({ width: Math.round(908 * scale), height: Math.round(908 * scale), toDataURL: () => 'data:,' }))
 }))
-vi.mock('@/i18n', () => ({ useI18n: () => ({ locale: { value: 'en' } }) }))
+vi.mock('@/i18n', () => ({ useI18n: () => ({ locale: { value: 'en' }, t: (key: string) => key }) }))
 vi.mock('@/stores/historyStore', () => ({ useHistoryStore: () => ({ timeline: [], canUndo: () => false, canRedo: () => false }) }))
 vi.mock('@/stores/designStore', () => ({ useDesignStore: () => ({ designSpec: { width: 454, height: 454 } }) }))
 vi.mock('@/stores/canvasStore', () => ({ useCanvasStore: () => ({ canvas: { getZoom: () => 2, viewportTransform: [2, 0, 0, 2, 20, 40], toCanvasElement: mocks.render } }) }))
@@ -56,5 +56,16 @@ it('preserves changes made in a second tab while the library is open', async () 
   await w.find('.row button').trigger('click')
   expect(w.get('[role="alert"]').text()).toContain('another tab')
   expect(localStorage.getItem(key)).toBe('[]')
+  w.unmount()
+})
+
+it('routes shortcuts to the element panel and disables them during AI changes', async () => {
+  const w = setup()
+  for (const type of ['text', 'rectangle', 'circle', 'image', '']) {
+    await w.get(`[data-insert="${type}"]`).trigger('click')
+  }
+  expect(w.emitted('insert')).toEqual([['text'], ['rectangle'], ['circle'], ['image'], ['']])
+  await w.setProps({ disabled: true })
+  expect(w.findAll('[data-insert]').every(button => button.attributes('disabled') !== undefined)).toBe(true)
   w.unmount()
 })

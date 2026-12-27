@@ -1,12 +1,13 @@
 <template>
   <div class="side-panel">
     <div v-if="!isAddElementMode" class="add-element-button">
-      <el-button data-onboarding="add-element" class="op-btn" round type="primary" @click="switchToAddElement">{{ t('panel.addElement') }}</el-button>
+      <strong>{{ locale.startsWith('zh') ? '图层' : 'Layers' }}</strong>
+      <el-button data-onboarding="add-element" class="op-btn" round type="primary" @click="switchToAddElement"><Plus :size="16" />{{ t('panel.addElement') }}</el-button>
     </div>
 
     <!-- 面板容器 -->
     <div class="panel-container">
-      <AddElementPanel v-if="isAddElementMode" @switch-to-layer="switchToLayer" />
+      <AddElementPanel ref="addPanel" v-if="isAddElementMode" @switch-to-layer="switchToLayer" />
       <LayerPanel v-else />
     </div>
 
@@ -18,13 +19,15 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { Plus } from 'lucide-vue-next'
+import { ref, nextTick } from 'vue'
 import AddElementPanel from './AddElementPanel.vue'
 import LayerPanel from './LayerPanel.vue'
 import { useI18n } from '@/i18n'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
+const addPanel = ref(null)
 const isAddElementMode = ref(false)
 
 const switchToAddElement = () => {
@@ -37,7 +40,12 @@ const switchToLayer = () => {
 
 // 导出给子组件使用
 defineExpose({
-  switchToLayer
+  switchToLayer,
+  async insertFromToolbar(type) {
+    switchToAddElement()
+    await nextTick()
+    if (type) await addPanel.value?.insertFromToolbar(type)
+  }
 })
 </script>
 

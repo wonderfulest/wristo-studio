@@ -20,12 +20,12 @@
     </div>
     <div class="studio-document">
       <div class="history-actions" :aria-label="`${t('canvas.undo')} / ${t('canvas.redo')}`">
-        <button type="button" :disabled="!editorReady || !historyStore.canUndo()" :title="t('canvas.undo')" :aria-label="t('canvas.undo')" @click="historyStore.undo()"><Icon icon="material-symbols:undo-rounded" /></button>
-        <button type="button" :disabled="!editorReady || !historyStore.canRedo()" :title="t('canvas.redo')" :aria-label="t('canvas.redo')" @click="historyStore.redo()"><Icon icon="material-symbols:redo-rounded" /></button>
+        <button type="button" :disabled="!editorReady || !historyStore.canUndo()" :title="t('canvas.undo')" :aria-label="t('canvas.undo')" @click="historyStore.undo()"><Undo2 /></button>
+        <button type="button" :disabled="!editorReady || !historyStore.canRedo()" :title="t('canvas.redo')" :aria-label="t('canvas.redo')" @click="historyStore.redo()"><Redo2 /></button>
       </div>
       <label data-onboarding="name" class="document-name">
         <input v-model="watchFaceName" :disabled="!editorReady" :aria-label="t('header.watchFaceName')" :placeholder="t('header.watchFaceName')" maxlength="50" />
-        <Icon icon="material-symbols:edit-outline" />
+        <Pencil />
       </label>
     </div>
     <div class="studio-tools">
@@ -67,7 +67,7 @@
 <script setup>
 import { isGuidedDesign, savedOnboardingDesign } from '@/features/onboarding/progress'
 import { computed, ref, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
-import { Icon } from '@iconify/vue'
+import { Undo2, Redo2, Pencil } from 'lucide-vue-next'
 import { useRouter, useRoute } from 'vue-router'
 import { useBaseStore } from '@/stores/baseStore'
 import { useExportStore } from '@/stores/exportStore'

@@ -7,7 +7,7 @@ type ClockSnapshot = {
 
 let anchorRealMs = Date.now()
 let anchorSimulatedMs = anchorRealMs
-let speedMultiplier = 1
+let speedMultiplier = 0
 
 const setAnchor = (nextSimulatedMs: number): void => {
   anchorRealMs = Date.now()
@@ -50,7 +50,7 @@ export function resumeSimulatedClock(nextSpeedMultiplier: number): ClockSnapshot
 }
 
 export function resetSimulatedClock(): ClockSnapshot {
-  speedMultiplier = 1
+  speedMultiplier = 0
   setAnchor(Date.now())
   return getSimulatedClockSnapshot()
 }

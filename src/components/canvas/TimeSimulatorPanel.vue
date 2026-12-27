@@ -1,5 +1,5 @@
 <template>
-  <section class="time-simulator-panel" :class="{ expanded }" @keydown.esc.stop="emit('update:expanded', false)"  :aria-label="t('timeSimulator.title')">
+  <section class="time-simulator-panel" :class="{ expanded }" @keydown.esc.stop="emit('update:expanded', false)" :aria-label="t('timeSimulator.title')">
     <header v-if="expanded">
       <strong>{{ zh ? '数据模拟器' : 'Data simulator' }}</strong>
       <el-button @click="emit('update:expanded', false)">{{ zh ? '返回画布' : 'Back to canvas' }}</el-button>
@@ -55,7 +55,7 @@
         <option v-for="item in scenarios" :key="item" :value="item">{{ t('simulation.' + item) }}</option>
       </select>
       <el-button v-if="!expanded" size="small" @click="emit('update:expanded', true)">{{ zh ? '表盘数据' : 'Watch face data' }}</el-button>
-      <button type="button" class="close"  :aria-label="t('common.close')" @click="emit('close')">×</button>
+      <button type="button" class="close" :aria-label="t('common.close')" @click="emit('close')">×</button>
     </div>
 
     <div v-if="clockMode === 'fixed'" class="day-time-control">
@@ -74,7 +74,7 @@
       <span class="day-time-boundary">24:00</span>
     </div>
     <SimulatorDataPage v-if="expanded" @back="emit('update:expanded', false)" :now="currentTime" :pins="pins" :values="values" @pin="pin" />
-    <div v-else class="metrics"  @keydown.stop>
+    <div v-else class="metrics" @keydown.stop>
       <div v-for="key in metricKeys" :key="key" class="metric" :class="{ pinned: pins[key] != null }">
         <label :for="'preview-' + key">{{ t('simulation.' + key) }}</label>
         <input v-if="values[key] != null" :id="'preview-' + key" type="number" inputmode="numeric"
@@ -87,12 +87,15 @@
     </div>
     <div class="metric-footer">
       <button type="button" @click="resetMetrics">{{ t('simulation.reset') }}</button>
-      <span>{{ t('simulation.hint') }}</span>
+      <span v-if="clockMode === 'fixed'">{{ zh ? '时间和数据已冻结，可手动修改。切回动态模拟后，固定值仍会保留。' : 'Time and data are frozen. Edit values here. Pinned values stay fixed when live simulation resumes.' }}</span>
+      <span v-else>{{ t('simulation.hint') }}</span>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
+import { getActivePinia } from 'pinia'
+import { useExpressionPreviewStore } from '@/stores/expressionPreviewStore'
 import { defineAsyncComponent, computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import { useI18n } from '@/i18n'
@@ -155,6 +158,7 @@ function changeScenario(event: Event) {
   refreshCanvas()
 }
 function resetMetrics() {
+  if (getActivePinia()) useExpressionPreviewStore().clearManualValues()
   clearPreviewPins()
   setDataSimulatorScenario('default')
   refreshCanvas()
@@ -239,16 +243,23 @@ const handleDateTimeChange = (value: Date | string | number | null) => {
 const handleModeChange = (value: string | number | boolean) => {
   clockMode.value = value === 'fixed' ? 'fixed' : 'running'
   if (clockMode.value === 'fixed') {
+    // Freeze the displayed frame, even at high playback speeds.
     pauseSimulatedClock()
+    setSimulatedTime(currentTime.value)
   } else {
     resumeSimulatedClock(speedMultiplier.value)
   }
   refreshCanvas()
 }
 
+defineExpose({
+  running: computed(() => clockMode.value === 'running'),
+  startPreview: () => handleModeChange('running'),
+})
+
 const resetClock = () => {
   resetSimulatedClock()
-  clockMode.value = 'running'
+  if (clockMode.value === 'running') resumeSimulatedClock(1)
   speedMultiplier.value = 1
   speedSliderValue.value = 0
   refreshCanvas()
@@ -262,6 +273,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   unsubscribe?.()
+  if (getActivePinia()) useExpressionPreviewStore().clearManualValues()
   clearPreviewPins()
   setDataSimulatorScenario('default')
   resetSimulatedClock()

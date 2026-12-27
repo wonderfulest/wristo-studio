@@ -28,8 +28,8 @@ describe('useResizableEditorPanels', () => {
   it('exposes the persisted widths within the available viewport', () => {
     const panels = useResizableEditorPanels()
 
-    expect(panels.leftPanelWidth.value).toBe(312)
-    expect(panels.rightPanelWidth.value).toBe(460)
+    expect(panels.leftPanelWidth.value).toBe(260)
+    expect(panels.rightPanelWidth.value).toBe(360)
 
     panels.dispose()
   })
@@ -57,12 +57,12 @@ describe('useResizableEditorPanels', () => {
 
     panels.startPanelResize('left', new MouseEvent('mousedown', { clientX: 100 }))
     window.dispatchEvent(new MouseEvent('mousemove', { clientX: 140 }))
-    expect(layoutStore.getWidth('leftLayerPanel')).toBe(352)
+    expect(layoutStore.getWidth('leftLayerPanel')).toBe(300)
     panels.stopPanelResize()
 
     panels.startPanelResize('right', new MouseEvent('mousedown', { clientX: 500 }))
     window.dispatchEvent(new MouseEvent('mousemove', { clientX: 540 }))
-    expect(layoutStore.getWidth('rightSettingsPanel')).toBe(420)
+    expect(layoutStore.getWidth('rightSettingsPanel')).toBe(320)
 
     panels.dispose()
   })
@@ -73,7 +73,7 @@ describe('useResizableEditorPanels', () => {
 
     layoutStore.setWidth('leftLayerPanel', 500)
     panels.resetPanelWidth('left')
-    expect(layoutStore.getWidth('leftLayerPanel')).toBe(312)
+    expect(layoutStore.getWidth('leftLayerPanel')).toBe(260)
 
     panels.startPanelResize('left', new MouseEvent('mousedown', { clientX: 100 }))
     expect(panels.resizingPanel.value).toBe('left')
@@ -86,6 +86,6 @@ describe('useResizableEditorPanels', () => {
     expect(document.body.classList.contains('studio-panel-resizing')).toBe(false)
     expect(document.body.style.cursor).toBe('')
     expect(document.body.style.userSelect).toBe('')
-    expect(layoutStore.getWidth('leftLayerPanel')).toBe(312)
+    expect(layoutStore.getWidth('leftLayerPanel')).toBe(260)
   })
 })

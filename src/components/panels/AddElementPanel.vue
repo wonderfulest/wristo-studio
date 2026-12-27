@@ -391,6 +391,15 @@ const addElementByType = async (_category: string, elementType: string, config: 
     emitter.emit('open-app-properties')
   }
 }
+// Route toolbar shortcuts through the same schema, placement and history flow.
+function insertFromToolbar(type: string) {
+  for (const [category, items] of Object.entries(panelElementConfigs)) {
+    const entry = Object.entries(items).find(([key]) => key === type)
+    if (entry) return addElementByType(category, type, entry[1] as AnyElementConfig)
+  }
+}
+
+defineExpose({ insertFromToolbar })
 </script>
 
 <style scoped>

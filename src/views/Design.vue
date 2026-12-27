@@ -1,5 +1,5 @@
 <template>
-  <div class="design-layout">
+  <div class="design-layout" :class="{ 'floating-tools': floatingTools }" :style="{ '--layers-width': leftPanelWidth + 'px', '--settings-width': rightPanelWidth + 'px' }">
     <div v-if="draftStorageError" class="draft-storage-error" role="alert">
       <span>{{ draftStorageError }}</span>
       <el-button size="small" @click="saveDirtyDraft">Retry local save</el-button>
@@ -20,11 +20,12 @@
     <CreateProjectDialog ref="createProjectDialog" :error="entryError" @retry="openEditorEntry" @cancel="router.push('/designs')" :width="designStore.designSpec.width" :height="designStore.designSpec.height" :canvas-version="() => draftRevision" :import-file="importNewProjectAi" />
     <!-- 编辑器更新日志 -->
     <ChangelogDialog ref="changelogDialog" />
-    <EditorTools @open-simulator="openSimulator" :simulating="editorStore.showTimeSimulator" @toggle-simulation="editorStore.updateSetting('showTimeSimulator', !editorStore.showTimeSimulator)" v-if="baseStore.id && !baseStore.designLoading" :key="draftOwner() + '/' + baseStore.id" :owner="String(draftOwner())" :status="draftStorageError ? 'error' : saveRevisions.size ? 'syncing' : cloudError ? 'failed' : dirtyStatus ? 'editing' : draftSaving ? 'saving' : savedStatus" :disabled="aiAdjustment.applying.value" />
+    <EditorTools @insert="sidePanel?.insertFromToolbar($event)" @open-simulator="openSimulator" :simulating="simulatorPanel?.running" @toggle-simulation="toggleLivePreview" v-if="baseStore.id && !baseStore.designLoading" :key="draftOwner() + '/' + baseStore.id" :owner="String(draftOwner())" :status="draftStorageError ? 'error' : saveRevisions.size ? 'syncing' : cloudError ? 'failed' : dirtyStatus ? 'editing' : draftSaving ? 'saving' : savedStatus" :disabled="aiAdjustment.applying.value" />
     <div class="editor-workspace">
+      <div ref="zoomTarget" class="canvas-zoom"></div>
       <!-- 左侧面板 -->
       <div class="left-panel" :style="{ width: `${leftPanelWidth}px` }">
-        <SidePanel />
+        <SidePanel ref="sidePanel" />
         <div
           class="panel-resize-handle panel-resize-handle-left"
           :class="{ active: resizingPanel === 'left' }"
@@ -78,15 +79,15 @@
           @dblclick.prevent="resetPanelWidth('right')"
         />
         <div v-if="editorAiCapabilities.WATCHFACE_ADJUST" class="editor-panel-tabs" role="tablist" aria-label="Editor panel">
-          <button role="tab" :aria-selected="!aiAdjustmentVisible" @click="aiAdjustmentVisible = false">Properties</button>
-          <button role="tab" :aria-selected="aiAdjustmentVisible" @click="aiAdjustmentVisible = true">✦ AI Adjust</button>
+          <button role="tab" :aria-selected="!aiAdjustmentVisible" @click="aiAdjustmentVisible = false">{{ locale.startsWith('zh') ? '属性' : 'Properties' }}</button>
+          <button role="tab" :aria-selected="aiAdjustmentVisible" @click="aiAdjustmentVisible = true">✦ {{ locale.startsWith('zh') ? 'AI 调整' : 'AI Adjust' }}</button>
         </div>
         <AiAdjustmentPanel v-if="editorAiCapabilities.WATCHFACE_ADJUST && aiAdjustmentVisible && baseStore.id" :project-id="String(baseStore.id)" :selected-count="aiAdjustment.selectedIds.value.length" :capture="aiAdjustment.capture" :apply-result="aiAdjustment.applyResult" @close="aiAdjustmentVisible = false" />
         <ElementSettings v-else-if="baseStore.canvas != null" />
       </div>
     </div>
-    <TimeSimulatorPanel v-model:expanded="simulatorExpanded" v-if="editorStore.showTimeSimulator && baseStore.id && !baseStore.designLoading" :key="baseStore.id" @close="editorStore.updateSetting('showTimeSimulator', false)" />
-    <EditorSettingsDialog :canvas-ref="canvasRef" />
+    <TimeSimulatorPanel ref="simulatorPanel" v-model:expanded="simulatorExpanded" v-if="editorStore.showTimeSimulator && baseStore.id && !baseStore.designLoading" :key="baseStore.id" @close="editorStore.updateSetting('showTimeSimulator', false)" />
+    <EditorSettingsDialog :zoom-target="floatingTools && editorStore.showZoomControls ? zoomTarget : null" :canvas-ref="canvasRef" />
     <ElementContextMenu
       :visible="contextMenu.visible"
       :x="contextMenu.x"
@@ -126,6 +127,7 @@ import ElementContextMenu from '@/components/canvas/ElementContextMenu.vue'
 import { useDesignStore } from '@/stores/designStore'
 import { useElementDataStore } from '@/stores/elementDataStore'
 import { useUserStore } from '@/stores/user'
+import { useElementSize } from '@vueuse/core'
 import { useI18n } from '@/i18n'
 import { useResizableEditorPanels } from '@/views/design/useResizableEditorPanels'
 import { RULER_OFFSET, useCanvasPan } from '@/views/design/useCanvasPan'
@@ -168,7 +170,7 @@ import { useLayoutGroupStore } from '@/stores/layoutGroupStore'
 const route = useRoute()
 const router = useRouter()
 const baseStore = useBaseStore()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const designStore = useDesignStore()
 const elementDataStore = useElementDataStore()
 const userStore = useUserStore()
@@ -176,12 +178,28 @@ const exportStore = useExportStore()
 const { waitCanvasReady } = useCanvas()
 const canvasRef = ref<InstanceType<typeof CanvasView> | null>(null)
 const centerAreaRef = ref<HTMLElement | null>(null)
+const sidePanel = ref<InstanceType<typeof SidePanel> | null>(null)
+const zoomTarget = ref<HTMLElement | null>(null)
+const { height: workspaceHeight } = useElementSize(centerAreaRef, undefined, { box: 'border-box' })
+// Reserve room around the watch for the ruler and both toolbars.
+// Keep controls docked while zooming so the viewport does not jump.
+const floatingTools = computed(() => workspaceHeight.value >= designStore.designSpec.height + 170)
 const canvasStageRef = ref<HTMLElement | null>(null)
 const canvasRulersRef = ref<InstanceType<typeof CanvasRulers> | null>(null)
 const exportPanelRef = ref<InstanceType<typeof ExportPanel> | null>(null)
 const isDialogVisible = ref<boolean>(false)
 const editorStore = useEditorStore()
 const simulatorExpanded = ref(false)
+const simulatorPanel = ref<InstanceType<typeof TimeSimulatorPanel> | null>(null)
+async function toggleLivePreview() {
+  if (simulatorPanel.value?.running) {
+    editorStore.updateSetting('showTimeSimulator', false)
+    return
+  }
+  editorStore.updateSetting('showTimeSimulator', true)
+  await nextTick()
+  simulatorPanel.value?.startPreview()
+}
 function openSimulator() {
   simulatorExpanded.value = true
   editorStore.updateSetting('showTimeSimulator', true)
@@ -693,6 +711,7 @@ defineExpose({
 })
 </script>
 
+<style src="./design/editor.css"></style>
 <style scoped>
 .draft-storage-error { display: flex; gap: 8px; align-items: center; padding: 10px; background: var(--el-color-warning-light-9); color: var(--el-color-warning-dark-2); }
 .ai-applying-overlay { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; background: rgba(15,23,42,.35); color: white; cursor: wait; }

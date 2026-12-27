@@ -1,9 +1,15 @@
 <template>
   <div class="tools">
     <span role="status">{{ labels[status] }}</span>
-    <button v-for="(title, i) in titles" :key="title" :disabled="disabled" @click="open(i)">{{ title }}</button>
-    <button type="button" :aria-pressed="simulating" :disabled="disabled" @click="emit('toggle-simulation')">{{ zh ? '动态预览' : 'Live preview' }}</button>
-    <button type="button" :disabled="disabled" @click="emit('open-simulator')">{{ zh ? '数据模拟器' : 'Data simulator' }}</button>
+    <button v-for="(title, i) in titles" :key="title" :disabled="disabled" @click="open(i)" :title="title" :aria-label="title"><component :is="toolIcons[i]" :size="17" /><span>{{ title }}</span></button>
+    <button type="button" :aria-pressed="simulating" :disabled="disabled" @click="emit('toggle-simulation')" :aria-label="zh ? '动态预览' : 'Live preview'" :title="zh ? '动态预览' : 'Live preview'"><component :is="simulating ? Pause : Play" :size="16" /><span>{{ zh ? '动态预览' : 'Live preview' }}</span></button>
+    <button type="button" :disabled="disabled" @click="emit('open-simulator')" :aria-label="zh ? '数据模拟器' : 'Data simulator'" :title="zh ? '数据模拟器' : 'Data simulator'"><SlidersHorizontal :size="16" /><span>{{ zh ? '数据模拟器' : 'Data simulator' }}</span></button>
+    <div class="quick-insert">
+      <button v-for="item in shortcuts" :key="item.type" type="button" :disabled="disabled"
+        :title="t(item.label)" :aria-label="t(item.label)" :data-insert="item.type" @click="emit('insert', item.type)">
+        <component :is="item.icon" :size="17" />
+      </button>
+    </div>
     <el-dialog v-model="visible" :title="titles[tab]" width="min(860px,92vw)" append-to-body destroy-on-close>
       <div class="contents" @keydown.stop @keydown.esc.prevent="visible = false">
         <p v-if="error" role="alert">{{ error }}</p>
@@ -46,15 +52,24 @@
   </div>
 </template>
 <script setup lang="ts">
+import { Type, Square, Circle, Image as ImageIcon, Plus, History, PanelsTopLeft, Blocks, Play, Pause, SlidersHorizontal } from 'lucide-vue-next'
 import { computed, ref, shallowRef } from 'vue'
 import { useI18n } from '@/i18n'
 import { useHistoryStore } from '@/stores/historyStore'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useDesignStore } from '@/stores/designStore'
 import { captureSelection, pasteSelection, type SavedSelection } from '@/engine/managers/clipboardManager'
-const emit = defineEmits<{ (event: 'toggle-simulation' | 'open-simulator'): void }>()
+const emit = defineEmits<{ (event: 'insert', type: string): void; (event: 'toggle-simulation' | 'open-simulator'): void }>()
 const props = defineProps<{ simulating?: boolean; status: string; owner: string; disabled: boolean }>()
-const { locale } = useI18n()
+const { locale, t } = useI18n()
+const toolIcons = [History, PanelsTopLeft, Blocks]
+const shortcuts = [
+  { type: 'text', label: 'addElement.type.text', icon: Type },
+  { type: 'rectangle', label: 'addElement.type.rectangle', icon: Square },
+  { type: 'circle', label: 'addElement.type.circle', icon: Circle },
+  { type: 'image', label: 'addElement.type.image', icon: ImageIcon },
+  { type: '', label: 'panel.addElement', icon: Plus }
+]
 const zh = computed(() => locale.value.startsWith('zh'))
 const labels = computed<Record<string, string>>(() =>
   zh.value

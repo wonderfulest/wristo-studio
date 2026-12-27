@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="app-container" :class="{ 'studio-editor': isDesignPage }">
     <div class="header-slot">
       <AppHeader v-if="isDesignPage" />
       <GlobalHeader v-else />

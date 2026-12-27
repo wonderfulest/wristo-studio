@@ -1,7 +1,7 @@
 <template>
   <section v-if="supported" class="interaction-field" data-testid="element-interaction">
-    <div class="interaction-heading"><h3>Interaction</h3><el-switch :model-value="enabled" aria-label="Enable Interaction" @change="toggle" /></div>
-    <p v-if="!enabled">Open a Complication by long-pressing this element.</p>
+    <div class="interaction-heading"><h3>{{ zh ? '长按交互' : 'Interaction' }}</h3><el-switch :model-value="enabled" aria-label="Enable Interaction" @change="toggle" /></div>
+    <p v-if="!enabled">{{ zh ? '长按此元素可打开对应的手表功能。' : 'Open a Complication by long-pressing this element.' }}</p>
     <el-form v-else label-position="top">
       <p>Open Complication · Long Press</p>
       <el-form-item label="Target">
@@ -57,6 +57,7 @@
   </section>
 </template>
 <script setup lang="ts">
+import { useI18n } from '@/i18n'
 import { computed, ref } from 'vue'
 import type { AnyElementConfig } from '@/types/elements'
 import type { ElementInteraction } from '@/types/interaction'
@@ -65,6 +66,8 @@ import { COMPLICATION_OPTIONS } from '@/elements/complication/complication.catal
 import { captureInteraction, followElementSource, INTERACTION_DEFAULTS, supportsElementInteraction } from '@/engine/interaction/elementInteraction'
 import emitter from '@/utils/eventBus'
 const props = defineProps<{ config: AnyElementConfig | null; element?: any; applyPatch?: (patch: Partial<AnyElementConfig>) => Promise<void> | void }>()
+const { locale } = useI18n()
+const zh = computed(() => locale.value.startsWith('zh'))
 const store = usePropertiesStore()
 const error = ref('')
 const supported = computed(() => supportsElementInteraction(props.config ?? props.element))

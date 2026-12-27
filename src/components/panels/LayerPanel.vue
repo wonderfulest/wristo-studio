@@ -3,11 +3,11 @@
     <div class="layer-list">
       <div class="display-tabs" role="tablist" aria-label="Layer display state">
         <button class="display-tab" :class="{ active: previewMode === 'active' }" type="button" role="tab" :aria-selected="previewMode === 'active'" @click="previewMode = 'active'">
-          <Icon icon="material-symbols:brightness-5-outline" />
+          <Sun />
           <span>{{ t('layer.active') }}</span>
         </button>
         <button class="display-tab" :class="{ active: previewMode === 'ambient' }" type="button" role="tab" :aria-selected="previewMode === 'ambient'" @click="previewMode = 'ambient'">
-          <Icon icon="material-symbols:contrast" />
+          <Moon />
           <span>{{ t('layer.ambient') }}</span>
         </button>
       </div>
@@ -76,7 +76,8 @@
                 <div v-if="layer.eleType" class="layer-item">
                   <div class="layer-content">
                     <span class="layer-icon">
-                      <Icon :icon="getElementIcon(layer.eleType)" />
+                      <component v-if="localIcons[layer.eleType]" :is="localIcons[layer.eleType]" :size="16" />
+                  <Icon v-else :icon="getElementIcon(layer.eleType)" />
                     </span>
                     <span class="layer-text" @dblclick.stop="startRenaming(layer)">
                       <input
@@ -126,7 +127,8 @@
             <div v-if="item.layer.eleType" class="layer-item">
               <div class="layer-content" :class="{ 'no-drag': isFixedLayer(item.layer) }">
                 <span class="layer-icon">
-                  <Icon :icon="getElementIcon(item.layer.eleType)" />
+                  <component v-if="localIcons[item.layer.eleType]" :is="localIcons[item.layer.eleType]" :size="16" />
+                  <Icon v-else :icon="getElementIcon(item.layer.eleType)" />
                 </span>
                 <span class="layer-text" @dblclick.stop="startRenaming(item.layer)">
                   <input
@@ -178,6 +180,7 @@
 </template>
 
 <script setup lang="ts">
+import { Sun, Moon, Type, CalendarDays, Activity, BatteryMedium, Image as ImageIcon, Square, Circle, Clock3 } from 'lucide-vue-next'
 import { ref, nextTick, onMounted, onUnmounted, watch, computed } from 'vue'
 import { ActiveSelection } from 'fabric'
 import { debounce } from 'lodash-es'
@@ -598,6 +601,10 @@ const handleKeyDown = (event: KeyboardEvent): void => {
 }
 
 type CategoryConfigs = Record<string, Record<string, { icon: string }>>
+const localIcons: Record<string, typeof Type> = {
+  time: Type, text: Type, date: CalendarDays, data: Activity, battery: BatteryMedium,
+  background: ImageIcon, image: ImageIcon, rectangle: Square, circle: Circle, analog: Clock3
+}
 const getElementIcon = (eleType: string): string => {
   const configs = elementConfigs as unknown as CategoryConfigs
   for (const category of Object.values(configs)) {
@@ -676,7 +683,7 @@ const getLayerBackgroundColor = (layer: MinimalFabricLike & { dataProperty?: str
   const id = layer.element?.dataProperty || layer.element?.goalProperty
   if (hasTypeMatch && id) {
     const color = generateColorFromId(String(id))
-    return { backgroundColor: color }
+    return { '--binding-color': color }
   }
   return {}
 }

@@ -120,6 +120,7 @@ vi.mock('@/engine/managers/elementManager', () => ({ updateElement }))
 vi.mock('@/engine/layout/studioLayoutController', () => ({ reflowAllLayoutGroups }))
 
 vi.mock('@/engine/simulator/simulatedClock', () => ({
+  getSimulatedClockSnapshot: vi.fn(() => ({ isRunning: true })),
   getSimulatedNow: () => new Date('2026-07-13T12:34:00.000Z'),
 }))
 
@@ -436,4 +437,20 @@ it('updates paired timezone data and uppercase dynamic labels from shared settin
   simulator.updateCanvas()
   expect(data.text).toBe('18:19')
   expect(label.text).toBe('HOME')
+})
+
+it('freezes sensor updates but still redraws manual edits, then resumes', async () => {
+  const { getSimulatedClockSnapshot } = await import('./simulatedClock')
+  const { tickSimulatedData } = await import('@/utils/dataSimulator')
+  const engine = new DataSimulatorEngine()
+  const render = vi.spyOn(engine, 'updateCanvas').mockImplementation(() => {})
+  vi.mocked(tickSimulatedData).mockClear()
+  vi.mocked(getSimulatedClockSnapshot).mockReturnValueOnce({
+    isRunning: false, currentTime: new Date(), speedMultiplier: 0, offsetMs: 0,
+  })
+  engine.tick()
+  expect(tickSimulatedData).not.toHaveBeenCalled()
+  expect(render).toHaveBeenCalledOnce()
+  engine.tick()
+  expect(tickSimulatedData).toHaveBeenCalledOnce()
 })

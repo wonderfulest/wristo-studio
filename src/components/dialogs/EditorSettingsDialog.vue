@@ -3,30 +3,32 @@
     <div class="editor-settings-primary">
       <div class="editor-status">
         <div class="status-item" :title="deviceCodeLabel">
-          <Icon icon="material-symbols:watch-outline-rounded" width="17" height="17" />
+          <Watch :size="17" />
           <span>{{ deviceCodeLabel }}</span>
         </div>
         <div class="status-item" :title="selectedElementLabel">
-          <Icon icon="material-symbols:ads-click-rounded" width="17" height="17" />
+          <MousePointer2 :size="17" />
           <span>{{ selectedElementLabel }}</span>
         </div>
         <div class="status-item canvas-size-status" :title="t('editorSettings.canvasSize')">
-          <Icon icon="material-symbols:crop-square-rounded" width="17" height="17" />
+          <Square :size="17" />
           <span>{{ canvasSizeLabel }}</span>
         </div>
       </div>
+      <Teleport :to="zoomTarget || 'body'" :disabled="!zoomTarget">
       <div class="zoom-controls" :aria-label="t('editorSettings.zoomControls')">
         <el-button circle class="icon-button" @click="handleZoomOut" :title="t('canvas.zoomOut')">
-          <Icon icon="material-symbols:remove-rounded" width="18" height="18" />
+          <Minus :size="18" />
         </el-button>
         <span class="zoom-level">{{ zoomPercentLabel }}</span>
         <el-button circle class="icon-button" @click="handleZoomIn" :title="t('canvas.zoomIn')">
-          <Icon icon="material-symbols:add-rounded" width="18" height="18" />
+          <Plus :size="18" />
         </el-button>
         <el-button circle class="icon-button" @click="handleResetZoom" :title="t('canvas.resetZoom')">
-          <Icon icon="material-symbols:refresh-rounded" width="18" height="18" />
+          <RotateCcw :size="18" />
         </el-button>
       </div>
+      </Teleport>
       <div class="bottom-view-toggles">
         <el-button
           circle
@@ -35,7 +37,7 @@
           :aria-pressed="showTimeSimulator"
           :title="t('editorSettings.timeSimulator')"
           @click="handleTimeSimulatorChange(!showTimeSimulator)">
-          <Icon icon="material-symbols:schedule-rounded" width="18" height="18" />
+          <Clock3 :size="18" />
         </el-button>
         <el-button
           circle
@@ -44,7 +46,7 @@
           :aria-pressed="showDeviceFrame"
           :title="t('editorSettings.deviceFrame')"
           @click="handleDeviceFrameChange(!showDeviceFrame)">
-          <Icon icon="material-symbols:watch-outline-rounded" width="18" height="18" />
+          <Watch :size="18" />
         </el-button>
         <el-button
           circle
@@ -53,13 +55,13 @@
           :aria-pressed="showRulerGuides"
           :title="t('editorSettings.rulerGuides')"
           @click="handleRulerGuidesChange(!showRulerGuides)">
-          <Icon icon="material-symbols:grid-4x4-rounded" width="18" height="18" />
+          <Grid2X2 :size="18" />
         </el-button>
       </div>
       <el-popover placement="top-end" trigger="click" :width="340" popper-class="editor-settings-more-popover">
         <template #reference>
           <el-button class="more-settings-trigger" :title="t('common.more')">
-            <Icon icon="material-symbols:more-horiz-rounded" width="20" height="20" />
+            <Ellipsis :size="20" />
             <span>{{ t('common.more') }}</span>
           </el-button>
         </template>
@@ -136,7 +138,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Icon } from '@iconify/vue'
+import { Watch, MousePointer2, Square, Minus, Plus, RotateCcw, Clock3, Grid2X2, Ellipsis } from 'lucide-vue-next'
 import { elementConfigs } from '@/elements/schemaMap'
 import { useBaseStore } from '@/stores/baseStore'
 import { useCanvasStore } from '@/stores/canvasStore'
@@ -152,6 +154,7 @@ import { usePreviewDeviceContextStore } from '@/stores/previewDeviceContextStore
 import { getDataSimulatorEngine } from '@/engine/simulator/dataSimulatorEngine'
 
 const props = defineProps<{
+  zoomTarget?: HTMLElement | null
   canvasRef?: {
     zoomIn?: () => void
     zoomOut?: () => void

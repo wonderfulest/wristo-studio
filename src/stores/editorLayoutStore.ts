@@ -11,8 +11,8 @@ type EditorLayoutWidths = Record<EditorLayoutWidthKey, number>
 const defaultWidths: EditorLayoutWidths = {
   assetLibraryDrawer: 560,
   propertiesDrawer: 920,
-  leftLayerPanel: 312,
-  rightSettingsPanel: 460,
+  leftLayerPanel: 260,
+  rightSettingsPanel: 360,
 }
 
 export const useEditorLayoutStore = defineStore('editorLayout', {
