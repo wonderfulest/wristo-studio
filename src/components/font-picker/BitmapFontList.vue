@@ -68,11 +68,11 @@
       </div>
       <div class="info" @click="() => emit('select', font)">
         <div class="name">{{ font.fontName }}</div>
-        <!-- glyph preview: 0-9 and ':' -->
+        <!-- Keep repeated digits in their original positions. -->
         <div class="glyph-preview" v-if="font.id && glyphMap[font.id]">
           <div
-            v-for="ch in DIGIT_ORDER"
-            :key="ch"
+            v-for="(ch, index) in previewGlyphs"
+            :key="index"
             class="glyph-cell"
           >
             <img
@@ -94,7 +94,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed } from 'vue'
+import { selectionPreviewKey } from './selectionPreview'
+import { ref, watch, computed, inject } from 'vue'
 import { Delete, Download, Edit, Star, StarFilled } from '@element-plus/icons-vue'
 import type { BitmapFontVO, BitmapFontAssetRelationVO } from '@/api/wristo/bitmapFont'
 import { listBitmapFontChars } from '@/api/wristo/bitmapFont'
@@ -128,6 +129,11 @@ const emit = defineEmits<{
 const DIGIT_ORDER = ['0','1','2','3','4','5','6','7','8','9',':'] as const
 
 // 每个字体 id 对应的字符图片 url 映射，例如 { 1: { '0': 'url0', '1': 'url1', ... } }
+const selection = inject(selectionPreviewKey, null)
+const previewGlyphs = computed(() => {
+  const sample = selection?.value.trim()
+  return sample ? Array.from(sample) : DIGIT_ORDER
+})
 const glyphMap = ref<Record<number, Record<string, string>>>({})
 const loadingMap = ref<Record<number, boolean>>({})
 const loadingNextPage = ref(false)
@@ -169,7 +175,7 @@ const loadGlyphsForFont = async (fontId: number) => {
     const charMap: Record<string, string> = {}
     list.forEach((r) => {
       if (typeof r.charValue !== 'string') return
-      if (!DIGIT_ORDER.includes(r.charValue as any)) return
+      if (Array.from(r.charValue).length !== 1) return
       const img = (r as any).image
       const url = img?.previewUrl || img?.url
       if (url) {

@@ -152,6 +152,10 @@ export const useHistoryStore = defineStore('history', () => {
   const redoStack: Ref<Snapshot[]> = ref([])
   const isRestoring: Ref<boolean> = ref(false)
   const savedSnapshot: Ref<Snapshot | null> = ref(null)
+  // Loading a WRT creates a fresh undo baseline, but its contents still need
+  // a cloud save before they can be used by the PRG builder.
+  const importNeedsSave = ref(false)
+  const markImported = () => { importNeedsSave.value = true }
   let restoreToken = 0
   let canvas: Canvas | null = null
   let baseStore: MinimalBaseStore | null = null
@@ -539,6 +543,7 @@ export const useHistoryStore = defineStore('history', () => {
       redoStack.value = []
     }
     savedSnapshot.value = snap
+    importNeedsSave.value = false
     debug('saveInitial:reset-stacks', {
       snapshot: summarizeSnapshot(snap),
     })
@@ -749,6 +754,7 @@ export const useHistoryStore = defineStore('history', () => {
     }
   }
   const hasUnsavedChanges = () => {
+    if (importNeedsSave.value) return true
     if (!savedSnapshot.value) return false
     if (savedSnapshot.value.configJSON) {
       return !currentConfigSnapshotEqual(savedSnapshot.value)
@@ -759,6 +765,7 @@ export const useHistoryStore = defineStore('history', () => {
     undoStack.value = []
     redoStack.value = []
     savedSnapshot.value = null
+    importNeedsSave.value = false
     isRestoring.value = false
     recordingDepth = 0
   }
@@ -790,6 +797,7 @@ export const useHistoryStore = defineStore('history', () => {
     isRestoring,
     runAtomicMutation,
     runWithoutRecording,
+    markImported,
     hasUnsavedChanges,
     clear,
     dispose,

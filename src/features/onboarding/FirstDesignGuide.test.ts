@@ -3,6 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { reactive } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import emitter from '@/utils/eventBus'
 import FirstDesignGuide from './FirstDesignGuide.vue'
 import { onboarding, createdOnboardingDesign, savedOnboardingDesign, observeOnboardingDesign, submittedOnboardingBuild, downloadedOnboardingPrg, setOnboardingOwner } from './progress'
 const mocks = vi.hoisted(() => ({ user: null as any, base: null as any, elements: null as any, locale: null as any, cards: vi.fn(), detail: vi.fn() }))
@@ -53,6 +54,19 @@ describe('first design guide UI', () => {
     expect(router.currentRoute.value.path).toBe('/prg-installer'); expect(onboarding.progress.status).toBe('active')
     await click('已在手表上看到表盘'); expect(wrapper.text()).toContain('第一个表盘制作完成！')
   })
+  it('opens installation from the editor after save without navigating away', async () => {
+    const router = await setup()
+    await click('创建我的第一个表盘')
+    onboarding.progress.step = 'save'
+    savedOnboardingDesign('first')
+    await flushPromises()
+    const open = vi.fn()
+    emitter.on('open-editor-install', open)
+    await click('安装到手表')
+    emitter.off('open-editor-install', open)
+    expect(open).toHaveBeenCalledOnce()
+    expect(router.currentRoute.value.fullPath).toBe('/design?id=first')
+  })
   it('goes back to adding time after undo and does not modify another project', async () => {
     const router = await setup(); await click('创建我的第一个表盘'); await click('名称和设备已确认')
     mocks.elements.elements = [{ eleType: 'time' }]; await flushPromises(); expect(onboarding.progress.step).toBe('save')
@@ -92,7 +106,7 @@ describe('first design guide UI', () => {
     expect(card.classList.contains('onboarding-target')).toBe(true)
     await router.push('/design?id=first'); await flushPromises(); await vi.advanceTimersByTimeAsync(350)
     expect(card.classList.contains('onboarding-target')).toBe(false)
-    await click('返回当前步骤')
+    await click('打开我的设计')
     expect(router.currentRoute.value.path).toBe('/designs')
   })
   it('highlights download only on the matching face route', async () => {

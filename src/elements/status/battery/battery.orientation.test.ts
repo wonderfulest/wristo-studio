@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createBattery, updateBattery } from './battery.renderer'
+import { createBattery, previewBatteryLevel, updateBattery } from './battery.renderer'
 import { decodeBattery, encodeBattery } from './battery.encoder'
 
 const elements = new Map<string, any>()
@@ -38,6 +38,28 @@ describe('battery direction', () => {
     expect(saved).toMatchObject({ orientation: 'vertical', level, left: 120, top: 130 })
     const reloaded: any = createBattery(decodeBattery(saved) as any)
     expect(encodeBattery(reloaded)).toMatchObject({ orientation: 'vertical', level, width: 20, height: 40 })
+  })
+
+  it.each(['horizontal', 'vertical'])('previews %s charge without modifying the saved design', orientation => {
+    const element: any = createBattery({ ...vertical, orientation, level: 0.6, segmentMode: true } as any)
+    const original = encodeBattery(element)
+    const edge = element._level.top + element._level.height
+    const dimension = orientation === 'vertical' ? 'height' : 'width'
+    const size = element._level[dimension]
+    expect(previewBatteryLevel(element, 0.1)).toBe(true)
+    expect(element._level[dimension]).toBeCloseTo(size / 6)
+    expect(element._level.top + element._level.height).toBeCloseTo(edge)
+    expect(previewBatteryLevel(element, 0.1)).toBe(false)
+    expect(encodeBattery(element)).toEqual(original)
+    previewBatteryLevel(element, 0)
+    expect(element._level[dimension]).toBe(0)
+    previewBatteryLevel(element, null)
+    expect(element._level[dimension]).toBeCloseTo(size)
+    expect(encodeBattery(element)).toEqual(original)
+    previewBatteryLevel(element, 0.9)
+    updateBattery(element, { level: 0.4 })
+    previewBatteryLevel(element, null)
+    expect(encodeBattery(element).level).toBe(0.4)
   })
 
   it('uses the whole battery center for the saved position, matching device geometry', () => {

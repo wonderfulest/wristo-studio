@@ -5,8 +5,8 @@
       <span>{{ t('font.chineseSystemFont') }}</span>
       <strong>{{ GARMIN_SYSTEM_PREVIEW_FONT }}</strong>
     </div>
-    <div v-else class="font-preview" @click="togglePanel">
-      <span class="font-name">{{ selectedFontLabel }}</span>
+    <div v-else class="font-preview" role="button" tabindex="0" :aria-expanded="isOpen" @click="togglePanel" @keydown.enter.stop.prevent="togglePanel" @keydown.space.stop.prevent="togglePanel">
+      <span class="font-name" :title="selectedFontLabel">{{ selectedFontLabel }}</span>
       <FontPreviewText
         :font-family="selectedFontFamily"
         :type="selectedFontType"
@@ -382,6 +382,7 @@ const updatePanelPosition = () => {
 const togglePanel = async () => {
   isOpen.value = !isOpen.value
   if (isOpen.value) {
+    updatePanelPosition()
     emitter.emit('settings-popup-open', settingsPopupId)
     fontStore.expandedSections.recent = true
     await fontStore.initRecentFonts(
@@ -597,6 +598,26 @@ const makeFont = () => {
   window.open(target.href, '_blank', 'noopener,noreferrer')
 }
 
+watch(isOpen, (opened, _, cleanup) => {
+  if (!opened) return
+  const outside = (event: PointerEvent) => {
+    const node = event.target as Element
+    if (node.closest?.('.el-popper, .el-dialog') || pickerRef.value?.contains(node) || panelRef.value?.contains(node)) return
+    isOpen.value = false
+  }
+  const escape = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.defaultPrevented || document.body.classList.contains('el-popup-parent--hidden')) return
+    isOpen.value = false
+    pickerRef.value?.querySelector<HTMLElement>('.font-preview')?.focus()
+  }
+  document.addEventListener('pointerdown', outside, true)
+  document.addEventListener('keydown', escape)
+  cleanup(() => {
+    document.removeEventListener('pointerdown', outside, true)
+    document.removeEventListener('keydown', escape)
+  })
+})
+
 const handleSettingsPopupOpen = (id: unknown) => {
   if (String(id) !== settingsPopupId) {
     isOpen.value = false
@@ -649,12 +670,12 @@ void [systemSections, openNumberGlyphEditor]
   cursor: pointer;
   background: var(--studio-surface);
   color: var(--studio-text);
-  display: flex;
-  gap: 12px;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
 }
 
-.font-preview:hover {
+.font-preview:hover, .font-preview:focus-visible {
   border-color: var(--studio-primary);
 }
 
@@ -674,6 +695,9 @@ void [systemSections, openNumberGlyphEditor]
 }
 
 .font-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 13px;
   color: var(--studio-text-muted);
 }
@@ -872,13 +896,6 @@ void [systemSections, openNumberGlyphEditor]
 .preview-label {
   font-size: 14px;
   color: var(--studio-text-muted);
-}
-
-.font-preview {
-  background: var(--studio-surface);
-  border: 1px solid var(--studio-border);
-  border-radius: 4px;
-  padding: 16px;
 }
 
 .preview-section .preview-text {

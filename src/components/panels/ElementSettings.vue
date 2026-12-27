@@ -33,6 +33,7 @@
 <script setup lang="ts">
 import { computed, toRaw, watch } from 'vue'
 import { elementConfigs } from '@/elements/schemaMap'
+import { provideSelectionPreview } from '@/components/font-picker/selectionPreview'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useElementDataStore } from '@/stores/elementDataStore'
 import { useHistoryStore } from '@/stores/historyStore'
@@ -55,6 +56,7 @@ import {
 } from '@/elements/hands/common/handCalibration'
 
 const canvasStore = useCanvasStore()
+provideSelectionPreview(() => canvasStore.canvas, () => canvasStore.activeIds)
 const elementDataStore = useElementDataStore()
 const historyStore = useHistoryStore()
 const layerStore = useLayerStore()

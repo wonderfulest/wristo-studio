@@ -1,3 +1,6 @@
+import { previewBatteryLevel } from '@/elements/status/battery/battery.renderer'
+import { previewZoneMetric } from '@/elements/metric/zoneMetric/zoneMetric.renderer'
+import { updateTime } from '@/elements/time/time/time.renderer'
 import { updateData } from '@/elements/data/data/data.renderer'
 import { SECOND_TIME_ZONE_SYMBOL, secondTimeZoneLabel, secondTimeZoneTime } from '@/utils/secondTimeZone'
 import moment from 'moment'
@@ -192,8 +195,8 @@ function formatSimulatedDisplay(data: ReturnType<typeof getSimulatedDataByName>,
   return formatDataNumberDisplay(data.display, data.numeric, (propertiesStore as any).dataNumberFormat, (propertiesStore as any).maxFieldLength)
 }
 
-function resolveTextTemplate(template: string, propertiesStore: ReturnType<typeof usePropertiesStore>, language: ReturnType<typeof useDesignStore>['appLanguage']): string {
-  return resolveTokenTemplate(template, new Date(), (code, format, usage) => {
+function resolveTextTemplate(template: string, now: Date, propertiesStore: ReturnType<typeof usePropertiesStore>, language: ReturnType<typeof useDesignStore>['appLanguage']): string {
+  return resolveTokenTemplate(template, now, (code, format, usage) => {
     const data = getSimulatedDataByTokenCode(code, language)
     if (!data) return undefined
     if (usage === 'numeric') return data.numeric
@@ -207,6 +210,12 @@ export class DataSimulatorEngine {
   private timer: number | null = null
   private intervalMs: number = 1000
   private readonly objectErrorSignatures = new WeakMap<object, string>()
+  private readonly previewListeners = new Set<(now: Date) => void>()
+
+  onPreviewFrame(listener: (now: Date) => void): () => void {
+    this.previewListeners.add(listener)
+    return () => { this.previewListeners.delete(listener) }
+  }
 
   private reportObjectError(object: object, error: unknown): void {
     const normalized = error instanceof Error ? error : new Error(String(error))
@@ -260,10 +269,11 @@ export class DataSimulatorEngine {
     const editorStore = useEditorStore()
     const previewDevice = usePreviewDeviceContextStore()
 
+    const now = getSimulatedNow()
+    this.previewListeners.forEach(listener => listener(now))
     const objects = (canvas.getObjects?.() || []) as any[]
     if (!objects.length) return
 
-    const now = getSimulatedNow()
     let changed = false
     const metricResults = new Map<string, ReturnType<typeof resolveMetricDisplayResult>>()
     const metricResultFor = (obj: any) => {
@@ -282,7 +292,7 @@ export class DataSimulatorEngine {
       const simulated = simKey === 'sunriseSunset'
         ? getSimulatedDataByName(simKey, now)
         : simKey
-          ? getSimulatedDataByName(simKey, undefined, designStore.appLanguage)
+          ? getSimulatedDataByName(simKey, now, designStore.appLanguage)
           : null
       const displayValue = canonicalMetric.metricSymbol === SECOND_TIME_ZONE_SYMBOL
         ? secondTimeZoneTime(propertiesStore.secondTimeZone, now)
@@ -310,10 +320,16 @@ export class DataSimulatorEngine {
         return
       }
 
+      if (eleType === 'battery') {
+        const charge = editorStore.showTimeSimulator ? getSimulatedDataByName('battery').numeric : null
+        if (previewBatteryLevel(obj, charge == null ? null : charge / 100)) changed = true
+        return
+      }
+
       if (eleType === 'time') {
         const isBitmap = obj.fontRenderType === 'bitmap' || obj.type === 'group'
         if (isBitmap) {
-          void elementManager.updateElement(obj, { simulatedTime: now }).catch((error) => {
+          void updateTime(obj, { simulatedTime: now }, { persist: false }).catch((error) => {
             console.warn('[DataSimulatorEngine] bitmap time refresh failed', error)
           })
           return
@@ -359,7 +375,7 @@ export class DataSimulatorEngine {
         const display = propertiesStore.getMetricByOptions(obj)?.metricSymbol === SECOND_TIME_ZONE_SYMBOL ? metricResultFor(obj).displayValue : applyTextCase(metricResultFor(obj).displayValue, textCase)
 
         if (obj.fontRenderType === 'bitmap') {
-          if (String(obj.text ?? '') !== String(display)) void updateData(obj, { metricValue: String(display) }, { persist: false }).then(() => reflowAllLayoutGroups()).catch(console.error)
+          if (String(obj.text ?? '') !== String(display)) void updateData(obj, { metricValue: String(display) }, { persist: false }).then(() => reflowAllLayoutGroups({ persistPositions: false })).catch(console.error)
           return
         }
         if (String(obj.text ?? '') !== String(display)) {
@@ -417,7 +433,7 @@ export class DataSimulatorEngine {
       if (eleType === 'text' || eleType === 'scrollableText' || eleType === 'angledText') {
         const template = String(obj.textTemplate ?? obj.text ?? '')
         if (!/\([A-Za-z][A-Za-z0-9_.]*\)/.test(template)) return
-        const nextText = resolveTextTemplate(template, propertiesStore, designStore.appLanguage)
+        const nextText = resolveTextTemplate(template, now, propertiesStore, designStore.appLanguage)
         if (String(obj.text ?? '') !== nextText) {
           obj.set?.('text', nextText)
           changed = true
@@ -428,7 +444,7 @@ export class DataSimulatorEngine {
       if (eleType === 'radialText') {
         const template = String(obj.textTemplate ?? obj.text ?? '')
         if (!/\([A-Za-z][A-Za-z0-9_.]*\)/.test(template)) return
-        const nextText = resolveTextTemplate(template, propertiesStore, designStore.appLanguage)
+        const nextText = resolveTextTemplate(template, now, propertiesStore, designStore.appLanguage)
         if (String(obj.text ?? '') !== nextText) {
           if (typeof obj.updateRadialText === 'function') {
             const previousLeft = obj.left
@@ -482,10 +498,7 @@ export class DataSimulatorEngine {
         const simKey = metricSymbolToSimKey(metric?.metricSymbol) || fallbackKey
         const sim = getSimulatedDataByName(simKey)
         const nextValue = typeof sim.numeric === 'number' ? sim.numeric : Number(sim.display)
-        if (Number.isFinite(nextValue) && Number(obj.value ?? NaN) !== nextValue) {
-          elementManager.updateElement(obj as any, { value: nextValue })
-          changed = true
-        }
+        if (previewZoneMetric(obj, Number.isFinite(nextValue) ? nextValue : null)) changed = true
         return
       }
       } catch (error) {
@@ -497,7 +510,7 @@ export class DataSimulatorEngine {
     })
 
     if (changed) {
-      reflowAllLayoutGroups()
+      reflowAllLayoutGroups({ persistPositions: false })
       canvas.requestRenderAll?.()
     }
   }

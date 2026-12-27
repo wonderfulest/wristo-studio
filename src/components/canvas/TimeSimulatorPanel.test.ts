@@ -16,11 +16,13 @@ const clock = vi.hoisted(() => ({
   setSpeed: vi.fn(),
   setTime: vi.fn(),
   updateCanvas: vi.fn(),
+  onFrame: vi.fn(),
+  unsubscribe: vi.fn(),
 }))
 
 vi.mock('@/i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/engine/simulator/dataSimulatorEngine', () => ({
-  getDataSimulatorEngine: () => ({ updateCanvas: clock.updateCanvas }),
+  getDataSimulatorEngine: () => ({ updateCanvas: clock.updateCanvas, onPreviewFrame: clock.onFrame }),
 }))
 vi.mock('@/engine/simulator/simulatedClock', () => ({
   getSimulatedClockSnapshot: () => clock.snapshot,
@@ -38,6 +40,7 @@ const mountPanel = () => mount(TimeSimulatorPanel, {
       Icon: true,
       ElButton: { template: '<button @click="$emit(\'click\')"><slot /></button>' },
       ElDatePicker: {
+        name: 'ElDatePicker',
         props: ['modelValue'],
         emits: ['update:modelValue', 'change', 'visible-change'],
         template: '<div><button class="open-picker" @click="$emit(\'visible-change\', true)" /><button class="date-picker" :data-value="modelValue.toISOString()" @click="$emit(\'update:modelValue\', new Date(\'2030-02-03T04:05:06.000Z\')); $emit(\'change\', new Date(\'2030-02-03T04:05:06.000Z\'))" /></div>',
@@ -59,6 +62,7 @@ const mountPanel = () => mount(TimeSimulatorPanel, {
 describe('TimeSimulatorPanel', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    clock.onFrame.mockReturnValue(clock.unsubscribe)
     clock.snapshot = {
       currentTime: new Date('2026-08-11T08:31:38.000Z'),
       speedMultiplier: 60,
@@ -102,7 +106,6 @@ describe('TimeSimulatorPanel', () => {
   })
 
   it('does not overwrite the date-time value while the picker is being edited', async () => {
-    vi.useFakeTimers()
     clock.snapshot = {
       currentTime: new Date('2026-08-11T08:31:38.000Z'),
       speedMultiplier: 0,
@@ -116,11 +119,18 @@ describe('TimeSimulatorPanel', () => {
       ...clock.snapshot,
       currentTime: new Date('2026-08-29T07:37:33.000Z'),
     }
-    await vi.advanceTimersByTimeAsync(500)
+    const update = clock.onFrame.mock.calls[0][0]
+    update(clock.snapshot.currentTime)
+    await wrapper.vm.$nextTick()
 
     expect(wrapper.get('.date-picker').attributes('data-value')).toBe('2026-08-11T08:31:38.000Z')
+    wrapper.getComponent({ name: 'ElDatePicker' }).vm.$emit('visible-change', false)
+    const now = new Date('2026-09-01T01:02:03.000Z')
+    update(now)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('.date-picker').attributes('data-value')).toBe(now.toISOString())
     wrapper.unmount()
-    vi.useRealTimers()
+    expect(clock.unsubscribe).toHaveBeenCalledOnce()
   })
 
   it('switches between fixed mode and running mode without losing the selected speed', async () => {
@@ -186,4 +196,23 @@ describe('TimeSimulatorPanel', () => {
     const wrapper = mountPanel()
     expect(wrapper.find('.calibration-button').exists()).toBe(false)
   })
+})
+
+it('updates the canvas, resumes automatic values and restores live data on close', async () => {
+  const { getSimulatedDataByName, getPreviewPins } = await import('@/utils/dataSimulator')
+  const wrapper = mountPanel()
+  const hr = wrapper.get('#preview-hr')
+  await hr.setValue('205')
+  expect(getSimulatedDataByName('hr').numeric).toBe(205)
+  expect(clock.updateCanvas).toHaveBeenCalled()
+  await wrapper.get('.metric button').trigger('click')
+  expect(getPreviewPins()).toEqual({})
+  await wrapper.get('.scenario').setValue('missing-data')
+  expect(wrapper.find('#preview-hr').exists()).toBe(false)
+  await wrapper.get('.metric-footer button').trigger('click')
+  await wrapper.get('#preview-steps').setValue('12345')
+  expect(getPreviewPins()).toEqual({ steps: 12345 })
+  wrapper.unmount()
+  expect(getPreviewPins()).toEqual({})
+  expect(clock.reset).toHaveBeenCalled()
 })

@@ -61,6 +61,15 @@ export function observeOnboardingDesign(design: DesignListItem, deviceId: string
     p.step = 'download'
   }
 }
+// The editor can also validate a current build that was started before the guide.
+export function readyOnboardingPrg(id: string, deviceId: string, releaseId: number, taskId?: number) {
+  const p = onboarding.progress
+  if (!isGuidedDesign(id) || p.step !== 'build') return
+  p.deviceId = deviceId
+  p.releaseId = releaseId
+  p.taskId = taskId
+  p.step = 'download'
+}
 export function downloadedOnboardingPrg(id: string, releaseId: number) {
   const p = onboarding.progress
   if (isGuidedDesign(id) && p.step === 'download' && p.releaseId === releaseId) p.step = 'install'

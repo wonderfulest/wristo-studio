@@ -106,6 +106,7 @@ export interface Design {
   version: number
   user: UserBase
   cover?: Image | null
+  background?: Image | null
   backgroundImage?: Image | null
   product: Product
   categories?: Category[] | null

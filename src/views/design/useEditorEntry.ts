@@ -9,6 +9,7 @@ import { useUserStore } from '@/stores/user'
 
 export interface NewProjectOptions {
   platform?: 'garmin' | 'apple'
+  templateUid?: string
   nativeWatchfaceId?: string
   importedTemplate?: string
   importedDesignId?: string
@@ -104,14 +105,20 @@ export function useEditorEntry(options: {
       const name = settings?.name.trim() || `App${randomNameSuffix()}`
       const response = retryProject
         ? { code: 0, data: { designUid: retryProject.id }, msg: '' }
-        : await designApi.createDesign({ name, description: '', originalType: 'original', publiclyVisible: sharing.publiclyVisible, allowRemix: sharing.allowRemix })
+        : settings?.templateUid
+          ? await designApi.createDesignByCopy({ uid: settings.templateUid, publiclyVisible: sharing.publiclyVisible, allowRemix: sharing.allowRemix })
+          : await designApi.createDesign({ name, description: '', originalType: 'original', publiclyVisible: sharing.publiclyVisible, allowRemix: sharing.allowRemix })
       if (response.code === BizErrorCode.STUDIO_CREATE_LIMIT_REACHED) throw response
       if (response.code !== 0 || !response.data?.designUid) throw new Error(response.msg || 'Unable to create a project. Please try again.')
       if (settings) {
         retryProject = { id: response.data.designUid, settings }
         if (!active || current !== generation) return
-        const initialized = await designApi.updateDesign({ uid: response.data.designUid, configJson: { localization: { appLanguage: settings.appLanguage } } })
-        if (initialized.code !== 0) throw new Error(initialized.msg || 'Unable to save application language.')
+        // Sending a partial config to a copy would overwrite the template layers and localization.
+        const initialized = await designApi.updateDesign(settings.templateUid
+          ? { uid: response.data.designUid, name }
+          : { uid: response.data.designUid, configJson: { localization: { appLanguage: settings.appLanguage } } })
+        if (initialized.code !== 0) throw new Error(initialized.msg || 'Unable to initialize project.')
+        if (!active || current !== generation) return
         await options.load(response.data.designUid)
         if (!active || current !== generation) return
       }

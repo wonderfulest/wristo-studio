@@ -220,6 +220,26 @@ export function createZoneMetric(options: ZoneMetricElementConfig): FabricElemen
   return group as FabricElement
 }
 
+// The ring and bar both use one child per zone. Update only the paint so a
+// simulated reading cannot move the group or become its saved value / label.
+export function previewZoneMetric(element: FabricElement, value: number | null): boolean {
+  const group = element as unknown as Group & ZoneMetricResolvedConfig
+  const zones = group.zones
+  if (!zones?.length) return false
+  const active = value == null ? null : resolveZone(value, zones)
+  let changed = false
+  group.getObjects().forEach((child, index) => {
+    const zone = zones[index]
+    if (!zone) return
+    const color = zone.key === active?.key ? zone.color : group.inactiveColor
+    if (child.fill !== color) {
+      child.set('fill', color)
+      changed = true
+    }
+  })
+  return changed
+}
+
 export function updateZoneMetric(element: FabricElement, patch: Partial<ZoneMetricElementConfig> = {}, context: ElementUpdateContext = {}): void {
   if (!element) return
   const canvas = useCanvasStore().canvas as any

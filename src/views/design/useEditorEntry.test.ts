@@ -4,8 +4,8 @@ import { useEditorEntry } from './useEditorEntry'
 import { onboarding, startOnboarding } from '@/features/onboarding/progress'
 import { freshProgress } from '@/features/onboarding/model'
 
-const mocks = vi.hoisted(() => ({ createDesign: vi.fn(), updateDesign: vi.fn(), user: { canCreateDesign: true }, replace: vi.fn() }))
-vi.mock('@/api/wristo/design', () => ({ designApi: { createDesign: mocks.createDesign, updateDesign: mocks.updateDesign } }))
+const mocks = vi.hoisted(() => ({ copy: vi.fn(), createDesign: vi.fn(), updateDesign: vi.fn(), user: { canCreateDesign: true }, replace: vi.fn() }))
+vi.mock('@/api/wristo/design', () => ({ designApi: { createDesignByCopy: mocks.copy, createDesign: mocks.createDesign, updateDesign: mocks.updateDesign } }))
 vi.mock('@/stores/user', () => ({ useUserStore: () => mocks.user }))
 
 beforeEach(() => {
@@ -217,5 +217,20 @@ it('opens Apple templates without creating or loading a Garmin cloud design', as
   await s.open()
   expect(mocks.replace).toHaveBeenCalledWith({ path: '/apple-watch/templates', query: { name: 'Apple Test' } })
   expect(mocks.createDesign).not.toHaveBeenCalled(); expect(s.load).not.toHaveBeenCalled()
+  s.scope.stop()
+})
+
+it('copies only the selected template, keeps its configuration and retries the copy initialization in place', async () => {
+  mocks.copy.mockResolvedValue({ code: 0, data: { designUid: 'copy-id' } })
+  mocks.updateDesign.mockResolvedValueOnce({ code: 1, msg: 'Rename failed' })
+  const s = setup('', { chooseProject: async () => ({ ...projectSettings, useAi: false, templateUid: 'source' }) })
+  await s.open()
+  expect(s.error.value).toBe('Rename failed')
+  await s.open()
+  expect(mocks.copy).toHaveBeenCalledOnce()
+  expect(mocks.copy).toHaveBeenCalledWith({ uid: 'source', publiclyVisible: false, allowRemix: true })
+  expect(mocks.createDesign).not.toHaveBeenCalled()
+  expect(mocks.updateDesign).toHaveBeenCalledWith({ uid: 'copy-id', name: 'My Watch' })
+  expect(s.load).toHaveBeenCalledWith('copy-id')
   s.scope.stop()
 })

@@ -69,7 +69,7 @@
             <h3>{{ t('editorSettings.previewSection') }}</h3>
             <div class="settings-toggle-row">
               <span>{{ t('editorSettings.timeSimulator') }}</span>
-              <el-switch v-model="showTimeSimulator" size="small" @change="handleTimeSimulatorChange" />
+              <el-switch :model-value="showTimeSimulator" size="small" @change="handleTimeSimulatorChange" />
             </div>
             <div class="more-settings-row unit-settings-row">
               <span>D</span>
@@ -170,7 +170,7 @@ const { t } = useI18n()
 
 const lightCanvasBackgroundColor = ref<string>(editorStore.lightCanvasBackgroundColor)
 const darkCanvasBackgroundColor = ref<string>(editorStore.darkCanvasBackgroundColor)
-const showTimeSimulator = ref<boolean>(editorStore.showTimeSimulator)
+const showTimeSimulator = computed(() => editorStore.showTimeSimulator)
 const showDeviceFrame = ref<boolean>(editorStore.showDeviceFrame)
 const showRulerGuides = ref<boolean>(editorStore.showRulerGuides)
 const rulerGuidesColor = ref<string>(editorStore.rulerGuidesColor)
@@ -232,8 +232,7 @@ const handleDarkCanvasBackgroundColorChange = (color: string) => {
 }
 
 const handleTimeSimulatorChange = (value: boolean) => {
-  showTimeSimulator.value = Boolean(value)
-  editorStore.updateSetting('showTimeSimulator', showTimeSimulator.value)
+  editorStore.updateSetting('showTimeSimulator', Boolean(value))
   getDataSimulatorEngine().updateCanvas()
 }
 

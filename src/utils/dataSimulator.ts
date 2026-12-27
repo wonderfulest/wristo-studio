@@ -28,6 +28,10 @@ export function setDataSimulatorScenario(scenario: DataSimulatorScenario): void 
   activeScenario = scenario
 }
 
+export function getDataSimulatorScenario(): DataSimulatorScenario {
+  return activeScenario
+}
+
 function scenarioData(key: string): SimulatedData | null {
   if (activeScenario === 'missing-data' && ["racePredictor5k", "racePredictor10k", "racePredictorHalfMarathon", "racePredictorMarathon"].includes(key)) {
     return { display: '--:--', numeric: null, unit: '' }
@@ -80,7 +84,7 @@ type SimState = {
   sedentaryMinutes: number
 }
 
-const simState: SimState = {
+const liveState: SimState = {
   hr: 78,
   steps: 8432,
   calories: 1956,
@@ -114,6 +118,37 @@ const simState: SimState = {
   sedentaryMinutes: 36
 }
 
+export const previewRanges = {
+  hr: [30, 240],
+  steps: [0, 99999],
+  battery: [0, 100],
+  calories: [0, 9999],
+  stress: [0, 100],
+  bodyBattery: [0, 100]
+} as const
+export type PreviewMetric = keyof typeof previewRanges
+
+// The live generator keeps ticking behind manual values. Removing a pin
+// resumes live data without writing preview values into the design.
+let pins: Partial<Record<PreviewMetric, number>> = {}
+export function pinPreviewMetric(key: PreviewMetric, value: number | null) {
+  if (value == null) delete pins[key]
+  else if (Number.isFinite(value)) pins[key] = clamp(Math.round(value), previewRanges[key][0], previewRanges[key][1])
+}
+export function getPreviewPins() {
+  return { ...pins }
+}
+export function clearPreviewPins() {
+  pins = {}
+}
+function previewState(): SimState {
+  if (!Object.keys(pins).length) return liveState
+  const state = { ...liveState, ...pins }
+  if (pins.steps != null) state.distanceKm = state.steps / 1600
+  if (pins.battery != null) state.batteryDays = state.battery / 10
+  return state
+}
+
 function clamp(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, n))
 }
@@ -135,6 +170,7 @@ function formatFloat(n: number, digits: number = 1): string {
 }
 
 export function tickSimulatedData(): void {
+  const simState = liveState
   simState.steps = Math.max(0, simState.steps + randInt(0, 9))
   simState.hr = clamp(simState.hr + randInt(-2, 3), 55, 165)
   simState.calories = Math.max(0, simState.calories + randInt(0, 3))
@@ -174,6 +210,7 @@ export function tickSimulatedData(): void {
  * 这里只做非常轻量的映射，用于设计器中的预览效果
  */
 export function getSimulatedDataByName(name: string, now: Date = new Date(), language: AppLanguage = 'eng'): SimulatedData {
+  const simState = previewState()
   const key = name.trim()
   if (language === 'zhs' && (key === 'weatherDescription' || key === 'weatherDesc') && activeScenario !== 'missing-data') {
     return { display: activeScenario === 'long-text' ? '或雨夹雪' : '少云', unit: '' }
@@ -547,6 +584,7 @@ function buildSeries(pointCount: number, maxValue: number, seed: number): number
 }
 
 export function getSimulatedBarChartSeries(chartProperty: string): SimulatedBarChartSeries {
+  const simState = previewState()
   const key = normalizeChartKey(chartProperty)
 
   if (key.startsWith(':CHART_TYPE_')) {

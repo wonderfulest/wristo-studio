@@ -41,6 +41,19 @@ describe('history saveState result', () => {
     expect(useHistoryStore().saveState('missing-canvas')).toBe(false)
   })
 
+  it('requires a save after import even when the current canvas equals the initial snapshot', () => {
+    const history = useHistoryStore()
+    history.attachCanvas(createCanvas() as any, baseStore as any)
+    history.saveInitial()
+    history.markImported()
+    expect(history.hasUnsavedChanges()).toBe(true)
+    history.saveInitial(true)
+    expect(history.hasUnsavedChanges()).toBe(false)
+    history.markImported()
+    history.clear()
+    expect(history.hasUnsavedChanges()).toBe(false)
+  })
+
   it('returns true only for a new snapshot and false for a duplicate', () => {
     const canvas = createCanvas()
     const historyStore = useHistoryStore()

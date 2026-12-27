@@ -114,6 +114,8 @@ vi.mock('@/stores/previewDeviceContextStore', () => ({
   }),
 }))
 
+vi.mock('@/elements/time/time/time.renderer', () => ({ updateTime: updateElement }))
+vi.mock('@/elements/metric/zoneMetric/zoneMetric.renderer', () => ({ previewZoneMetric: updateElement }))
 vi.mock('@/engine/managers/elementManager', () => ({ updateElement }))
 vi.mock('@/engine/layout/studioLayoutController', () => ({ reflowAllLayoutGroups }))
 
@@ -135,6 +137,18 @@ describe('DataSimulatorEngine bitmap time refresh', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     editor.showTimeSimulator = true
+  })
+
+  it('gives the preview panel the exact rendered frame, then unsubscribes cleanly', () => {
+    const engine = new DataSimulatorEngine()
+    canvas.getObjects.mockReturnValue([])
+    const listener = vi.fn()
+    const stop = engine.onPreviewFrame(listener)
+    engine.updateCanvas()
+    expect(listener).toHaveBeenCalledWith(new Date('2026-07-13T12:34:00.000Z'))
+    stop()
+    engine.updateCanvas()
+    expect(listener).toHaveBeenCalledOnce()
   })
 
   it('dispatches the simulated time to Sun Events elements while the time simulator is open', () => {
@@ -165,7 +179,7 @@ describe('DataSimulatorEngine bitmap time refresh', () => {
 
     expect(updateElement).toHaveBeenCalledWith(bitmapTime, {
       simulatedTime: new Date('2026-07-13T12:34:00.000Z'),
-    })
+    }, { persist: false })
   })
 
   it('previews the hour format indicator as 24H for TrueType time elements', () => {
@@ -187,6 +201,7 @@ describe('DataSimulatorEngine bitmap time refresh', () => {
     expect(set).toHaveBeenCalledWith('text', '24H')
     expect(canvas.requestRenderAll).toHaveBeenCalled()
     expect(reflowAllLayoutGroups).toHaveBeenCalledOnce()
+    expect(reflowAllLayoutGroups).toHaveBeenCalledWith({ persistPositions: false })
   })
 
   it('switches a refreshed Chinese date preview to the packaged Chinese font', () => {

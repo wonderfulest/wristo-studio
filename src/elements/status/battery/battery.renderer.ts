@@ -6,7 +6,7 @@ import type { FabricElement } from '@/types/element'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useLayerStore } from '@/stores/layerStore'
 import * as elementManager from '@/engine/managers/elementManager'
-import { DEFAULT_LEVEL_COLOR_HIGH, DEFAULT_LEVEL_COLOR_LOW, DEFAULT_LEVEL_COLOR_MEDIUM, encodeBattery, resolveBatteryParts } from '@/elements/status/battery/battery.encoder'
+import { DEFAULT_LEVEL_COLOR_HIGH, DEFAULT_LEVEL_COLOR_LOW, DEFAULT_LEVEL_COLOR_MEDIUM, batteryPreview, encodeBattery, resolveBatteryParts } from '@/elements/status/battery/battery.encoder'
 import type { ElementUpdateContext } from '@/engine/registry/elementRegistry'
 import { createBatterySegmentClip, normalizeBatterySegments } from './battery.segments'
 
@@ -182,6 +182,7 @@ export function updateBattery(
   const batteryBody = parts.body
   const batteryHead = parts.head
   const batteryLevel = parts.level
+  batteryPreview.delete(group)
 
   const width = next.width ?? baseConfig.width ?? 28
   const height = next.height ?? baseConfig.height ?? 18
@@ -252,6 +253,30 @@ export function updateBattery(
   group.set(position)
   group.setCoords()
   canvas.requestRenderAll?.()
+}
+
+export function previewBatteryLevel(element: FabricElement, level: number | null): boolean {
+  const previous = batteryPreview.get(element)
+  if (level === null ? !previous : previous?.shown === level) return false
+  const parts = resolveBatteryParts(element)
+  if (!parts) return false
+  const config = encodeBattery(element)
+  const authored = config.level ?? 0
+  const shown = level ?? authored
+  const vertical = config.orientation === 'vertical'
+  const fill = parts.level
+  const { width, height } = batteryGeometry(config.width!, config.height!, config.padding ?? 2,
+    config.headGap ?? 2, shown, vertical).level
+  // Resize the fill in its existing local coordinates, without relaying out the group.
+  fill.set({
+    width, height,
+    ...(vertical ? { top: fill.top + fill.height - height } : {}),
+    fill: getLevelColor(shown, config.levelColorLow, config.levelColorMedium, config.levelColorHigh),
+    clipPath: createBatterySegmentClip(config, width, height),
+  })
+  if (level === null) batteryPreview.delete(element)
+  else batteryPreview.set(element, { authored, shown })
+  return true
 }
 
 export function updateBatteryLevel(element: FabricElement, level: number): void {

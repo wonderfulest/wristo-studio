@@ -47,6 +47,10 @@ export function resolveBatteryParts(element: Partial<FabricElement>): BatteryPar
   return { body, head, level }
 }
 
+// A simulated charge changes only the visible fill. Keep the authored level
+// for project saves, clipboard copies and property edits during live preview.
+export const batteryPreview = new WeakMap<object, { authored: number; shown: number }>()
+
 export function encodeBattery(element: Partial<FabricElement>): BatteryElementConfig {
   if (!element) {
     throw new Error('Invalid element')
@@ -92,7 +96,7 @@ export function encodeBattery(element: Partial<FabricElement>): BatteryElementCo
     headRx: Math.round(((batteryHead.rx ?? 0) as number)),
     headRy: Math.round(((batteryHead.ry ?? 0) as number)),
     padding: safePadding,
-    level: innerSize > 0 ? Number(Math.min(1, Math.max(0, fillSize / innerSize)).toFixed(2)) : 0,
+    level: batteryPreview.get(element)?.authored ?? (innerSize > 0 ? Number(Math.min(1, Math.max(0, fillSize / innerSize)).toFixed(2)) : 0),
     levelColorLow: (anyElement.levelColorLow ?? DEFAULT_LEVEL_COLOR_LOW) as string,
     levelColorLowProperty: anyElement.levelColorLowProperty ?? undefined,
     levelColorMedium: (anyElement.levelColorMedium ?? DEFAULT_LEVEL_COLOR_MEDIUM) as string,

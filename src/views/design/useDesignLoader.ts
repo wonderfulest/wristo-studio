@@ -544,6 +544,7 @@ export function useDesignLoader(options: UseDesignLoaderOptions) {
         }
         if (clearImportedUrlsIfStale()) return
         applied = true
+        historyStore.markImported()
         messageStore.success(t('editor.wrtImported'))
       })
     } catch (error) {

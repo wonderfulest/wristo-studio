@@ -145,7 +145,7 @@ export async function createTime(
   }
 }
 
-export async function updateTime(element: FabricElement, config: TimeElementConfig, context: ElementUpdateContext = {}): Promise<void> {
+export async function updateTime(element: FabricElement, config: Partial<TimeElementConfig> & { simulatedTime?: Date }, context: ElementUpdateContext = {}): Promise<void> {
   config = normalizeHourFormatRenderConfig(config)
   const canvasStore = useCanvasStore()
   const layerStore = useLayerStore()
@@ -314,7 +314,7 @@ export async function updateTime(element: FabricElement, config: TimeElementConf
   if (isGroup && (config.fontRenderType == null || config.fontRenderType === 'bitmap')) {
     const fontId = config.bitmapFontId ?? (obj as any).bitmapFontId
     if (fontId) {
-      const simulatedTime = (config as any).simulatedTime as Date | undefined
+      const simulatedTime = config.simulatedTime
       const formatter = config.formatter ?? (obj as any).formatter ?? 0
       const nextText = formatTime(simulatedTime ?? getSimulatedNow(), Number(formatter))
       const shouldRebuild =

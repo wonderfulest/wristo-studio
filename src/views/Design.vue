@@ -20,7 +20,7 @@
     <CreateProjectDialog ref="createProjectDialog" :error="entryError" @retry="openEditorEntry" @cancel="router.push('/designs')" :width="designStore.designSpec.width" :height="designStore.designSpec.height" :canvas-version="() => draftRevision" :import-file="importNewProjectAi" />
     <!-- 编辑器更新日志 -->
     <ChangelogDialog ref="changelogDialog" />
-    <EditorTools v-if="baseStore.id && !baseStore.designLoading" :key="draftOwner() + '/' + baseStore.id" :owner="String(draftOwner())" :status="draftStorageError ? 'error' : saveRevisions.size ? 'syncing' : cloudError ? 'failed' : dirtyStatus ? 'editing' : draftSaving ? 'saving' : savedStatus" :disabled="aiAdjustment.applying.value" />
+    <EditorTools :simulating="editorStore.showTimeSimulator" @toggle-simulation="editorStore.updateSetting('showTimeSimulator', !editorStore.showTimeSimulator)" v-if="baseStore.id && !baseStore.designLoading" :key="draftOwner() + '/' + baseStore.id" :owner="String(draftOwner())" :status="draftStorageError ? 'error' : saveRevisions.size ? 'syncing' : cloudError ? 'failed' : dirtyStatus ? 'editing' : draftSaving ? 'saving' : savedStatus" :disabled="aiAdjustment.applying.value" />
     <div class="editor-workspace">
       <!-- 左侧面板 -->
       <div class="left-panel" :style="{ width: `${leftPanelWidth}px` }">
@@ -61,7 +61,6 @@
           :ruler-offset="RULER_OFFSET"
         />
         <!-- 缩放控件 -->
-        <TimeSimulatorPanel v-if="editorStore.showTimeSimulator" />
         <span
           v-if="!baseStore.designLoading && baseStore.isProductPublished && baseStore.appId > 0"
           class="published-app-id"
@@ -86,6 +85,7 @@
         <ElementSettings v-else-if="baseStore.canvas != null" />
       </div>
     </div>
+    <TimeSimulatorPanel v-if="editorStore.showTimeSimulator && baseStore.id && !baseStore.designLoading" :key="baseStore.id" @close="editorStore.updateSetting('showTimeSimulator', false)" />
     <EditorSettingsDialog :canvas-ref="canvasRef" />
     <ElementContextMenu
       :visible="contextMenu.visible"

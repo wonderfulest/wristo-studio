@@ -9,6 +9,7 @@
   <span
     v-else
     class="preview-text"
+    :title="!isIcon ? sampleText : undefined"
     :class="{ 'preview-text-icon': isIcon }"
     :style="[{ fontFamily: effectiveFontFamily }, previewTextStyle]"
   >
@@ -17,7 +18,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch, type CSSProperties } from 'vue'
+import { selectionPreviewKey } from '@/components/font-picker/selectionPreview'
+import { computed, inject, onMounted, ref, watch, type CSSProperties } from 'vue'
 import { FontTypes } from '@/config/fonts'
 import BitmapFontPreview from '@/features/bitmap-font-preview/BitmapFontPreview.vue'
 
@@ -77,11 +79,12 @@ const isChineseTextFont = computed(() => (
   || normalizedLanguage.value === 'zh-cn'
 ))
 
+const selection = inject(selectionPreviewKey, null)
 const sampleText = computed(() => {
   if (isIcon.value) {
     return isWeatherIcon.value ? weatherPreviewText : iconPreviewText
   }
-  const customText = props.previewText?.trim()
+  const customText = props.previewText?.trim() || selection?.value.trim()
   if (customText) {
     return customText
   }
@@ -136,5 +139,9 @@ watch(
 .preview-text {
   color: var(--studio-text);
   font-size: 28px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

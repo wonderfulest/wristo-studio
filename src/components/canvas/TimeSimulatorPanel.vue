@@ -33,6 +33,7 @@
           v-model="speedSliderValue"
           class="speed-slider"
           :min="0"
+          :aria-label="t('timeSimulator.speed')"
           :max="TIME_SIMULATOR_SPEEDS.length - 1"
           :step="1"
           :show-stops="true"
@@ -46,6 +47,10 @@
         <Icon icon="material-symbols:restart-alt-rounded" width="16" height="16" />
         <span>{{ t('timeSimulator.reset') }}</span>
       </el-button>
+      <select class="scenario" :aria-label="t('simulation.scenario')" :value="scenario" @change="changeScenario">
+        <option v-for="item in scenarios" :key="item" :value="item">{{ t('simulation.' + item) }}</option>
+      </select>
+      <button type="button" class="close" :aria-label="t('common.close')" @click="emit('close')">×</button>
     </div>
 
     <div v-if="clockMode === 'fixed'" class="day-time-control">
@@ -63,6 +68,21 @@
       <strong class="day-time-value">{{ dayTimeLabel }}</strong>
       <span class="day-time-boundary">24:00</span>
     </div>
+    <div class="metrics" @keydown.stop>
+      <div v-for="key in metricKeys" :key="key" class="metric" :class="{ pinned: pins[key] != null }">
+        <label :for="'preview-' + key">{{ t('simulation.' + key) }}</label>
+        <input v-if="values[key] != null" :id="'preview-' + key" type="number" inputmode="numeric"
+          :value="values[key]" :min="previewRanges[key][0]" :max="previewRanges[key][1]"
+          @input="previewValue(key, $event)" @focus="editing = key" @blur="editing = null; syncMetrics()" @change="changeValue(key, $event)" @keydown.enter.prevent="commitInput" />
+        <span v-else>--</span>
+        <button type="button" :aria-label="t('simulation.auto') + ' · ' + t('simulation.' + key)"
+          :disabled="pins[key] == null" @click="pin(key, null)">{{ pins[key] == null ? t('simulation.auto') : '↺' }}</button>
+      </div>
+    </div>
+    <div class="metric-footer">
+      <button type="button" @click="resetMetrics">{{ t('simulation.reset') }}</button>
+      <span>{{ t('simulation.hint') }}</span>
+    </div>
   </section>
 </template>
 
@@ -79,9 +99,57 @@ import {
   setSimulatedSpeed,
   setSimulatedTime,
 } from '@/engine/simulator/simulatedClock'
+import {
+  getSimulatedDataByName, getPreviewPins, previewRanges, clearPreviewPins, pinPreviewMetric,
+  getDataSimulatorScenario, setDataSimulatorScenario, type DataSimulatorScenario, type PreviewMetric,
+} from '@/utils/dataSimulator'
 import { TIME_SIMULATOR_SPEEDS, getSliderIndexForSpeed, getSpeedAtSliderIndex } from './timeSimulatorSpeed'
 
 const { t } = useI18n()
+const emit = defineEmits<{ (event: 'close'): void }>()
+const metricKeys = Object.keys(previewRanges) as PreviewMetric[]
+const scenarios: DataSimulatorScenario[] = ['default', 'missing-data', 'low-battery', 'long-text']
+const scenario = ref(getDataSimulatorScenario())
+const pins = ref(getPreviewPins())
+const values = ref<Partial<Record<PreviewMetric, number | null>>>({})
+const editing = ref<PreviewMetric | null>(null)
+syncMetrics()
+
+function syncMetrics() {
+  scenario.value = getDataSimulatorScenario()
+  pins.value = getPreviewPins()
+  for (const key of metricKeys) {
+    if (key !== editing.value) values.value[key] = getSimulatedDataByName(key).numeric
+  }
+}
+function pin(key: PreviewMetric, value: number | null) {
+  if (value !== null) setDataSimulatorScenario('default')
+  pinPreviewMetric(key, value)
+  refreshCanvas()
+}
+function previewValue(key: PreviewMetric, event: Event) {
+  const input = event.target as HTMLInputElement
+  if (input.validity.valid && Number.isFinite(input.valueAsNumber)) pin(key, input.valueAsNumber)
+}
+function changeValue(key: PreviewMetric, event: Event) {
+  const input = event.target as HTMLInputElement
+  editing.value = null
+  pin(key, Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : null)
+  input.value = String(values.value[key] ?? '')
+}
+function commitInput(event: KeyboardEvent) {
+  (event.target as HTMLInputElement).blur()
+}
+function changeScenario(event: Event) {
+  clearPreviewPins()
+  setDataSimulatorScenario((event.target as HTMLSelectElement).value as DataSimulatorScenario)
+  refreshCanvas()
+}
+function resetMetrics() {
+  clearPreviewPins()
+  setDataSimulatorScenario('default')
+  refreshCanvas()
+}
 const currentTime = ref<Date>(getSimulatedClockSnapshot().currentTime)
 
 type ClockMode = 'fixed' | 'running'
@@ -93,7 +161,7 @@ const speedSliderValue = ref<number>(getSliderIndexForSpeed(speedMultiplier.valu
 const clockMode = ref<ClockMode>(initialSnapshot.isRunning ? 'running' : 'fixed')
 const dayMinute = ref(initialSnapshot.currentTime.getHours() * 60 + initialSnapshot.currentTime.getMinutes())
 const isDateTimePickerVisible = ref(false)
-let timer: number | null = null
+let unsubscribe: (() => void) | undefined
 
 const modeOptions = computed(() => [
   { label: t('timeSimulator.fixed'), value: 'fixed' },
@@ -106,12 +174,12 @@ const dayTimeLabel = computed(() => {
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
 })
 
-const syncFromClock = () => {
+const syncFromClock = (frameTime?: Date) => {
+  syncMetrics()
   const snapshot = getSimulatedClockSnapshot()
-  if (!isDateTimePickerVisible.value) {
-    currentTime.value = snapshot.currentTime
-  }
-  dayMinute.value = snapshot.currentTime.getHours() * 60 + snapshot.currentTime.getMinutes()
+  const now = frameTime ?? snapshot.currentTime
+  if (!isDateTimePickerVisible.value) currentTime.value = now
+  dayMinute.value = now.getHours() * 60 + now.getMinutes()
   clockMode.value = snapshot.isRunning ? 'running' : 'fixed'
   if (snapshot.isRunning) {
     speedMultiplier.value = getSpeedAtSliderIndex(getSliderIndexForSpeed(snapshot.speedMultiplier))
@@ -178,37 +246,46 @@ const resetClock = () => {
 }
 
 onMounted(() => {
-  syncFromClock()
-  timer = window.setInterval(syncFromClock, 500)
+  // Use the exact frame the canvas renders, including at accelerated speeds.
+  unsubscribe = getDataSimulatorEngine().onPreviewFrame(syncFromClock)
+  refreshCanvas()
 })
 
 onBeforeUnmount(() => {
-  if (timer) {
-    window.clearInterval(timer)
-    timer = null
-  }
+  unsubscribe?.()
+  clearPreviewPins()
+  setDataSimulatorScenario('default')
+  resetSimulatedClock()
+  getDataSimulatorEngine().updateCanvas()
 })
 </script>
 
 <style scoped>
 .time-simulator-panel {
-  position: absolute;
-  left: 50%;
-  bottom: 22px;
-  z-index: var(--studio-z-workspace-control-active);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-width: min(840px, calc(100% - 32px));
-  padding: 8px 10px;
-  border: 1px solid var(--studio-border);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--studio-surface) 94%, transparent);
+  flex: 0 0 auto;
+  display: grid;
+  gap: 8px;
+  max-height: 36vh;
+  overflow: auto;
+  padding: 10px 18px;
+  border-top: 1px solid var(--studio-border);
+  background: var(--studio-surface);
   color: var(--studio-text);
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
-  transform: translateX(-50%);
-  backdrop-filter: blur(10px);
+  font-size: 12px;
 }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 162px), 1fr)); gap: 6px; }
+.metric, .metric-footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.metric { border: 1px solid var(--studio-border); background: var(--studio-surface-soft); padding: 4px 8px; border-radius: 6px; }
+.metric.pinned, .metric:focus-within { border-color: var(--studio-primary); }
+.metric input, .scenario { color: inherit; font: inherit; font-variant-numeric: tabular-nums; }
+.metric input { background: transparent; width: 65px; font-weight: 700; text-align: right; border: 0; }
+.scenario { border: 1px solid var(--studio-border); border-radius: 5px; padding: 5px; background: var(--studio-surface); }
+.metric-footer { justify-content: flex-start; flex-wrap: wrap; padding-right: min(155px, 32%); }
+.metric-footer, .metric button:disabled { color: var(--studio-text-muted); font-size: 11px; }
+.metric button, .metric-footer button, .close { border: 0; background: none; font: inherit; color: var(--studio-primary); white-space: nowrap; cursor: pointer; padding: 3px; }
+.metric button { min-width: 30px; }
+.metric button:disabled { cursor: default; }
+.close { margin-left: auto; font-size: 22px; line-height: 1; color: var(--studio-text-muted); }
 
 .simulator-controls,
 .day-time-control {
@@ -219,6 +296,7 @@ onBeforeUnmount(() => {
 
 .simulator-controls {
   gap: 10px;
+  flex-wrap: wrap;
 }
 
 .day-time-control {
@@ -228,7 +306,7 @@ onBeforeUnmount(() => {
 
 .day-time-slider {
   flex: 1;
-  min-width: 320px;
+  min-width: 0;
 }
 
 .day-time-boundary,
@@ -296,17 +374,18 @@ onBeforeUnmount(() => {
 }
 
 .mode-control {
+  --el-segmented-item-selected-color: var(--studio-bg);
   flex: 0 0 auto;
 }
 
 .speed-control {
-  gap: 6px;
-  min-width: 260px;
+  gap: 14px;
+  min-width: min(286px, 100%);
 }
 
 .speed-slider {
   flex: 1;
-  min-width: 160px;
+  min-width: 90px;
 }
 
 .speed-value {
@@ -323,18 +402,13 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 1180px) {
-  .time-simulator-panel {
-    justify-content: center;
-    bottom: 14px;
-  }
-
   .simulator-controls {
     flex-wrap: wrap;
     justify-content: center;
   }
 
   .day-time-slider {
-    min-width: 220px;
+    min-width: 0;
   }
 }
 </style>

@@ -9,7 +9,8 @@
         <template #file-actions>
           <el-menu-item index="file/new" :disabled="busy || !editorReady" @click="showDesignerConfirm">{{ t('nav.newProject') }}</el-menu-item>
           <el-menu-item index="file/workspace" @click="showDesignsListConfirm">{{ t('nav.workspace') }}</el-menu-item>
-          <el-menu-item index="file/save" :disabled="busy || !editorReady" @click="confirmOpenDesignsList">{{ t('common.save') }} <span class="shortcut">⌘ S</span></el-menu-item>
+          <el-menu-item index="file/save" :disabled="busy || !editorReady" @click="saveDesign">{{ t('common.save') }} <span class="shortcut">{{ saveShortcut }}</span></el-menu-item>
+          <el-menu-item index="file/save-exit" :disabled="busy || !editorReady" @click="confirmOpenDesignsList">{{ t('dialog.saveAndExit') }}</el-menu-item>
           <el-divider />
         </template>
         <template #help-actions>
@@ -28,12 +29,20 @@
       </label>
     </div>
     <div class="studio-tools">
-      <DeviceDisplay />
-      <button type="button" data-onboarding="save" class="save-button" :disabled="busy || !editorReady" @click="confirmOpenDesignsList">{{ t('common.save') }}</button>
+      <DeviceDisplay ref="deviceDisplay" />
+      <button type="button" data-onboarding="save" class="save-button" :disabled="busy || !editorReady" @click="saveDesign">{{ t('common.save') }}</button>
+      <button type="button" class="install-button" data-onboarding="open-install" :disabled="busy || !editorReady" :title="t('install.title')" @click="openInstall">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="5" width="14" height="14" rx="4"/><path d="m8 5 1-3h6l1 3M8 19l1 3h6l1-3M12 8v7m-3-3 3 3 3-3"/>
+        </svg>
+        <span>{{ t(installPhase === 'waiting' ? 'install.building' : installPhase === 'ready' ? 'install.download' : 'install.title') }}</span>
+      </button>
       <div class="preferences"><ThemeSwitcher /><LanguageSwitcher /></div>
       <UserMenu />
     </div>
   </header>
+  <InstallWatchDialog v-if="installMounted" v-model="installVisible" :design-uid="baseStore.id" :name="watchFaceName" :save="saveDesign"
+    @select-device="deviceDisplay?.openSelector()" @phase="installPhase = $event" />
   <el-dialog v-model="designerDialogVisible" :title="t('dialog.confirm')" width="min(440px, 92vw)" append-to-body>
     <p>{{ t('studioMenu.newConfirm') }}</p>
     <template #footer>
@@ -48,7 +57,7 @@
         <el-button type="danger" :disabled="busy" @click="discardAndOpenDesignsList">{{ t('dialog.discardAndExit') }}</el-button>
         <span>
           <el-button :disabled="busy" @click="designsListDialogVisible = false">{{ t('common.cancel') }}</el-button>
-          <el-button type="primary" :loading="busy" @click="confirmOpenDesignsList">{{ t('common.confirm') }}</el-button>
+          <el-button type="primary" :loading="busy" @click="confirmOpenDesignsList">{{ t('dialog.saveAndExit') }}</el-button>
         </span>
       </div>
     </template>
@@ -57,12 +66,13 @@
 
 <script setup>
 import { isGuidedDesign, savedOnboardingDesign } from '@/features/onboarding/progress'
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
 import { Icon } from '@iconify/vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useBaseStore } from '@/stores/baseStore'
 import { useExportStore } from '@/stores/exportStore'
 import { useHistoryStore } from '@/stores/historyStore'
+import emitter from '@/utils/eventBus'
 import { showErrorOnce } from '@/utils/errorMessage'
 import { useI18n } from '@/i18n'
 import AppMenu from './AppMenu.vue'
@@ -71,6 +81,16 @@ import ThemeSwitcher from '@/components/ThemeSwitcher.vue'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 import UserMenu from './UserMenu.vue'
 
+const InstallWatchDialog = defineAsyncComponent(() => import('@/features/prg-installer/InstallWatchDialog.vue'))
+const deviceDisplay = ref()
+const installMounted = ref(false)
+const installVisible = ref(false)
+const installPhase = ref('')
+const openInstall = () => {
+  if (!editorReady.value || busy.value) return
+  installMounted.value = true
+  installVisible.value = true
+}
 const router = useRouter()
 const route = useRoute()
 const baseStore = useBaseStore()
@@ -80,6 +100,7 @@ const { t } = useI18n()
 const designerDialogVisible = ref(false)
 const designsListDialogVisible = ref(false)
 const busy = ref(false)
+const saveShortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ S' : 'Ctrl + S'
 const editorReady = computed(() => Boolean(baseStore.id && baseStore.canvas && !baseStore.designLoading
   && baseStore.id === (route.query.id || route.query.designId || route.query.from)))
 const watchFaceName = computed({
@@ -108,7 +129,6 @@ const discardAndOpenDesignsList = () => {
 const confirmOpenDesignsList = async () => {
   if (await saveDesign()) {
     designsListDialogVisible.value = false
-    if (isGuidedDesign(String(baseStore.id))) savedOnboardingDesign(String(baseStore.id))
     await router.push('/designs')
   }
 }
@@ -116,8 +136,12 @@ const saveDesign = async () => {
   if (busy.value || !editorReady.value) return false
   busy.value = true
   try {
-    baseStore.deactivateObject()
-    return await exportStore.uploadApp() === 0
+    // Fabric stores multi-selection coordinates relative to the selection.
+    // Single objects already have canvas coordinates and can stay selected.
+    if (baseStore.canvas.getActiveObjects?.().length > 1) baseStore.deactivateObject()
+    const saved = await exportStore.uploadApp() === 0
+    if (saved && isGuidedDesign(String(baseStore.id))) savedOnboardingDesign(String(baseStore.id))
+    return saved
   } catch (error) {
     showErrorOnce(error, t('project.failedToSave'))
     return false
@@ -125,6 +149,23 @@ const saveDesign = async () => {
     busy.value = false
   }
 }
+// Capture before the canvas shortcut manager suppresses browser shortcuts.
+const onSaveShortcut = (event) => {
+  if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 's') return
+  if (!editorReady.value || event.defaultPrevented || event.isComposing) return
+  event.preventDefault()
+  if (event.repeat || busy.value || document.body.classList.contains('el-popup-parent--hidden')
+    || event.target?.closest?.('[role="dialog"]')) return
+  void saveDesign()
+}
+onMounted(() => {
+  window.addEventListener('keydown', onSaveShortcut, true)
+  emitter.on('open-editor-install', openInstall)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onSaveShortcut, true)
+  emitter.off('open-editor-install', openInstall)
+})
 const openPrgInstallerGuide = () => {
   window.open(router.resolve({ name: 'PrgInstallerGuide' }).href, '_blank', 'noopener')
 }
@@ -146,7 +187,9 @@ const openPrgInstallerGuide = () => {
 .document-name:focus-within { border-color: var(--studio-primary); }
 .document-name svg { width: 13px; height: 13px; color: var(--studio-text-subtle); flex-shrink: 0; }
 .studio-tools { gap: 8px; flex-shrink: 0; }
-.save-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 5px; padding: 0 12px; height: 34px; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.install-button, .save-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 5px; padding: 0 12px; height: 34px; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.install-button { color: var(--studio-bg); background: var(--el-color-primary); border: 1px solid var(--el-color-primary); }
+.install-button:hover:not(:disabled) { background: var(--el-color-primary-dark-2); }
 .save-button { color: var(--studio-text); background: transparent; border: 1px solid var(--studio-border); }
 button:disabled { opacity: 0.4; cursor: not-allowed; }
 button:focus-visible { outline: 2px solid var(--studio-primary); outline-offset: 2px; }
@@ -161,6 +204,7 @@ button:focus-visible { outline: 2px solid var(--studio-primary); outline-offset:
 .shortcut { margin-left: auto; padding-left: 30px; color: var(--studio-text-subtle); font-size: 12px; }
 .workspace-confirm-footer { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 @media (max-width: 1250px) { .studio-header { gap: 12px; padding: 0 10px; } .studio-leading { gap: 8px; } .brand span { display: none; } .studio-tools :deep(.device-name) { max-width: 100px; } }
+@media (max-width: 1060px) { .install-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .install-button { padding: 0 8px; } }
 @media (max-width: 1000px) { .studio-header { gap: 8px; } .history-actions, .preferences { display: none; } .studio-tools { gap: 5px; } .studio-tools :deep(.device-name) { display: none; } }
-@media (max-width: 720px) { .studio-header { overflow-x: auto; } .studio-document { min-width: 110px; } .save-button { display: none; } }
+@media (max-width: 720px) { .studio-header { overflow-x: auto; } .studio-document { min-width: 110px; } }
 </style>

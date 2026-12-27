@@ -14,16 +14,21 @@
         <button v-if="p.status === 'paused'" @click="start(false)">{{ c.restart }}</button><button @click="hide">{{ c.skip }}</button>
       </template>
       <template v-else>
-        <div class="guide-progress" aria-live="polite">{{ index + 1 }} / 7 · {{ c.steps[index] }}</div>
+        <div class="guide-progress" aria-live="polite">{{ index + 1 }} / 7 · {{ showWorkspaceLink ? c.editorInstall : c.steps[index] }}</div>
         <progress :value="index" max="7" :aria-label="c.steps[index]" />
         <div v-if="waitingForBuild" class="guide-build-notice" role="status" aria-live="polite">
           <span class="guide-build-notice-icon" aria-hidden="true">◷</span>
           <div><strong>{{ c.waitingTitle }}</strong><p>{{ c.waiting }}</p><p class="guide-build-notice-next">{{ c.waitingNext }}</p></div>
         </div>
-        <p v-else>{{ c.bodies[index] }}</p>
-        <p v-if="!onExpectedRoute" class="hint">{{ c.access }}</p>
+        <p v-else>{{ showWorkspaceLink ? c.editorIntro : c.bodies[index] }}</p>
+        <template v-if="editorInstall">
+          <button v-if="step !== 'install'" class="primary" @click="emitter.emit('open-editor-install')">{{ c.editorInstall }}</button>
+          <button v-else class="primary" @click="completeOnboarding">{{ c.done }}</button>
+          <button v-if="showWorkspaceLink" @click="returnToStep">{{ c.detail }}</button>
+        </template>
+        <p v-else-if="!onExpectedRoute" class="hint">{{ c.access }}</p>
         <p v-else-if="!waitingForBuild && needsTarget && !targetFound" class="hint" role="status">{{ c.missing }}</p>
-        <button v-if="!onExpectedRoute" class="primary" @click="returnToStep">{{ c.return }}</button>
+        <button v-if="!onExpectedRoute && !editorInstall" class="primary" @click="returnToStep">{{ c.return }}</button>
         <button v-else-if="reviewStep" class="primary" @click="nextStep">{{ c.forward }}</button>
         <button v-else-if="step === 'create'" class="primary" :disabled="!canConfirm" @click="confirmCreate">{{ c.next }}</button>
         <template v-if="step === 'install'">
@@ -39,6 +44,7 @@
 </template>
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import emitter from '@/utils/eventBus'
 import GuideSpotlight from './GuideSpotlight.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
@@ -69,6 +75,9 @@ const onExpectedRoute = computed(() => {
   if (step.value === 'install') return route.path === '/prg-installer' || route.path === detailPath.value
   return route.path === detailPath.value
 })
+const editorInstall = computed(() => !reviewStep.value && ['detail', 'build', 'download', 'install'].includes(step.value)
+  && route.path === '/design' && !base.designLoading && !!base.id && base.id === p.value.designId)
+const showWorkspaceLink = computed(() => step.value === 'detail' && editorInstall.value)
 const needsTarget = computed(() => ['create', 'time', 'save', 'detail', 'build', 'download'].includes(step.value))
 const spotlightTargets = shallowRef<HTMLElement[]>([])
 const guidePlacement = ref<Record<string, string>>({})
@@ -176,6 +185,7 @@ onBeforeUnmount(() => { disposed = true; if (timer) clearInterval(timer); highli
 </script>
 <style>
 .onboarding-target { outline: 3px solid #3985ff !important; outline-offset: 4px; box-shadow: 0 0 0 7px #3985ff25 !important; }
+body:has(.install-watch-dialog .install) :is(.first-design-guide, .guide-launch) { display: none; }
 .first-design-guide, .guide-launch { box-sizing: border-box; position: fixed; right: 20px; bottom: 24px; z-index: 4001; color: var(--studio-text, #172033); background: var(--studio-surface-raised, #fff); border: 1px solid var(--studio-border, #d8dfe9); border-radius: 14px; box-shadow: 0 8px 32px #0002; font: 14px/1.6 sans-serif; }
 .first-design-guide { width: min(340px, calc(100vw - 32px)); padding: 18px; max-height: calc(100vh - 100px); overflow-y: auto; }
 .first-design-guide header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
