@@ -317,6 +317,7 @@ const en = {
   'project.viewMode': 'Display mode',
   'project.listView': 'List',
   'project.gridView': 'Grid',
+  'project.oneDesign': '{count} design',
   'project.designCount': '{count} designs',
   'project.designDetails': 'Details',
 
@@ -3461,6 +3462,7 @@ const zh: Messages = {
   'project.viewMode': '展示模式',
   'project.listView': '列表',
   'project.gridView': '网格',
+  'project.oneDesign': '{count} 个设计',
   'project.designCount': '{count} 个设计',
   'project.designDetails': '详细信息',
   'editor.wrtImportProgress.loadTitle': '正在加载设计',

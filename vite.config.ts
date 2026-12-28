@@ -50,6 +50,8 @@ export default defineConfig(({ mode }) => {
       vue(),
       searchPagesPlugin(rootEnv.VITE_WRISTO_STUDIO_URL || 'https://studio.wristo.io'),
       Components({
+        // Test servers must not rewrite the developer's tracked component declarations.
+        ...(mode === 'test' ? { dts: false } : {}),
         resolvers: [ElementPlusResolver({ importStyle: 'css' })],
       }),
       // removeConsolePlugin

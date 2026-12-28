@@ -15,8 +15,14 @@ export interface ProductImageArchiveResult {
   failed: number
 }
 
-const extensionFrom = (url: string, mime = ''): string => {
-  const pathname = new URL(url, 'http://localhost').pathname
+const extensionFrom = (url: string, mime = ''): string | null => {
+  if (!url.trim()) return null
+  let pathname: string
+  try {
+    pathname = new URL(url, 'http://localhost').pathname
+  } catch {
+    return null
+  }
   const extension = pathname.match(/\.([a-z0-9]+)$/i)?.[1]
   if (extension) return extension.toLowerCase()
   return mime.split('/')[1]?.replace('jpeg', 'jpg') || 'bin'
@@ -37,11 +43,13 @@ const thumbnailSource = (item: ProductImageItem): ImageFormatSize | null => {
   return url ? { url } : null
 }
 
-export const createProductImageDownloadEntries = (
+const planDownloads = (
   items: ProductImageItem[],
   mode: ProductImageDownloadMode,
-): ProductImageDownloadEntry[] => {
-  return items.flatMap((item, index) => {
+) => {
+  const entries: ProductImageDownloadEntry[] = []
+  let failed = 0
+  items.forEach((item, index) => {
     const folder = normalizedFolder(item)
     const prefix = `${String(index + 1).padStart(2, '0')}-${item.id}`
     const sources: Array<[string, ImageFormatSize]> = []
@@ -60,16 +68,42 @@ export const createProductImageDownloadEntries = (
     }
 
     const seenUrls = new Set<string>()
-    return sources.flatMap(([name, source]) => {
-      if (seenUrls.has(source.url)) return []
+    if (sources.length === 0) failed++
+    for (const [name, source] of sources) {
+      if (seenUrls.has(source.url)) continue
       seenUrls.add(source.url)
       const extension = extensionFrom(source.url, source.mime)
+      if (!extension) {
+        failed++
+        continue
+      }
       const path = mode === 'all'
         ? `${folder}/${prefix}/${name}.${extension}`
         : `${folder}/${prefix}-${name}.${extension}`
-      return [{ url: source.url, path }]
-    })
+      entries.push({ url: source.url, path })
+    }
   })
+  return { entries, failed }
+}
+
+export const createProductImageDownloadEntries = (
+  items: ProductImageItem[],
+  mode: ProductImageDownloadMode,
+): ProductImageDownloadEntry[] => planDownloads(items, mode).entries
+
+const fetchImage = async ({ url }: ProductImageDownloadEntry): Promise<ArrayBuffer | null> => {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 30_000)
+  try {
+    const response = await fetch(url, { signal: controller.signal })
+    if (!response.ok) return null
+    const data = await response.arrayBuffer()
+    return data.byteLength ? data : null
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timeout)
+  }
 }
 
 export const buildProductImageArchive = async (
@@ -77,27 +111,23 @@ export const buildProductImageArchive = async (
   mode: ProductImageDownloadMode,
 ): Promise<ProductImageArchiveResult> => {
   const zip = new JSZip()
-  const entries = createProductImageDownloadEntries(items, mode)
+  const { entries, failed } = planDownloads(items, mode)
   let downloaded = 0
-  let failed = items.filter(
-    (item) => createProductImageDownloadEntries([item], mode).length === 0,
-  ).length
-
-  for (const entry of entries) {
-    try {
-      const response = await fetch(entry.url)
-      if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      zip.file(entry.path, await response.arrayBuffer())
-      downloaded += 1
-    } catch {
-      failed += 1
-    }
+  const batchSize = 4
+  for (let offset = 0; offset < entries.length; offset += batchSize) {
+    const batch = entries.slice(offset, offset + batchSize)
+    const files = await Promise.all(batch.map(fetchImage))
+    files.forEach((data, index) => {
+      if (!data) return
+      zip.file(batch[index].path, data)
+      downloaded++
+    })
   }
 
   return {
     blob: downloaded > 0 ? await zip.generateAsync({ type: 'blob' }) : null,
     downloaded,
-    failed,
+    failed: failed + entries.length - downloaded,
   }
 }
 

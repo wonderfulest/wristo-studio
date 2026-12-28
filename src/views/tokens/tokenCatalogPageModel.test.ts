@@ -13,9 +13,11 @@ describe('token catalog page model', () => {
     const model = createTokenCatalogPageModel()
     const tokens = model.filter({ category: 'chinese-calendar', query: '' })
 
-    expect(model.categories.find(({ value }) => value === 'chinese-calendar')?.count).toBe(31)
-    expect(tokens).toHaveLength(31)
-    expect(tokens.every(({ code }) => code.startsWith('cn'))).toBe(true)
+    const allChinese = model.filter({ category: 'all', query: '' }).filter(({ code }) => code.startsWith('cn'))
+    expect(model.categories.find(({ value }) => value === 'chinese-calendar')?.count).toBe(allChinese.length)
+    expect(tokens).toEqual(allChinese)
+    expect(new Set(tokens.map(({ code }) => code)).size).toBe(tokens.length)
+    expect(tokens.map(({ code }) => code)).toEqual(expect.arrayContaining(['cn1.1', 'cn3.4', 'cn5.5', 'cn5.6']))
   })
 
   it('combines category and multilingual search filters', () => {

@@ -480,10 +480,10 @@ const uploadAuthenticatedApp = async (saveToken) => {
       },
     })
     loadingInstance?.setText(t('export.saveMetadata'))
+    // The API treats a supplied description as an edit to the store listing.
     const data = {
       uid: baseStore.id,
       name: baseStore.watchFaceName,
-      description: baseStore.watchFaceName,
       designStatus: 'draft',
       ...(screenshotUrl ? { coverImage: { url: screenshotUrl, type: 'screenshot', usageType: 'screenshot' } } : {}),
     }

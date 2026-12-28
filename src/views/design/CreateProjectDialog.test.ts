@@ -197,3 +197,28 @@ it('offers the bundled Ember example when the template catalog is empty', async 
   expect(file.name).toBe('Ember.wrt')
   expect(file.size).toBeGreaterThan(0)
 })
+
+it('suggests a copy name until the user edits it and keeps private copies non-remixable', async () => {
+  mocks.templates.mockResolvedValueOnce({ code: 0, data: [
+    { designUid: 'one', name: 'Orbit' }, { designUid: 'two', name: 'Ember' }
+  ] })
+  const s = setup()
+  await flushPromises()
+  await s.choose('template')
+  const [first, second] = s.wrapper.findAll('.template-grid button')
+  const name = s.wrapper.get<HTMLInputElement>('#new-project-name')
+  await first.trigger('click')
+  expect(name.element.value).toBe('Orbit 副本')
+  await second.trigger('click')
+  expect(name.element.value).toBe('Ember 副本')
+  await name.setValue('Custom')
+  await first.trigger('click')
+  expect(first.attributes('aria-pressed')).toBe('true')
+  expect(second.attributes('aria-pressed')).toBe('false')
+  const [visibility, remix] = s.wrapper.findAll('[role="switch"]')
+  await remix.trigger('click')
+  await visibility.trigger('click')
+  expect(remix.attributes('disabled')).toBeDefined()
+  await s.button('创建副本').trigger('click')
+  expect(await s.choice).toMatchObject({ name: 'Custom', templateUid: 'one', allowRemix: false })
+})

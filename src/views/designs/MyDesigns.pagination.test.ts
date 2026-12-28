@@ -113,6 +113,21 @@ describe('My Designs request coordination', () => {
     expect(mocks.get.mock.lastCall?.[0].publishedFrom).toBeUndefined()
     expect(mocks.get.mock.lastCall?.[0].publishedBefore).toBeUndefined()
   })
+  it('prompts only on an empty unfiltered collection, including after a saved date filter is reset', async () => {
+    mocks.user.isAdminUser = false
+    mocks.get.mockResolvedValue({ code: 0, data: { total: 0, list: [] } })
+    localStorage.setItem('wristo-studio:my-designs:search', JSON.stringify({ publishedDateRange: ['2026-12-01', '2026-12-11'] }))
+    await setup()
+    const vm = wrapper.vm as any
+    expect(vm.noDesignDialogVisible).toBe(false)
+    vm.resetSearch()
+    await flushPromises()
+    expect(vm.noDesignDialogVisible).toBe(true)
+    vm.searchName = 'Orbit'
+    vm.handleSearch()
+    await flushPromises()
+    expect(vm.noDesignDialogVisible).toBe(false)
+  })
   it('applies IQ failure filtering across pages and clears it on reset', async () => {
     await setup()
     const vm = wrapper.vm as any

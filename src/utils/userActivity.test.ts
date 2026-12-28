@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const state = vi.hoisted(() => ({ userInfo: null as { id: number } | null, token: 'jwt' }))
 let identityChanged: () => void
 vi.mock('@/stores/user', () => ({ useUserStore: () => state }))
@@ -15,6 +15,11 @@ beforeEach(() => {
   const storage = new Map<string, string>()
   vi.stubGlobal('localStorage', { getItem: (key: string) => storage.get(key), setItem: (key: string, value: string) => storage.set(key, value) })
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ code: 0, data: true }) }))
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  handlers.clear()
 })
 describe('foreground daily activity', () => {
   it('excludes anonymous/background and reports login while already visible', async () => {

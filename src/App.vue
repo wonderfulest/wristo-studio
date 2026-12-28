@@ -1,16 +1,21 @@
 <!-- src/App.vue -->
 <template>
-  <router-view></router-view>
-  <FirstDesignGuide />
-  <CookieConsent />
-  <CustomOrderPrompt />
-  <InsufficientCreditsDialog />
-  <DesignLimitDialog />
-  <WrtImportProgressDialog />
+  <ElConfigProvider :locale="localeStore.currentLocale === 'zh' ? zhCn : en">
+    <router-view />
+    <FirstDesignGuide />
+    <CookieConsent />
+    <CustomOrderPrompt />
+    <InsufficientCreditsDialog />
+    <DesignLimitDialog />
+    <WrtImportProgressDialog />
+  </ElConfigProvider>
 </template>
 
 <script setup>
 import { defineAsyncComponent } from 'vue'
+import { ElConfigProvider } from 'element-plus'
+import en from 'element-plus/es/locale/lang/en'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
 const FirstDesignGuide = defineAsyncComponent(() => import('@/features/onboarding/FirstDesignGuide.vue'))
 import WrtImportProgressDialog from '@/components/WrtImportProgressDialog.vue'
 import InsufficientCreditsDialog from '@/components/InsufficientCreditsDialog.vue'

@@ -1,9 +1,9 @@
 <template>
-  <el-dialog v-model="visible" :title="copy.title" :width="!method ? '660px' : method === 'blank' ? '500px' : '920px'" top="6vh" class="create-project-dialog" append-to-body :close-on-click-modal="false" :close-on-press-escape="canClose" :show-close="canClose" @closed="cancel">
+  <el-dialog v-model="visible" :title="copy.title" :width="!method ? '660px' : method === 'blank' ? '500px' : fromTemplate ? '1096px' : '920px'" top="6vh" class="create-project-dialog" :class="{ 'template-dialog': fromTemplate }" append-to-body :close-on-click-modal="false" :close-on-press-escape="canClose" :show-close="canClose" @closed="cancel">
     <template #header>
       <button v-if="method && !locked" class="back" type="button" @click="chooseMethod(null)">← {{ copy.title }}</button>
       <h2>{{ selectedMethod?.title || copy.title }}</h2>
-      <p class="subtitle">{{ selectedMethod?.hint || (isChinese ? '选择一种方式，开始设计 Garmin 表盘。' : 'Choose how to start your Garmin watch face.') }}</p>
+      <p class="subtitle">{{ fromTemplate ? (isChinese ? '选择一个表盘模板，创建可自由编辑的副本。' : 'Choose a watch face to create an editable copy.') : selectedMethod?.hint || (isChinese ? '选择一种方式，开始设计 Garmin 表盘。' : 'Choose how to start your Garmin watch face.') }}</p>
     </template>
     <div v-if="!method" class="methods">
       <button v-for="item in methods" :key="item.id" type="button" :data-method="item.id" @click="chooseMethod(item.id)">
@@ -15,10 +15,12 @@
       </button>
     </div>
     <div v-else class="project-columns" :class="{ single: method === 'blank' }">
+      <ProjectTemplates v-if="fromTemplate" v-model="templateUid" v-model:starter="wrtFile"
+        :disabled="locked" :zh="isChinese" @select="suggestName" />
       <section class="project-settings">
         <div class="section-label">{{ copy.settings }}</div>
         <label class="field-label" for="new-project-name">{{ copy.name }}</label>
-        <el-input id="new-project-name" v-model="form.name" :disabled="locked" maxlength="50" />
+        <el-input id="new-project-name" v-model="form.name" :disabled="locked" maxlength="50" @input="nameEdited = true" />
         <p v-if="method === 'template'" class="hint">{{ isChinese ? '副本保留模板的图层、素材和语言。' : 'The copy keeps the original layers, assets and language.' }}</p>
         <template v-else>
         <label class="field-label language-label">{{ copy.language }}</label>
@@ -28,13 +30,13 @@
         <p class="hint">{{ copy.languageHint }}</p>
         </template>
         <div class="sharing-settings">
-          <div class="setting-row"><div><strong>{{ copy.public }}</strong><p class="hint">{{ copy.publicHint }}</p></div><el-switch v-model="form.publiclyVisible" :disabled="locked" :aria-label="copy.public" /></div>
-          <div class="setting-row"><div><strong>{{ copy.remix }}</strong><p class="hint">{{ copy.remixHint }}</p></div><el-switch v-model="form.allowRemix" :disabled="locked" :aria-label="copy.remix" /></div>
+          <strong v-if="fromTemplate" class="sharing-title">{{ isChinese ? '分享设置' : 'Sharing settings' }}</strong>
+          <div class="setting-row"><div><strong>{{ copy.public }}</strong><p class="hint">{{ copy.publicHint }}</p></div><el-switch v-model="form.publiclyVisible" @update:model-value="onVisibilityChange" :disabled="locked" :aria-label="copy.public" /></div>
+          <div class="setting-row"><div><strong>{{ copy.remix }}</strong><p class="hint">{{ copy.remixHint }}</p></div><el-switch v-model="form.allowRemix" :disabled="locked || (fromTemplate && !form.publiclyVisible)" :aria-label="copy.remix" /></div>
           <p class="hint">{{ copy.editLater }}</p>
         </div>
       </section>
-      <section v-if="method !== 'blank'" class="creation-settings">
-        <ProjectTemplates v-if="method === 'template'" v-model="templateUid" v-model:starter="wrtFile" :disabled="locked" :zh="isChinese" />
+      <section v-if="method === 'import' || method === 'ai'" class="creation-settings">
         <FileDropZone v-if="method === 'import'" class="native-import" :disabled="busy || retrying">
           <h3>{{ isChinese ? '导入已有设计' : 'Import a design' }}</h3>
           <p class="hint">{{ isChinese ? '选择 .wrt 文件，恢复表盘设计、字体和素材。' : 'Select a .wrt file to restore the design, fonts and assets.' }}</p>
@@ -52,10 +54,11 @@
     <p v-if="validation || error" class="validation" role="alert">{{ validation || error }}</p>
     <template #footer>
       <div class="project-footer">
-        <p class="hint">{{ footerHint }}</p>
+        <p class="hint"><svg v-if="fromTemplate" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3l8 3v6q0 6-8 10-8-4-8-10V6zM8.5 12l2.5 2.5 5-5"/></svg>
+          {{ footerHint }}</p>
         <div>
           <el-button :disabled="!canClose" @click="close">{{ created ? copy.continueEditing : copy.cancel }}</el-button>
-          <el-button v-if="method" type="primary" :loading="busy" :disabled="!canSubmit" @click="submit">{{ submitText }}</el-button>
+          <el-button v-if="method" type="primary" :loading="busy" :disabled="!canSubmit" @click="submit"><svg v-if="fromTemplate && !busy && !retrying && !created" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ submitText }}</el-button>
         </div>
       </div>
     </template>
@@ -110,6 +113,17 @@ const form = reactive<NewProjectOptions>({ name: '', appLanguage: 'eng', publicl
 type Method = 'template' | 'ai' | 'blank' | 'import'
 const method = ref<Method | null>(null)
 const templateUid = ref('')
+const fromTemplate = computed(() => method.value === 'template')
+const nameEdited = ref(false)
+let initialName = ''
+function suggestName(name: string) {
+  if (nameEdited.value) return
+  const ending = isChinese.value ? ' 副本' : ' Copy'
+  form.name = name.trim().slice(0, 50 - ending.length).replace(/[\uD800-\uDBFF]$/, '') + ending
+}
+function onVisibilityChange() {
+  if (fromTemplate.value && !form.publiclyVisible) form.allowRemix = false
+}
 const methods = computed(() => [
   { id: 'template', title: isChinese.value ? '从模板开始' : 'Use a template', hint: isChinese.value ? '复制一个现有表盘，自由修改。' : 'Customize a copy of an existing face.', path: 'M20 6v3m14 11h-3M20 34v-3M6 20h3m4-5 7 5 7-9' },
   { id: 'ai', title: copy.value.ai, hint: copy.value.aiHint, path: 'M18 10q1 10 10 11-9 1-10 10-1-9-10-10 9-1 10-11ZM27 8v7m-3.5-3.5h7' },
@@ -118,7 +132,9 @@ const methods = computed(() => [
 ] as const)
 const selectedMethod = computed(() => methods.value.find(item => item.id === method.value))
 function chooseMethod(next: Method | null) {
+  if (fromTemplate.value && !nameEdited.value) form.name = initialName
   method.value = next
+  onVisibilityChange()
   form.useAi = next === 'ai'
   wrtFile.value = undefined
   templateUid.value = ''
@@ -126,7 +142,7 @@ function chooseMethod(next: Method | null) {
 }
 const footerHint = computed(() => {
   if (method.value === 'ai') return created.value ? copy.value.createdHint : copy.value.aiFooter
-  if (method.value === 'template') return isChinese.value ? '选择一个模板，原设计保持不变。' : 'Choose a template. The original will stay unchanged.'
+  if (method.value === 'template') return isChinese.value ? '创建副本不会修改原表盘' : 'The original watch face stays unchanged.'
   return ''
 })
 const submitText = computed(() => {
@@ -151,7 +167,9 @@ const canSubmit = computed(() => !busy.value && !!method.value && !!form.name.tr
 let resolveChoice: ((value: NewProjectOptions | null) => void) | undefined
 function show(): Promise<NewProjectOptions | null> {
   resolveChoice?.(null)
-  Object.assign(form, { name: `App${suffix()}`, appLanguage: 'eng', publiclyVisible: true, allowRemix: false, useAi: false })
+  initialName = `App${suffix()}`
+  nameEdited.value = false
+  Object.assign(form, { name: initialName, appLanguage: 'eng', publiclyVisible: true, allowRemix: false, useAi: false })
   chooseMethod(null); importingWrt.value = false
   created.value = false; creating.value = false; retrying.value = false; validation.value = ''; visible.value = true
   return new Promise(resolve => { resolveChoice = resolve })
@@ -228,5 +246,36 @@ h2 { margin: 0 0 8px; font-size: 23px; color: var(--el-text-color-primary); }
 .project-footer > div { flex-shrink: 0; }
 .validation { color: var(--el-color-danger); }
 @media(max-width: 740px) { .project-columns { grid-template-columns: 1fr; } .project-columns { gap: 14px; } .project-footer { flex-wrap: wrap; } .project-footer > div { margin-left: auto; } }
+.template-dialog .project-columns { grid-template-columns: 60% 40%; gap: 0; }
+.template-dialog .project-settings { padding: 28px 34px; background: var(--studio-surface-soft); border-left: 1px solid var(--studio-border); color: var(--studio-text); }
+.template-dialog .section-label { font-size: 17px; font-weight: 600; color: inherit; letter-spacing: normal; margin-bottom: 25px; }
+.template-dialog .field-label, .template-dialog .setting-row strong { font-size: 14px; }
+.template-dialog .setting-row strong { font-weight: 500; }
+.template-dialog .hint, .template-dialog .subtitle { color: var(--studio-text-muted); font-size: 13px; }
+.template-dialog .subtitle { font-size: 14px; }
+.template-dialog h2 { font-size: 26px; line-height: 1.35; }
+.template-dialog .back { font-size: 13px; margin-bottom: 12px; }
+.template-dialog :deep(.el-input__wrapper) { min-height: 44px; border-radius: 9px; padding: 0 13px; font-size: 15px; }
+.template-dialog .sharing-title { display: block; margin-bottom: 20px; }
+.template-dialog .setting-row:has(.is-disabled) { opacity: .65; }
+.template-dialog .project-footer .hint { margin: 0; display: flex; align-items: center; gap: 8px; }
+.template-dialog .project-footer :deep(.el-button) { height: 44px; padding: 0 22px; border-radius: 10px; font-weight: 600; }
+.template-dialog .project-footer :deep(.el-button svg) { margin-right: 7px; }
+.template-dialog .validation { padding: 0 24px; }
+@media(max-width: 840px) {
+  .template-dialog .project-columns { grid-template-columns: 1fr; }
+  .template-dialog .project-settings { border: 0; border-top: 1px solid var(--studio-border); padding: 20px; }
+}
 </style>
-<style>.el-dialog.create-project-dialog { max-width: calc(100vw - 24px); border-radius: 14px; }</style>
+<style>.el-dialog.create-project-dialog { max-width: calc(100vw - 24px); border-radius: 14px; }
+.el-dialog.template-dialog { padding: 0; border-radius: 22px; overflow: hidden; margin-block: max(12px, (100vh - 710px) / 2); }
+.template-dialog > .el-dialog__header { padding: 24px 68px 25px 34px; }
+.template-dialog > .el-dialog__header .el-dialog__headerbtn { top: 24px; right: 34px; width: 34px; height: 34px; background: var(--studio-surface-soft); border-radius: 50%; }
+.template-dialog > .el-dialog__body { padding: 0; }
+.template-dialog > .el-dialog__footer { padding: 19px 34px; }
+@media(max-width: 840px) {
+  .template-dialog > .el-dialog__header { padding: 18px 60px 18px 20px; }
+  .template-dialog > .el-dialog__header .el-dialog__headerbtn { top: 16px; right: 16px; }
+  .template-dialog > .el-dialog__footer { padding: 16px 20px; }
+}
+</style>

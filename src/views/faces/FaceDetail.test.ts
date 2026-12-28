@@ -9,16 +9,16 @@ import { startProductSync, getProductSync } from '@/api/products'
 vi.mock('@/api/products', () => ({ startProductSync: vi.fn(), getProductSync: vi.fn() }))
 import { designApi } from '@/api/wristo/design'
 vi.mock('@/api/wristo/design', () => ({ designApi: { getDesignByUid: vi.fn() } }))
-import { loadShareRewardProfile } from '@/api/wristo/shareRewards'
+import { loadShareRewardProfile, type ShareRewardProfile } from '@/api/wristo/shareRewards'
 vi.mock('@/api/wristo/shareRewards', () => ({ loadShareRewardProfile: vi.fn() }))
-import { remixFace, updateFaceSharing } from './permissions'
+import { remixFace, updateFaceSharing, wechatEarlyRelease } from './permissions'
 import { getDesignSharing, updateDesignSharing } from '@/api/wristo/designSharing'
 vi.mock('@/api/wristo/designSharing', () => ({ getDesignSharing: vi.fn(), updateDesignSharing: vi.fn() }))
 vi.mock('@/i18n', async () => { const actual = await vi.importActual<typeof import('@/i18n')>('@/i18n'); const { ref } = await import('vue'); const locale = ref('en'); return { ...actual, useI18n: () => ({ locale, t: (key: string, params?: Record<string, string | number>) => key.startsWith('faceDetail.') ? actual.translate(key, locale.value as 'en' | 'zh', params) : key }) } })
 const auth = vi.hoisted(() => ({ isStudioConsumer: true, isAdminUser: false, isMerchantUser: false, isAuthenticated: false, userInfo: { id: 7 } as { id: number; premium?: { active: boolean; lifetime: boolean; expiresAt: string | null } } | null }))
 vi.mock('@/stores/theme', () => ({ useThemeStore: () => ({ currentTheme: 'light' }) }))
 vi.mock('@/stores/user', () => ({ useUserStore: () => auth }))
-vi.mock('./permissions', () => ({ updateFaceSharing: vi.fn(), remixFace: vi.fn() }))
+vi.mock('./permissions', () => ({ updateFaceSharing: vi.fn(), remixFace: vi.fn(), wechatEarlyRelease: vi.fn() }))
 import { loadFaceDetail, type FaceDetail as FaceDetailData } from './catalog'
 
 vi.mock('@/views/designs/DesignManagement.vue', () => ({ default: { name: 'DesignManagement', props: ['designUid', 'informationTarget'], template: '<div data-testid="management"><a class="primary-button" :href="`/design?id=${designUid}`" @click.prevent="$router.push(`/design?id=${designUid}`)">Edit in Builder</a></div>' } }))
@@ -42,6 +42,7 @@ async function setup(path = '/faces/123') {
   return { wrapper, router }
 }
 describe('watch face details', () => {
+  beforeEach(() => { vi.mocked(wechatEarlyRelease).mockReset().mockResolvedValue(false) })
   it.each([null, { id: 8 }])('shows read-only build records to non-owners: %j', async user => {
     auth.userInfo = user
     vi.mocked(loadFaceDetail).mockResolvedValue({ ...fixture, buildRecords: [
@@ -161,6 +162,32 @@ describe('watch face details', () => {
     expect(wrapper.find('dialog').exists()).toBe(false)
     expect(wrapper.get('.share-row [role="status"]').text()).toContain('Could not prepare your personal sharing link')
   })
+  it.each(['dialog', 'copy', 'failure'])('ignores late sharing results after changing apps (%s)', async mode => {
+    auth.isAuthenticated = true
+    let finish!: () => void
+    vi.mocked(loadShareRewardProfile).mockImplementationOnce(() => new Promise<ShareRewardProfile>((resolve, reject) => {
+      finish = () => mode === 'failure' ? reject(new Error('offline')) : resolve({
+        code: 'abcdefgh12345678', enabled: true, creditsPerVisit: 1, minimumVisibleSeconds: 10, userDailyCredits: 20, earnedToday: 0,
+      })
+    }))
+    const writeText = vi.fn()
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    try {
+      const { wrapper, router } = await setup()
+      await wrapper.get(mode === 'copy' ? '.share-button:not([aria-haspopup])' : '.share-button[aria-haspopup]').trigger('click')
+      expect(loadShareRewardProfile).toHaveBeenCalledTimes(1)
+      vi.mocked(loadFaceDetail).mockResolvedValue({ ...fixture, appId: 456, name: 'Second face' })
+      await router.push('/faces/456')
+      await flushPromises()
+      finish()
+      await flushPromises()
+      expect(wrapper.get('h1').text()).toBe('Second face')
+      expect(writeText).not.toHaveBeenCalled()
+      expect(wrapper.find('dialog').exists()).toBe(false)
+      expect(wrapper.get('.share-row [role="status"]').text()).toBe('')
+      expect(wrapper.get('.share-button').attributes('disabled')).toBeUndefined()
+    } finally { Reflect.deleteProperty(navigator, 'clipboard') }
+  })
   it('lets an administrator edit another author’s app without remixing', async () => {
     auth.userInfo = { id: 8 }
     auth.isAdminUser = true
@@ -168,7 +195,15 @@ describe('watch face details', () => {
     expect(wrapper.find('[data-testid="management"]').exists()).toBe(true)
     expect(wrapper.find('input[type=file]').exists()).toBe(false)
     expect(wrapper.text()).toContain('Edit description')
-    expect(wrapper.findAll('[role="switch"]')).toHaveLength(2)
+    expect(wrapper.findAll('[role="switch"]')).toHaveLength(3)
+    expect(wechatEarlyRelease).toHaveBeenCalledWith(123, undefined)
+    const early = wrapper.get('[role="switch"][id$="-early"]')
+    vi.mocked(wechatEarlyRelease).mockResolvedValueOnce(true)
+    await early.trigger('click')
+    await flushPromises()
+    expect(wechatEarlyRelease).toHaveBeenCalledWith(123, true)
+    expect(early.attributes('aria-checked')).toBe('true')
+    expect(updateDesignSharing).not.toHaveBeenCalled()
     expect(getDesignSharing).toHaveBeenCalledWith('actual-design')
     vi.mocked(updateDesignSharing).mockResolvedValueOnce({ publiclyVisible: false, allowRemix: true })
     await wrapper.findAll('[role="switch"]')[1].trigger('click'); await flushPromises()
@@ -183,7 +218,8 @@ describe('watch face details', () => {
     auth.isAdminUser = role === 'administrator'
     vi.mocked(loadFaceDetail).mockResolvedValue({ ...fixture, designId: null })
     const { wrapper } = await setup()
-    const switches = wrapper.findAll('[role="switch"]')
+    expect(wrapper.find('[role="switch"][id$="-early"]').exists()).toBe(role === 'administrator')
+    const switches = wrapper.findAll('[role="switch"]:not([id$="-early"])')
     expect(switches).toHaveLength(2)
     expect(getDesignSharing).not.toHaveBeenCalled()
     vi.mocked(updateFaceSharing).mockResolvedValueOnce({ publiclyVisible: true, allowRemix: false })

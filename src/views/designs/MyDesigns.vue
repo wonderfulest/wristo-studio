@@ -187,7 +187,7 @@
       :loading="listLoading" :context-key="batchContextKey" :device-id="currentDeviceId"
       @busy="batchTransferBusy = $event" @updated="fetchDesigns(requestParams)"
     />
-      <span class="collection-count">{{ t('project.designCount', { count: total }) }}</span>
+      <span class="collection-count">{{ t(total === 1 ? 'project.oneDesign' : 'project.designCount', { count: total }) }}</span>
       <div class="collection-controls">
         <div class="view-switch" role="group" :aria-label="t('project.viewMode')">
           <button
@@ -723,10 +723,12 @@ const fetchDesigns = async (params: DesignPageParams) => {
       selectedDesignIds.value = selectedDesignIds.value.filter(id => designs.value.some(design => design.id === id))
       total.value = response.data.total
 
-      // 如果在第一页且没有任何设计，则提示用户前往 New Project 创建第一个应用
-      if (params.scope === 'mine' && !params.iqPackagingFailed && !params.paymentMethod && !params.packagedVersion && !params.name && !params.appId && !params.creatorUserId && !params.designStatus && !params.launchStatus && currentPage.value === 1 && response.data.list.length === 0) {
-        noDesignDialogVisible.value = true
-      }
+      // Only an unfiltered response can establish that the designer has no projects.
+      const filtered = params.iqPackagingFailed || params.paymentMethod || params.packagedVersion ||
+        params.name || params.appId || params.creatorUserId || params.designStatus || params.launchStatus ||
+        params.publishedFrom || params.publishedBefore
+      noDesignDialogVisible.value = params.scope === 'mine' && !filtered &&
+        currentPage.value === 1 && response.data.total === 0 && response.data.list.length === 0
 
     } else {
       console.error('API返回错误:', response)

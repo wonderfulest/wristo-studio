@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
 const require = createRequire(import.meta.url)
+const build = resolve(process.env.STUDIO_TEST_DIST || 'dist')
 const { chromium } = require(require.resolve('playwright', { paths: [process.cwd(), resolve('../wristo-store')] }))
 const JSZip = require('jszip')
 const starter = await JSZip.loadAsync(readFileSync('public/downloads/Wristo-Starter.zip'))
@@ -61,7 +62,8 @@ const configJson = {
 }
 const browser = await chromium.launch({ headless: true, channel: process.argv.includes('--chrome') ? 'chrome' : undefined })
 try {
-  const page = await browser.newPage({ viewport: { width: 1500, height: 940 }, locale: 'en-US' })
+  const page = await browser.newPage({ viewport: { width: 1500, height: 940 }, locale: 'en-US', serviceWorkers: 'block' })
+  await page.context().routeWebSocket(/.*/, socket => socket.close())
   const capture = async (label) => {
     if (process.env.STUDIO_SCREENSHOTS) {
       await page.waitForTimeout(400)
@@ -91,9 +93,9 @@ try {
     if (p.includes('/test/avatar/')) return route.fulfill({ body: '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><circle cx="24" cy="24" r="24" fill="#28434b"/><text x="24" y="31" font-size="21" text-anchor="middle" fill="white">R</text></svg>', contentType: 'image/svg+xml' })
     if (p === '/ember.ttf') return route.fulfill({ body: emberFont, contentType: 'font/ttf' })
     if (u.href === releaseUrl) return route.fulfill({ body: 'abc', headers: { 'content-disposition': 'attachment; filename="fixture.prg"' } })
-    const file = resolve('dist', '.' + p)
-    if (u.origin === 'https://studio.test' && file.startsWith(resolve('dist') + '/') && existsSync(file) && /\.\w+$/.test(file)) return route.fulfill({ path: file })
-    if (route.request().resourceType() === 'document' && u.origin === 'https://studio.test') return route.fulfill({ path: 'dist/app.html' })
+    const file = resolve(build, '.' + p)
+    if (u.origin === 'https://studio.test' && file.startsWith(build + '/') && existsSync(file) && /\.\w+$/.test(file)) return route.fulfill({ path: file })
+    if (route.request().resourceType() === 'document' && u.origin === 'https://studio.test') return route.fulfill({ path: resolve(build, 'app.html') })
     if (!['fetch', 'xhr'].includes(route.request().resourceType())) return route.fulfill({ status: 204 })
 
     let data = []
@@ -128,7 +130,7 @@ try {
         user,
         updatedAt: 100,
         cover: { url: '/screen-default.png' },
-        product: { id: 123, appId: 123, name: 'Regression' },
+        product: { id: 123, appId: 123, name: 'Regression', description: 'Original listing copy' },
         name: 'Regression',
         designUid: p.split('/').pop(),
         version: saves ? 2 : 1,
@@ -375,11 +377,22 @@ try {
   await click('Rectangle')
   await text('X 210 · Y 180').waitFor()
   assert.equal(calls, 2)
+  const newName = 'Regression renamed'
+  const nameInput = loc('.document-name input')
+  await nameInput.fill(newName)
+  await loc('.save-button').click()
+  await loc('.preview-image-confirm .el-message-box__headerbtn').click()
+  await loc('.save-button:enabled').waitFor()
+  assert.equal(saves, 0, 'Closing the cover prompt must cancel the save')
+  assert.equal(await nameInput.inputValue(), newName)
+  await capture('rename-cancelled')
   await click('Save')
   await text('Saving to cloud…').waitFor()
   await text('Keep existing preview image').click()
   await text('Cloud save failed · retry Save').waitFor()
   await loc('.el-loading-mask:visible').waitFor({ state: 'hidden' })
+  assert.equal(await nameInput.inputValue(), newName)
+  await capture('rename-retry')
   await page.keyboard.press('Control+s')
   await text('Keep existing preview image').click()
 
@@ -387,6 +400,12 @@ try {
   assert.equal(page.url(), 'https://studio.test/design?id=test123')
   assert.equal(saves, 3)
   assert.ok(updates.every((u) => !u.coverImage))
+  await loc('.el-loading-mask:visible').waitFor({ state: 'hidden' })
+  await loc('.save-button:enabled').waitFor()
+  await capture('rename-saved')
+  assert.equal(updates.at(-1).name, newName)
+  assert.deepEqual(updates.filter(u => Object.hasOwn(u, 'description')).map(u => u.description), [],
+    'Saving the canvas and a new name must not overwrite existing listing copy')
   assert.ok(updates.some((u) => u.configJson?.elements?.some((e) => e.id === 'box1' && e.left === 210)))
   await text('X 210 · Y 180').waitFor()
   await loc('.install-button').click()
@@ -468,6 +487,9 @@ try {
   assert.deepEqual(errors, [])
   console.log('PASS editor to publishing')
 } catch (e) {
+  if (process.env.STUDIO_SCREENSHOTS) {
+    await browser.contexts()[0]?.pages()[0]?.screenshot({ path: resolve(process.env.STUDIO_SCREENSHOTS, 'failed.png') }).catch(() => {})
+  }
   console.log((await browser.contexts()[0].pages()[0].locator('body').innerText()).slice(-850))
   throw e
 } finally {

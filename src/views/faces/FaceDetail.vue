@@ -212,17 +212,27 @@ async function prepareShare() {
 }
 async function openShare(platform: SocialPlatform) {
   if (shareLoading.value) return
-  try { await prepareShare(); sharePlatform.value = platform; shareStatus.value = '' }
-  catch { shareStatus.value = t('faceDetail.couldNotPrepareYourPersonalSharingLinkPleaseTryAgain') }
+  const current = request
+  try {
+    await prepareShare()
+    if (current !== request) return
+    sharePlatform.value = platform
+    shareStatus.value = ''
+  } catch {
+    if (current === request) shareStatus.value = t('faceDetail.couldNotPrepareYourPersonalSharingLinkPleaseTryAgain')
+  }
 }
 const shareUrl = computed(() => face.value ? faceShareUrl(window.location.origin, face.value.appId, shareProfile.value?.code, 'copy') : '')
 async function copyLink() {
+  if (shareLoading.value) return
+  const current = request
   try {
     await prepareShare()
+    if (current !== request) return
     await navigator.clipboard.writeText(shareUrl.value)
-    shareStatus.value = t('faceDetail.linkCopied')
+    if (current === request) shareStatus.value = t('faceDetail.linkCopied')
   } catch {
-    shareStatus.value = t('faceDetail.couldNotCopyYourPersonalSharingLinkPleaseTryAgain')
+    if (current === request) shareStatus.value = t('faceDetail.couldNotCopyYourPersonalSharingLinkPleaseTryAgain')
   }
 }
 let request = 0
@@ -273,6 +283,8 @@ async function refreshManagedFace() {
   }
 }
 async function load() {
+  shareRequest++
+  shareLoading.value = false
   sharePlatform.value = null
   activeSection.value = sectionFromRoute()
   showAllTags.value = false
