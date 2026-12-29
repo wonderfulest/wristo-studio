@@ -42,13 +42,13 @@ async function setup() {
   return { wrapper, router }
 }
 describe('Studio toolbar actions', () => {
-  it('saves without leaving the editor', async () => {
+  it('returns to designs after saving', async () => {
     const { wrapper, router } = await setup()
     await wrapper.get('.save-button').trigger('click')
     await flushPromises()
     expect(mocks.upload).toHaveBeenCalledOnce()
     expect(mocks.base.deactivateObject).not.toHaveBeenCalled()
-    expect(router.currentRoute.value.fullPath).toBe('/design?id=existing')
+    expect(router.currentRoute.value.fullPath).toBe('/designs')
     wrapper.unmount()
   })
   it('flushes relative selection coordinates and skips shortcuts inside a modal', async () => {
@@ -63,15 +63,15 @@ describe('Studio toolbar actions', () => {
     expect(mocks.upload).toHaveBeenCalledOnce()
     wrapper.unmount()
   })
-  it('advances the guide while keeping the editor open', async () => {
+  it('advances the guide and returns to designs', async () => {
     startOnboarding('existing'); onboarding.progress.step = 'save'
     const { wrapper, router } = await setup()
     await wrapper.get('.save-button').trigger('click'); await flushPromises()
     expect(onboarding.progress.step).toBe('detail')
-    expect(router.currentRoute.value.fullPath).toBe('/design?id=existing')
+    expect(router.currentRoute.value.fullPath).toBe('/designs')
     wrapper.unmount()
   })
-  it('exits only when explicitly requested and the save succeeds', async () => {
+  it('keeps the editor open until save and exit succeeds', async () => {
     const { wrapper, router } = await setup()
     const exit = wrapper.get('[index="file/save-exit"]')
     mocks.upload.mockResolvedValueOnce(-1)
@@ -88,7 +88,7 @@ describe('Studio toolbar actions', () => {
     save()
     await flushPromises()
     expect(mocks.upload).toHaveBeenCalledOnce()
-    expect(router.currentRoute.value.fullPath).toBe('/design?id=existing')
+    expect(router.currentRoute.value.fullPath).toBe('/designs')
     wrapper.unmount()
     expect(save()).toBe(true)
   })

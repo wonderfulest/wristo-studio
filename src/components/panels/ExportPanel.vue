@@ -40,7 +40,7 @@
             <Icon icon="solar:copy-bold" />
             {{ t('common.copy') }}
           </el-button>
-          <el-button type="success" size="small" @click="uploadApp" class="upload-btn">
+          <el-button type="success" size="small" @click="uploadAndReturn" class="upload-btn">
             <Icon icon="material-symbols:upload" />
             {{ t('common.upload') }}
           </el-button>
@@ -366,6 +366,10 @@ const uploadApp = async () => {
     isOperationLocked.value = false
   }
 }
+const uploadAndReturn = async () => {
+  if (await uploadApp() === 0) await router.push('/designs')
+}
+
 const uploadAuthenticatedApp = async (saveToken) => {
   emitter.emit('design-save-started', { designId: baseStore.id, saveToken })
   // 检查应用名称

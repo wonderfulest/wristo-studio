@@ -9,7 +9,7 @@
         <template #file-actions>
           <el-menu-item index="file/new" :disabled="busy || !editorReady" @click="showDesignerConfirm">{{ t('nav.newProject') }}</el-menu-item>
           <el-menu-item index="file/workspace" @click="showDesignsListConfirm">{{ t('nav.workspace') }}</el-menu-item>
-          <el-menu-item index="file/save" :disabled="busy || !editorReady" @click="saveDesign">{{ t('common.save') }} <span class="shortcut">{{ saveShortcut }}</span></el-menu-item>
+          <el-menu-item index="file/save" :disabled="busy || !editorReady" @click="confirmOpenDesignsList">{{ t('common.save') }} <span class="shortcut">{{ saveShortcut }}</span></el-menu-item>
           <el-menu-item index="file/save-exit" :disabled="busy || !editorReady" @click="confirmOpenDesignsList">{{ t('dialog.saveAndExit') }}</el-menu-item>
           <el-divider />
         </template>
@@ -30,7 +30,7 @@
     </div>
     <div class="studio-tools">
       <DeviceDisplay ref="deviceDisplay" />
-      <button type="button" data-onboarding="save" class="save-button" :disabled="busy || !editorReady" @click="saveDesign">{{ t('common.save') }}</button>
+      <button type="button" data-onboarding="save" class="save-button" :disabled="busy || !editorReady" @click="confirmOpenDesignsList">{{ t('common.save') }}</button>
       <button type="button" class="install-button" data-onboarding="open-install" :disabled="busy || !editorReady" :title="t('install.title')" @click="openInstall">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <rect x="5" y="5" width="14" height="14" rx="4"/><path d="m8 5 1-3h6l1 3M8 19l1 3h6l1-3M12 8v7m-3-3 3 3 3-3"/>
@@ -156,7 +156,7 @@ const onSaveShortcut = (event) => {
   event.preventDefault()
   if (event.repeat || busy.value || document.body.classList.contains('el-popup-parent--hidden')
     || event.target?.closest?.('[role="dialog"]')) return
-  void saveDesign()
+  void confirmOpenDesignsList()
 }
 onMounted(() => {
   window.addEventListener('keydown', onSaveShortcut, true)
