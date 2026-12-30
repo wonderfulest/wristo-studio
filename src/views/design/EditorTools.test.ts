@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   render: vi.fn((scale: number) => ({ width: Math.round(908 * scale), height: Math.round(908 * scale), toDataURL: () => 'data:,' }))
 }))
 vi.mock('@/i18n', () => ({ useI18n: () => ({ locale: { value: 'en' }, t: (key: string) => key }) }))
-vi.mock('@/stores/historyStore', () => ({ useHistoryStore: () => ({ timeline: [], canUndo: () => false, canRedo: () => false }) }))
+vi.mock('@/stores/historyStore', () => ({ MAX_HISTORY: 10, useHistoryStore: () => ({ timeline: [], canUndo: () => false, canRedo: () => false }) }))
 vi.mock('@/stores/designStore', () => ({ useDesignStore: () => ({ designSpec: { width: 454, height: 454 } }) }))
 vi.mock('@/stores/canvasStore', () => ({ useCanvasStore: () => ({ canvas: { getZoom: () => 2, viewportTransform: [2, 0, 0, 2, 20, 40], toCanvasElement: mocks.render } }) }))
 vi.mock('@/engine/managers/clipboardManager', () => ({ captureSelection: () => ({ items: [{ eleType: 'time' }], groups: [], center: { x: 0, y: 0 } }), pasteSelection: mocks.paste }))

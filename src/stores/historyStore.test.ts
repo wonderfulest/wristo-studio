@@ -37,6 +37,59 @@ describe('history saveState result', () => {
     setActivePinia(createPinia())
   })
 
+  it('groups rapid nudges by selection and keeps the final position for redo', async () => {
+    const canvas = { ...createCanvas(), loadFromJSON: vi.fn(async (_json: string) => {}) }
+    const history = useHistoryStore()
+    history.attachCanvas(canvas as any, baseStore as any)
+    history.saveInitial()
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1000)
+    try {
+      for (let step = 1; step <= 1000; step++) {
+        canvas.setVersion(step)
+        history.saveState('nudge:right', { nudgeKey: 'a' })
+      }
+      expect(history.timeline).toHaveLength(2)
+      canvas.setVersion(1001)
+      history.saveState('nudge:left', { nudgeKey: 'b' })
+      clock.mockReturnValue(1500)
+      canvas.setVersion(1002)
+      history.saveState('nudge:left', { nudgeKey: 'b' })
+      expect(history.timeline).toHaveLength(4)
+    } finally {
+      clock.mockRestore()
+    }
+    await history.jumpBack(0)
+    await history.redo()
+    expect(canvas.loadFromJSON.mock.calls.at(-1)?.[0]).toContain('element-1000')
+  })
+
+  it('keeps the latest ten states including the current one', async () => {
+    const canvas = { ...createCanvas(), loadFromJSON: vi.fn(async (_json: string) => {}) }
+    const history = useHistoryStore()
+    history.attachCanvas(canvas as any, baseStore as any)
+    history.saveInitial()
+    for (let step = 1; step <= 25; step++) {
+      canvas.setVersion(step)
+      history.saveState('object:modified')
+    }
+    expect(history.timeline).toHaveLength(10)
+    await history.jumpBack(0)
+    expect(canvas.loadFromJSON.mock.calls[0][0]).toContain('element-16')
+    expect(history.canUndo()).toBe(false)
+    expect(history.canRedo()).toBe(true)
+  })
+
+  it('evicts large drag snapshots before reaching ten entries', () => {
+    const history = useHistoryStore()
+    const src = 'x'.repeat(4 * 1024 * 1024)
+    let left = 0
+    history.attachCanvas({ ...createCanvas(), toJSON: () => ({ objects: [{ left, src }] }) } as any, baseStore as any)
+    history.saveInitial()
+    for (left = 1; left <= 9; left++) history.saveState('object:modified')
+    expect(history.timeline).toHaveLength(7)
+    expect(history.canUndo()).toBe(true)
+  })
+
   it('returns false without an attached canvas', () => {
     expect(useHistoryStore().saveState('missing-canvas')).toBe(false)
   })

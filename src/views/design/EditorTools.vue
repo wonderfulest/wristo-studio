@@ -14,7 +14,7 @@
       <div class="contents" @keydown.stop @keydown.esc.prevent="visible = false">
         <p v-if="error" role="alert">{{ error }}</p>
         <template v-if="tab === 0">
-          <p>{{ zh ? '本次编辑的最近 100 步，可通过重做返回。' : 'Last 100 steps in this session. Use Redo to move forward.' }}</p>
+          <p>{{ zh ? `本次编辑最多保留最近 ${MAX_HISTORY} 条记录，可通过重做返回。` : `Up to ${MAX_HISTORY} recent states are kept for this session. Use Redo to move forward.` }}</p>
           <div class="row">
             <el-button :disabled="disabled || !history.canUndo()" @click="history.undo()">{{ zh ? '撤销' : 'Undo' }}</el-button>
             <el-button :disabled="disabled || !history.canRedo()" @click="history.redo()">{{ zh ? '重做' : 'Redo' }}</el-button>
@@ -55,7 +55,7 @@
 import { Type, Square, Circle, Image as ImageIcon, Plus, History, PanelsTopLeft, Blocks, Play, Pause, SlidersHorizontal } from 'lucide-vue-next'
 import { computed, ref, shallowRef } from 'vue'
 import { useI18n } from '@/i18n'
-import { useHistoryStore } from '@/stores/historyStore'
+import { MAX_HISTORY, useHistoryStore } from '@/stores/historyStore'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useDesignStore } from '@/stores/designStore'
 import { captureSelection, pasteSelection, type SavedSelection } from '@/engine/managers/clipboardManager'

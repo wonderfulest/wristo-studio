@@ -344,7 +344,10 @@ export function nudgeSelection(direction: 'left' | 'right' | 'up' | 'down', step
   })
 
   canvas.requestRenderAll?.()
-  useHistoryStore().saveState(`nudge:${direction}`)
+  const ids = actives.map(obj => obj?.eleType === 'layoutGroupProxy' ? obj.layoutGroupId : obj?.id)
+  useHistoryStore().saveState(`nudge:${direction}`, {
+    nudgeKey: ids.every(id => id != null) ? JSON.stringify(ids) : undefined,
+  })
 }
 
 /**

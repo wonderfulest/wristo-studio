@@ -23,6 +23,7 @@ import { getSavedFontFamily } from '@/utils/systemFontElement'
 export type Snapshot = {
   recordedAt?: number
   action?: string
+  nudgeKey?: string
   fabricJSON: string
   configJSON?: string
   elementDataJSON?: string
@@ -33,9 +34,28 @@ export type Snapshot = {
 type SaveStateOptions = {
   coalesceIfSameFabric?: boolean
   captureConfig?: boolean
+  nudgeKey?: string
 }
 
-const MAX_HISTORY = 100
+export const MAX_HISTORY = 10
+const HISTORY_CHARS = 32 * 1024 * 1024 // Up to 64 MiB of UTF-16 snapshot payload
+const NUDGE_WINDOW_MS = 350
+
+function trimHistory(stack: Snapshot[]) {
+  let remaining = HISTORY_CHARS
+  // Keep the current state and at least one undo even for oversized designs.
+  for (let i = stack.length - 1; i >= 0; i--) {
+    const snap = stack[i]
+    remaining -= snap.fabricJSON.length + (snap.configJSON?.length ?? 0) +
+      (snap.elementDataJSON?.length ?? 0) + (snap.propertiesJSON?.length ?? 0) +
+      (snap.designJSON?.length ?? 0)
+    const kept = stack.length - i - 1
+    if (kept >= MAX_HISTORY || (remaining < 0 && kept >= 2)) {
+      stack.splice(0, i + 1)
+      break
+    }
+  }
+}
 const RESTORE_SETTLE_MS = 60
 const DEBUG_PREFIX = '[HistoryDebug]'
 const TRANSPARENT_PIXEL =
@@ -47,8 +67,16 @@ type FabricJsonSanitizeResult = {
   replacedImageSrcs: string[]
 }
 
+const isDebugEnabled = () => {
+  try {
+    return window.localStorage.getItem('wristo:history-debug') === '1'
+  } catch {
+    return false
+  }
+}
+
 const summarizeSnapshot = (snap: Snapshot | undefined | null) => {
-  if (!snap) return null
+  if (!snap || !isDebugEnabled()) return null
   let objectCount: number | 'parse-error' = 'parse-error'
   let objectIds: Array<string | number | undefined> = []
   try {
@@ -188,14 +216,6 @@ export const useHistoryStore = defineStore('history', () => {
     undoPrevious: summarizeSnapshot(undoStack.value[undoStack.value.length - 2]),
     redoTop: summarizeSnapshot(redoStack.value[redoStack.value.length - 1]),
   })
-
-  const isDebugEnabled = () => {
-    try {
-      return window.localStorage.getItem('wristo:history-debug') === '1'
-    } catch {
-      return false
-    }
-  }
 
   const debug = (step: string, details: Record<string, unknown> = {}) => {
     if (!isDebugEnabled()) return
@@ -433,12 +453,7 @@ export const useHistoryStore = defineStore('history', () => {
   const takeSnapshot = (): Snapshot | null => {
     if (!canvas) return null
     try {
-      const rawFabricJSON = JSON.stringify(canvas.toJSON())
-      const sanitized = sanitizeFabricJsonForLoad(rawFabricJSON)
-      if (sanitized.replacedImageSrcCount > 0) {
-        debug('takeSnapshot:sanitized-invalid-image-src', sanitized)
-      }
-      const fabricJSON = sanitized.json
+      const fabricJSON = JSON.stringify(canvas.toJSON())
       return {
         fabricJSON,
         elementDataJSON: takeElementDataSnapshot(),
@@ -470,6 +485,7 @@ export const useHistoryStore = defineStore('history', () => {
     }
     snap.recordedAt = Date.now()
     snap.action = _reason
+    snap.nudgeKey = options.nudgeKey
     if (options.captureConfig) {
       snap.configJSON = takeConfigSnapshot()
     }
@@ -485,9 +501,13 @@ export const useHistoryStore = defineStore('history', () => {
       })
       return false
     }
-    if (last && options.coalesceIfSameFabric && last.fabricJSON === snap.fabricJSON) {
+    const mergeNudge = last && snap.nudgeKey && last.nudgeKey === snap.nudgeKey &&
+      !redoStack.value.length && snap.recordedAt - (last.recordedAt ?? 0) <= NUDGE_WINDOW_MS
+    if (mergeNudge || (last && options.coalesceIfSameFabric && last.fabricJSON === snap.fabricJSON)) {
       undoStack.value[undoStack.value.length - 1] = snap
-      debug('saveState:replaced-same-fabric', {
+      trimHistory(undoStack.value)
+      redoStack.value = []
+      debug('saveState:replaced', {
         reason: _reason,
         snapshot: summarizeSnapshot(snap),
       })
@@ -495,7 +515,7 @@ export const useHistoryStore = defineStore('history', () => {
     }
 
     undoStack.value.push(snap)
-    if (undoStack.value.length > MAX_HISTORY) undoStack.value.shift()
+    trimHistory(undoStack.value)
     if (redoStack.value.length) {
       debug('saveState:clear-redo-stack', { redoLength: redoStack.value.length })
     }
@@ -516,12 +536,7 @@ export const useHistoryStore = defineStore('history', () => {
       return
     }
     const configJSON = takeConfigSnapshot()
-    const rawFabricJSON = JSON.stringify(canvas.toJSON())
-    const sanitized = sanitizeFabricJsonForLoad(rawFabricJSON)
-    if (sanitized.replacedImageSrcCount > 0) {
-      debug('saveInitial:sanitized-invalid-image-src', sanitized)
-    }
-    const fabricJSON = sanitized.json
+    const fabricJSON = JSON.stringify(canvas.toJSON())
     const snap: Snapshot = {
       fabricJSON,
       configJSON,
@@ -535,13 +550,13 @@ export const useHistoryStore = defineStore('history', () => {
       if (snapshotsEqual(undoStack.value[undoStack.value.length - 1], snap)) undoStack.value[undoStack.value.length - 1] = snap
       else {
         undoStack.value.push(snap)
-        if (undoStack.value.length > MAX_HISTORY) undoStack.value.shift()
         redoStack.value = []
       }
     } else {
       undoStack.value = [snap]
       redoStack.value = []
     }
+    trimHistory(undoStack.value)
     savedSnapshot.value = snap
     importNeedsSave.value = false
     debug('saveInitial:reset-stacks', {
