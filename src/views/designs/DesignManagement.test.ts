@@ -256,13 +256,20 @@ describe('application management', () => {
     expect(mocks.download).not.toHaveBeenCalled()
     expect(mocks.submitShow).not.toHaveBeenCalled()
   })
-  it('prevents deleting a published design and returns to the list after deleting a draft', async () => {
+  it('blocks deletion by the owner', async () => {
+    await setup()
+    const vm = wrapper!.vm as any
+    vm.confirmDelete(fixture())
+    expect(vm.deleteDialogVisible).toBe(false)
+    expect(mocks.remove).not.toHaveBeenCalled()
+  })
+  it('lets admins delete a launched app and returns to the list', async () => {
+    mocks.user.isAdminUser = true
     await setup()
     const vm = wrapper!.vm as any
     vm.confirmDelete({ ...fixture(), product: { ...fixture().product, lastGoLive: 123 } })
-    expect(vm.deleteDialogVisible).toBe(false)
+    expect(vm.deleteDialogVisible).toBe(true)
     mocks.remove.mockResolvedValue({ code: 0 })
-    vm.confirmDelete(fixture())
     await vm.confirmDeleteDesign()
     expect(mocks.remove).toHaveBeenCalledWith('one')
     expect(mocks.push).toHaveBeenCalledWith('/designs')

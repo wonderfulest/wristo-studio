@@ -339,7 +339,7 @@ const noDesignDialogVisible = ref(false)
 const emptyLoadingStates = ref({ submit: new Set<number>(), copy: new Set<number>(), delete: new Set<number>(), favorite: new Set<number>(), prgBuild: new Set<number>(), previewPrg: new Set<number>() })
 
 const deleteDesign = async (design: DesignListItem) => {
-  if (!isAdminUser.value || design.product?.lastGoLive || emptyLoadingStates.value.delete.has(design.id)) return
+  if (!isAdminUser.value || emptyLoadingStates.value.delete.has(design.id)) return
   emptyLoadingStates.value.delete.add(design.id)
   try {
     try {

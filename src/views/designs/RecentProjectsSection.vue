@@ -48,7 +48,7 @@
             :design="design"
             :is-merchant-user="isMerchantUser"
             :is-admin-user="isAdminUser"
-            :can-delete-design="canDeleteDesign"
+            :can-delete-design="isAdminUser"
             :show-creator="false"
             :loading-states="loadingStatesPlain"
             :current-user-id="userStore.userInfo?.id ?? null"
@@ -92,12 +92,6 @@ const isMerchantUser = computed(() => {
 const isAdminUser = computed(() => {
   const roles = userStore.userInfo?.roles || []
   return roles.some((role) => role.roleCode === 'ROLE_ADMIN')
-})
-
-const canDeleteDesign = computed(() => {
-  if (userStore.hasFullStudioAccess) return true
-  const level = userStore.studioMembership?.level || 'free'
-  return level !== 'free'
 })
 
 const props = defineProps<{

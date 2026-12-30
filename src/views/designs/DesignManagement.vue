@@ -8,7 +8,7 @@
           :management="true" :information-target="informationTarget.querySelector<HTMLElement>('.management-summary') || informationTarget"
           :is-merchant-user="isMerchantUser"
           :is-admin-user="isAdminUser"
-          :can-delete-design="canDeleteDesign"
+          :can-delete-design="isAdminUser"
           :show-creator="true"
           :loading-states="loadingStatesPlain"
           :current-user-id="userStore.userInfo?.id ?? null"
@@ -103,7 +103,7 @@
 
     <!-- 删除确认对话框 -->
     <el-dialog v-model="deleteDialogVisible" :title="t('project.confirmDelete')" width="30%" append-to-body>
-      <span>{{ t('project.deleteBody') }}</span>
+      <span>{{ designToDelete?.name }} — {{ t('project.deleteBody') }}</span>
       <template #footer>
         <span class="dialog-footer">
           <el-button @click="deleteDialogVisible = false">{{ t('common.cancel') }}</el-button>
@@ -232,14 +232,6 @@ const isMerchantUser = computed(() => {
 })
 
 const isAdminUser = computed(() => userStore.isAdminUser)
-
-const canDeleteDesign = computed(() => {
-  if (userStore.hasFullStudioAccess) return true
-  const level = userStore.studioMembership?.level || 'free'
-  return level !== 'free'
-})
-
-const isLaunchedDesign = (design: DesignListItem | null | undefined) => !!design?.product?.lastGoLive
 
 // 获取状态文本
 const getStatusText = (status: DesignStatus) => {
@@ -476,10 +468,7 @@ const confirmDuplicateLanguage = async () => {
 
 // 确认删除
 const confirmDelete = (design: DesignListItem) => {
-  if (isLaunchedDesign(design)) {
-    messageStore.warning(t('project.deletePublishedNotAllowed'))
-    return
-  }
+  if (!isAdminUser.value) return
   designToDelete.value = design
   deleteDialogVisible.value = true
 }
@@ -487,12 +476,7 @@ const confirmDelete = (design: DesignListItem) => {
 // 执行删除
 const confirmDeleteDesign = async () => {
   if (!designToDelete.value || loadingStates.value.delete.has(designToDelete.value.id)) return
-  if (isLaunchedDesign(designToDelete.value)) {
-    messageStore.warning(t('project.deletePublishedNotAllowed'))
-    deleteDialogVisible.value = false
-    designToDelete.value = null
-    return
-  }
+  if (!isAdminUser.value) return
 
   try {
     loadingStates.value.delete.add(designToDelete.value.id)

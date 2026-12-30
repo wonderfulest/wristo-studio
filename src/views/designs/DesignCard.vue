@@ -431,13 +431,13 @@
                   <el-icon><Switch /></el-icon>
                   {{ t('card.transferOwner.action') }}
                 </el-button>
-                <el-button v-if="canDeleteCurrentAction" class="delete-action" type="danger" plain size="small" @click="closeActions(); emit('delete', design)">
-                  <el-icon><Delete /></el-icon>
-                  {{ t('common.delete') }}
-                </el-button>
                 <el-button v-if="management && appId" size="small" @click="goToOperations">
                   <el-icon><Icon icon="material-symbols:trending-up-rounded" /></el-icon>
                   {{ t('card.openOperations') }}
+                </el-button>
+                <el-button v-if="canDeleteCurrentAction" class="delete-action" type="danger" plain size="small" @click="closeActions(); emit('delete', design)">
+                  <el-icon><Delete /></el-icon>
+                  {{ t('common.delete') }}
                 </el-button>
               </div>
             </section>
@@ -562,13 +562,7 @@ const design = computed(() => props.design)
 const isMerchantUser = computed(() => props.isMerchantUser)
 const isAdminUser = computed(() => props.isAdminUser)
 const canManageAppDetails = computed(() => isMerchantUser.value || isAdminUser.value)
-const canDeleteDesign = computed(() => props.canDeleteDesign)
-const canDeleteCurrentDesign = computed(() => !design.value.product?.lastGoLive)
-const canDeleteCurrentAction = computed(() => {
-  return canDeleteDesign.value
-    && canDeleteCurrentDesign.value
-    && (isAdminUser.value || design.value.user?.id === currentUserId.value)
-})
+const canDeleteCurrentAction = computed(() => props.isAdminUser && props.canDeleteDesign)
 const showCreator = computed(() => props.showCreator)
 const loadingStates = computed(() => props.loadingStates)
 const currentUserId = computed(() => props.currentUserId)
