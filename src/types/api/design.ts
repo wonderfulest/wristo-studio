@@ -147,6 +147,8 @@ export interface DesignConfig {
   bitmapMode?: boolean
   dataNumberFormat?: number
   maxFieldLength?: number
+  customizationDisabled?: boolean
+  onDeviceSettingsEnabled?: boolean
   connectIqSettingsExcludedDataTypeValues?: number[]
   properties: Record<string, any>
   dataOptions?: Record<string, any>

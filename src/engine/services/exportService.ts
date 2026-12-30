@@ -281,6 +281,8 @@ export interface GenerateConfigOptions {
   layoutGroups?: HorizontalLayoutGroupConfig[]
   validateBindings?: boolean
   baseElements?: Array<Record<string, any>>
+  customizationDisabled?: boolean
+  onDeviceSettingsEnabled?: boolean
   connectIqSettingsExcludedDataTypeValues?: unknown
 }
 
@@ -402,6 +404,8 @@ export function generateConfig(options: GenerateConfigOptions): RuntimeDesignCon
     bitmapMode,
     dataNumberFormat: normalizeDataNumberFormatMode(dataNumberFormat),
     maxFieldLength: normalizeMaxFieldLength(maxFieldLength),
+    ...(options.customizationDisabled === true && { customizationDisabled: true }),
+    ...((options.customizationDisabled === true || options.onDeviceSettingsEnabled === false) && { onDeviceSettingsEnabled: false }),
     connectIqSettingsExcludedDataTypeValues: normalizeConnectIqSettingsExcludedDataTypeValues(
       connectIqSettingsExcludedDataTypeValues,
     ),

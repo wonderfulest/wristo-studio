@@ -335,6 +335,8 @@ export function useDesignLoader(options: UseDesignLoaderOptions) {
       await waitCanvasReady()
       if (!isCurrentDesignLoad(generation)) return false
       visualThemeStore.hydrate(loadConfig.visualThemes)
+      designStore.customizationDisabled = false
+      designStore.onDeviceSettingsEnabled = true
       designStore.setConnectIqSettingsExcludedDataTypeValues([])
       propertiesStore.clearProperties()
       propertiesStore.textCase = 0
@@ -349,6 +351,8 @@ export function useDesignLoader(options: UseDesignLoaderOptions) {
       return true
     }
 
+    designStore.customizationDisabled = loadConfig.customizationDisabled === true
+    designStore.onDeviceSettingsEnabled = loadConfig.onDeviceSettingsEnabled !== false
     designStore.setConnectIqSettingsExcludedDataTypeValues(
       loadConfig.connectIqSettingsExcludedDataTypeValues,
     )

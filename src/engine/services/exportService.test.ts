@@ -268,11 +268,14 @@ describe('visual theme export persistence', () => {
       properties: {},
       designId: 'design-1',
       watchFaceName: 'Exclusions',
+      customizationDisabled: true,
       textCase: 0,
       bitmapMode: false,
       connectIqSettingsExcludedDataTypeValues: [31, '2', 31, null, true, 4.5],
     } as any)
 
+    expect(config?.customizationDisabled).toBe(true)
+    expect(config?.onDeviceSettingsEnabled).toBe(false)
     expect(config?.connectIqSettingsExcludedDataTypeValues).toEqual([2, 31])
     expect(config).not.toHaveProperty('connectIqSettingsDataTypeOptions')
     expect(config).not.toHaveProperty('connectIqSettingsDataTypeLabels')

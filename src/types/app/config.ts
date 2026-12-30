@@ -21,6 +21,8 @@ export interface RuntimeDesignConfig {
   localization?: WatchfaceLocalizationConfig
   visualThemes?: VisualThemesConfig
   layoutGroups?: HorizontalLayoutGroupConfig[]
+  customizationDisabled?: boolean
+  onDeviceSettingsEnabled?: boolean
   connectIqSettingsExcludedDataTypeValues?: number[]
   elements: AnyElementConfig[]
   orderIds: string[]

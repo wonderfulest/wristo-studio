@@ -50,6 +50,8 @@ export const useDesignStore = defineStore('design', {
     appLanguage: 'eng' as AppLanguage,
     weatherDescriptionLength: 'auto' as DataLabelLength | 'auto',
     dataLabelLength: 'short' as DataLabelLength,
+    customizationDisabled: false,
+    onDeviceSettingsEnabled: true,
     connectIqSettingsExcludedDataTypeValues: [] as number[],
   }),
 
