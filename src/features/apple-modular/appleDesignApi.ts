@@ -32,7 +32,21 @@ async function data<T>(request: Promise<ApiResponse<T>>, conflict = '云端设�
     throw new Error(error?.response?.data?.msg || error?.msg || error?.message || '云端请求失败，请重试')
   }
 }
+export interface ReviewProgress {
+  uid: string
+  version: number
+  status: 'draft' | 'pending' | 'testing' | 'approved' | 'rejected' | 'online' | 'offline'
+  reason?: string
+  submissionId?: string
+  productId?: string
+  liveVersion?: number
+}
+const reviews = '/iwatch/account/submissions'
 export const appleDesignApi = {
+  progress: () => data<ReviewProgress[]>(instance.get(reviews)),
+  submitReview: (uid: string, version: number, displayName: string) =>
+    data<boolean>(instance.post(reviews, { uid, version, displayName })),
+  withdraw: (id: string) => data<boolean>(instance.post(reviews + '/' + encodeURIComponent(id) + '/withdraw'), '审核状态已变更，请刷新'),
   list: (page = 1, name = '') => data<AppleDesignPage>(instance.get(path, { params: { page, size: 20, name } })),
   get: (uid: string) => data<AppleDesignDetail>(instance.get(`${path}/${encodeURIComponent(uid)}`)),
   save: (config: ModularDesign, expectedVersion: number, cover?: string) =>

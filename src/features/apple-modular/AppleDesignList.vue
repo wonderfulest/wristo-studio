@@ -2,7 +2,7 @@
 import { useI18n } from '@/i18n'
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useUserStore } from '@/stores/user'
-import { appleDesignApi, type AppleDesignSummary } from './appleDesignApi'
+import { appleDesignApi, type ReviewProgress, type AppleDesignSummary } from './appleDesignApi'
 import AppleLocalDesigns from './AppleLocalDesigns.vue'
 import { appleTemplate } from './appleTemplates'
 const { locale } = useI18n()
@@ -14,6 +14,45 @@ const total = ref(0)
 const search = ref('')
 const busy = ref(false)
 const error = ref('')
+const reviews = ref<Record<string, ReviewProgress>>({})
+const creator = computed(() => user.userInfo?.roles?.some(role => ['ROLE_DESIGNER', 'ROLE_ADMIN', 'ROLE_MERCHANT'].includes(role.roleCode)))
+const labels = {
+  draft: ['草稿', 'Draft'], pending: ['审核中', 'In review'], testing: ['设备验收中', 'Device review'],
+  approved: ['审核通过，待上线', 'Approved'], rejected: ['已驳回', 'Rejected'],
+  online: ['已上线', 'Live'], offline: ['已下线', 'Offline']
+}
+const working = ref('')
+async function review(row: AppleDesignSummary) {
+  const item = reviews.value[row.uid]
+  const current = generation
+  if (!item || working.value) return
+  working.value = row.uid
+  error.value = ''
+  try {
+    if (item.status === 'pending' && item.submissionId) {
+      if (!window.confirm(zh.value ? '确定撤回审核？' : 'Withdraw this submission?')) return
+      await appleDesignApi.withdraw(item.submissionId)
+    } else {
+      const name = window.prompt(zh.value ? '请填写公开署名（最多 64 字）。确认后将生成安装包并提交审核。' : 'Public creator name (max 64 characters). Confirm to submit for review.')?.trim()
+      if (!name) return
+      if (name.length > 64) throw new Error(zh.value ? '署名过长' : 'Name too long')
+      const [{ buildModularWatchface }, { renderModularPreview }, detail] = await Promise.all([
+        import('./nativeModularPackage'), import('./modularPreview'), appleDesignApi.get(row.uid)
+      ])
+      if (detail.version !== row.version) throw new Error(zh.value ? '设计已更新，请刷新' : 'Design changed. Refresh first.')
+      const bytes = await buildModularWatchface(detail.config, await renderModularPreview(detail.config))
+      if (current !== generation) return
+      if (!await appleDesignApi.syncPackage(row.uid, row.version, bytes)) throw new Error('安装包同步失败')
+      if (current !== generation) return
+      await appleDesignApi.submitReview(row.uid, row.version, name)
+    }
+    if (current === generation) await refresh()
+  } catch (e) {
+    if (current === generation) error.value = String(e)
+  } finally {
+    working.value = ''
+  }
+}
 let generation = 0
 const stateKey = () => 'studio:apple-list:' + user.userInfo?.id
 function restore() {
@@ -43,6 +82,18 @@ async function refresh(reset = false): Promise<void> {
       sessionStorage.setItem(stateKey(), JSON.stringify({ page: page.value, search: keyword }))
     } catch {
       /* optional preferences */
+    }
+    reviews.value = {}
+    if (creator.value) {
+      try {
+        const progress = await appleDesignApi.progress()
+        if (current !== generation) return
+        reviews.value = Object.fromEntries(progress.filter(item => result.records.some(row =>
+          row.uid === item.uid && row.version === item.version)).map(item => [item.uid, item]))
+      } catch {
+        if (current !== generation) return
+        error.value = zh.value ? '审核状态暂不可用，请刷新重试' : 'Review status unavailable. Refresh to retry.'
+      }
     }
     rows.value = result.records
     total.value = result.total
@@ -105,10 +156,19 @@ onBeforeUnmount(() => {
         <div v-else class="placeholder">{{ appleTemplate(row.template).name }}</div>
         <h2>{{ row.name }}</h2>
         <p>{{ appleTemplate(row.template).name }}</p>
+        <section v-if="reviews[row.uid]" class="review">
+          <strong>v{{ row.version }} · {{ labels[reviews[row.uid].status][zh ? 0 : 1] }}</strong>
+          <span v-if="reviews[row.uid].liveVersion">{{ zh ? '线上版本' : 'Live' }} v{{ reviews[row.uid].liveVersion }} · #{{ reviews[row.uid].productId }}</span>
+          <span v-if="reviews[row.uid].status === 'offline'">{{ zh ? '编辑并保存新版本后可重新提审' : 'Save a new version to resubmit.' }}</span>
+          <span v-if="reviews[row.uid].reason">{{ reviews[row.uid].reason }}</span>
+          <button v-if="['draft', 'pending', 'rejected'].includes(reviews[row.uid].status)" :disabled="!!working" @click="review(row)">
+            {{ working === row.uid ? '…' : reviews[row.uid].status === 'pending' ? (zh ? '撤回审核' : 'Withdraw') : (zh ? '提交审核' : 'Submit for review') }}
+          </button>
+        </section>
         <time>{{ new Date(row.updatedAt).toLocaleString() }}</time>
         <footer>
-          <RouterLink :to="{ path: `/apple-watch/${row.template}`, query: { id: row.uid } }">{{ zh ? '继续编辑' : 'Continue editing' }}</RouterLink>
-          <button @click="remove(row)">{{ zh ? '删除' : 'Delete' }}</button>
+          <RouterLink v-if="reviews[row.uid]?.status !== 'pending'" :to="{ path: `/apple-watch/${row.template}`, query: { id: row.uid } }">{{ zh ? '继续编辑' : 'Continue editing' }}</RouterLink>
+          <button v-if="!reviews[row.uid] || ['draft', 'rejected'].includes(reviews[row.uid].status)" :disabled="!!working" @click="remove(row)">{{ zh ? '删除' : 'Delete' }}</button>
         </footer>
       </article>
     </div>
@@ -120,6 +180,9 @@ onBeforeUnmount(() => {
   </main>
 </template>
 <style scoped>
+.review { display: grid; gap: 6px; margin: 12px 0; overflow-wrap: anywhere; }
+.review button { background: #176854; color: white; }
+
 .apple-design-list {
   padding: 28px;
   min-height: 100%;

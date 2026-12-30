@@ -3,7 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 vi.mock('@/i18n', () => ({ useI18n: () => ({ locale: { value: 'zh' } }) }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
-const mocks = vi.hoisted(() => ({ list: vi.fn(), delete: vi.fn(), user: null as any }))
+const mocks = vi.hoisted(() => ({ progress: vi.fn(), withdraw: vi.fn(), list: vi.fn(), delete: vi.fn(), user: null as any }))
 vi.mock('./appleDesignApi', () => ({ appleDesignApi: mocks }))
 vi.mock('@/stores/user', async () => {
   const { reactive } = await import('vue')
@@ -120,4 +120,15 @@ it('shows unsynced drafts only for their owner and omits saved copies', async ()
   await flushPromises()
   expect(wrapper.text()).not.toContain('Local')
   expect(wrapper.text()).toContain('Other')
+})
+
+it('withdraws the exact pending version and retains the prior live version', async () => {
+  mocks.user.userInfo.roles = [{ roleCode: 'ROLE_DESIGNER' }]
+  mocks.progress.mockResolvedValue([{ ...row, status: 'pending', submissionId: 'ticket', liveVersion: 2 }])
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  await mountList()
+  expect(wrapper.text()).toContain('线上版本 v2')
+  await wrapper.get('.review button').trigger('click')
+  await flushPromises()
+  expect(mocks.withdraw).toHaveBeenCalledWith('ticket')
 })
