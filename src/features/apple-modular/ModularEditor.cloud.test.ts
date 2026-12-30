@@ -46,6 +46,22 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 describe('Apple Watch cloud editing', () => {
+  it('keeps both photos design name fields in sync', async () => {
+    setup({ templateId: 'photos', newDesignKey: randomUUID(), initialName: '旅行' })
+    await settle()
+    const header = wrapper.get<HTMLInputElement>('.header-name input')
+    const panel = wrapper.get<HTMLInputElement>('.name-label input')
+    expect(header.element.value).toBe('旅行')
+    expect(header.element.disabled).toBe(false)
+    await header.setValue('海岸')
+    expect(panel.element.value).toBe('海岸')
+    await panel.setValue('日落')
+    expect(header.element.value).toBe('日落')
+  })
+  it('links the photos editor back button to My Designs', () => {
+    setup({ templateId: 'photos', newDesignKey: randomUUID() })
+    expect(wrapper.get('a.back[aria-label="返回我的设计"]').attributes('to')).toBe('/apple-watch/designs')
+  })
   it('opens the QR for the synced extra-large version only', async () => {
     setup({ templateId: 'x-large', newDesignKey: randomUUID() })
     const dialog = wrapper.get('dialog.watch-qr').element as HTMLDialogElement
@@ -57,6 +73,7 @@ describe('Apple Watch cloud editing', () => {
     mocks.syncPackage.mockResolvedValueOnce(true)
     await button('扫码预览').trigger('click')
     await settle()
+    expect(mocks.replace).not.toHaveBeenCalledWith('/apple-watch/designs')
     expect(dialog.showModal).toHaveBeenCalledOnce()
     expect(wrapper.getComponent(QrcodeVue).props('value')).toBe(`wristo-review://studio/${mocks.syncPackage.mock.calls[0][0]}/2`)
   })
@@ -89,16 +106,15 @@ describe('Apple Watch cloud editing', () => {
     expect(slot.systemId).toBeUndefined()
   })
 
-  it('saves a new design once and switches to its account URL', async () => {
+  it('saves a new design once and returns to the design list without a leave prompt', async () => {
     setup({ newDesignKey: randomUUID() })
     await button('保存到账户').trigger('click')
     await settle()
     expect(mocks.save).toHaveBeenCalledTimes(1)
-    const [config, version, cover] = mocks.save.mock.calls[0]
+    const [, version, cover] = mocks.save.mock.calls[0]
     expect(version).toBe(0)
     expect(cover).toMatch(/^data:image\/png;base64,/)
-    expect(mocks.replace).toHaveBeenCalledWith({ path: '/apple-watch/modular', query: { id: config.id } })
-    expect(wrapper.text()).toContain('已保存到账户，可在 Apple Watch 设计列表中继续编辑')
+    expect(mocks.replace).toHaveBeenCalledWith('/apple-watch/designs')
     expect(mocks.leave()).toBeUndefined()
   })
   it('reopens cloud configuration and saves against its loaded version', async () => {

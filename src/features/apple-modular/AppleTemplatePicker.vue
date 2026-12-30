@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue'
+import { randomAppName } from '../../utils/randomAppName'
 import { useRoute, useRouter } from 'vue-router'
 import { appleTemplates, type TemplateID } from './appleTemplates'
 import { createDesign } from './modularDesign'
@@ -6,8 +8,15 @@ import AppleFacePreview from './AppleFacePreview.vue'
 const route = useRoute()
 const router = useRouter()
 const cards = appleTemplates.map((template) => ({ template, design: createDesign(template.id) }))
+const appName = ref('')
+watch(() => route.query.name, (name) => {
+  appName.value = (typeof name === 'string' && name.trim().slice(0, 40)) || randomAppName()
+}, { immediate: true })
+
 function selectTemplate(id: TemplateID) {
-  void router.push({ path: `/apple-watch/${id}`, query: { new: crypto.randomUUID(), ...(typeof route.query.name === 'string' ? { name: route.query.name } : {}) } })
+  const name = appName.value.trim()
+  if (!name) return
+  void router.push({ path: `/apple-watch/${id}`, query: { new: crypto.randomUUID(), name } })
 }
 </script>
 <template>
@@ -16,13 +25,17 @@ function selectTemplate(id: TemplateID) {
       <p>WRISTO STUDIO / APPLE WATCH</p>
       <h1>选择系统表盘模板</h1>
       <p>从固定布局开始，编辑照片与复杂功能。</p>
+      <label class="app-name">
+        应用名称
+        <input v-model="appName" maxlength="40" required placeholder="请填写应用名称" />
+      </label>
     </header>
     <div class="filters">
       <span class="selected">Apple Watch</span>
       <span>系统模板 · {{ cards.length }} 款</span>
     </div>
     <section class="template-grid">
-      <button v-for="{ template, design } in cards" :key="template.id" class="template-card" @click="selectTemplate(template.id)">
+      <button v-for="{ template, design } in cards" :key="template.id" class="template-card" :disabled="!appName.trim()" @click="selectTemplate(template.id)">
         <div class="thumbnail"><AppleFacePreview :design="design" schematic /></div>
         <h2>{{ template.name }}</h2>
         <p>{{ template.description }}</p>
@@ -44,6 +57,24 @@ function selectTemplate(id: TemplateID) {
     14px -apple-system,
     BlinkMacSystemFont,
     sans-serif;
+}
+.app-name {
+  display: grid;
+  gap: 8px;
+  max-width: 360px;
+  font-weight: 600;
+}
+.app-name input {
+  padding: 10px 12px;
+  border: 1px solid var(--studio-border, #ccc);
+  border-radius: 8px;
+  background: var(--studio-bg);
+  color: inherit;
+  font-size: 15px;
+}
+.template-card:disabled {
+  opacity: .55;
+  cursor: not-allowed;
 }
 header p {
   color: var(--studio-text-muted);

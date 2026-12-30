@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appleConfirm } from './appleConfirm'
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute } from 'vue-router'
 import { useUserStore } from '@/stores/user'
@@ -83,7 +84,7 @@ async function download() {
   } catch (e) { error.value = e instanceof Error ? e.message : '导出失败' }
   finally { busy.value = false }
 }
-function canLeave() { return !busy.value && (!dirty.value || window.confirm('修改尚未保存到本机，确定离开？')) }
+function canLeave() { return !busy.value && (!dirty.value || appleConfirm('修改尚未保存到本机，确定离开？', '离开编辑器', '离开', '继续编辑')) }
 onBeforeRouteLeave(canLeave)
 onBeforeRouteUpdate(canLeave)
 function beforeUnload(event: BeforeUnloadEvent) { if (dirty.value || busy.value) { event.preventDefault(); event.returnValue = '' } }

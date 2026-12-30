@@ -34,6 +34,15 @@ afterEach(() => {
 })
 
 describe('Studio login redirect', () => {
+  it.each(['127.0.0.1', 'localhost'])('keeps the PKCE callback on %s in development', async host => {
+    const origin = `http://${host}:3004`
+    vi.stubGlobal('window', { ...window, location: new URL(origin) })
+    const other = host === 'localhost' ? '127.0.0.1' : 'localhost'
+    vi.stubEnv('VITE_WRISTO_STUDIO_SSO_REDIRECT_URI', `http://${other}:3004/auth/callback`)
+    const login = new URL(await buildSsoLoginUrl('studio'))
+    expect(login.searchParams.get('redirect_uri')).toBe(origin + '/auth/callback')
+  })
+
   it('blocks navigation when the draft cannot be saved', async () => {
     unregister = registerBeforeStudioLogin(async () => { throw new Error('Storage is full') })
     await expect(redirectToSsoLogin('studio')).rejects.toThrow('Storage is full')

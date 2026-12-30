@@ -68,7 +68,7 @@
 import FileDropZone from '@/components/common/FileDropZone.vue'
 import ProjectTemplates from './ProjectTemplates.vue'
 import { computed, onBeforeUnmount, reactive, ref } from 'vue'
-import { customAlphabet } from 'nanoid'
+import { randomAppName } from '@/utils/randomAppName'
 import { useI18n } from '@/i18n'
 import AiWatchfaceDialog from './AiWatchfaceDialog.vue'
 import type { NewProjectOptions } from './useEditorEntry'
@@ -108,7 +108,6 @@ const copy = computed(() => String(locale.value).startsWith('zh') ? {
 } : {
   title: 'New project', settings: 'PROJECT SETTINGS', name: 'Application name', language: 'Application language', languageHint: 'Used for watch face content, independently of the Studio interface.', public: 'Publicly visible', publicHint: 'Show your work on Faces for others to discover.', remix: 'Allow others to copy', remixHint: 'When public, others can copy and edit their own version.', editLater: 'You can change the name and sharing settings later.', ai: 'Create with AI', aiHint: 'Describe your idea to generate an editable watch face.', blankFooter: 'Create a blank project and open the editor.', aiFooter: 'Continue in the editor once generation finishes.', createdHint: 'Project created. Generate a design or continue editing.', continueEditing: 'Continue editing', cancel: 'Cancel', create: 'Create project', createAi: 'Create and generate', generate: 'Generate / Retry', required: 'Enter an application name.',
 })
-const suffix = customAlphabet('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', 6)
 const form = reactive<NewProjectOptions>({ name: '', appLanguage: 'eng', publiclyVisible: true, allowRemix: false, useAi: false })
 type Method = 'template' | 'ai' | 'blank' | 'import'
 const method = ref<Method | null>(null)
@@ -167,7 +166,7 @@ const canSubmit = computed(() => !busy.value && !!method.value && !!form.name.tr
 let resolveChoice: ((value: NewProjectOptions | null) => void) | undefined
 function show(): Promise<NewProjectOptions | null> {
   resolveChoice?.(null)
-  initialName = `App${suffix()}`
+  initialName = randomAppName()
   nameEdited.value = false
   Object.assign(form, { name: initialName, appLanguage: 'eng', publiclyVisible: true, allowRemix: false, useAi: false })
   chooseMethod(null); importingWrt.value = false

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { ElMessageBox } from 'element-plus'
 import { mount, flushPromises } from '@vue/test-utils'
 import { reactive } from 'vue'
 import { beforeEach, afterEach, it, expect, vi } from 'vitest'
@@ -44,8 +45,8 @@ it('keeps unknown components explicit and prompts before losing unsaved changes'
   await wrapper.findAll('.slot').find((b: any) => b.text().includes('third.party')).trigger('click')
   expect(wrapper.text()).toContain('原始绑定和参数会保留')
   await wrapper.get('select').setValue('off')
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
-  expect(mocks.leave()).toBe(false); expect(confirm).toHaveBeenCalledOnce()
+  const confirm = vi.spyOn(ElMessageBox, 'confirm').mockRejectedValue('close')
+  expect(await mocks.leave()).toBe(false); expect(confirm).toHaveBeenCalledOnce()
   await button('保存到本机').trigger('click'); await flushPromises()
   expect(mocks.leave()).toBe(true)
 })

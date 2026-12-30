@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { appleConfirm } from './appleConfirm'
 import { useElementSize } from '@vueuse/core'
 import QrcodeVue from 'qrcode.vue'
-import { QrCode, ChevronLeft, Undo2, Redo2, FolderOpen, CloudUpload, Copy, Download, PanelsTopLeft, SlidersHorizontal, FileUp } from 'lucide-vue-next'
+import { Pencil, QrCode, ChevronLeft, Undo2, Redo2, FolderOpen, CloudUpload, Copy, Download, PanelsTopLeft, SlidersHorizontal, FileUp } from 'lucide-vue-next'
 import FileDropZone from '@/components/common/FileDropZone.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
@@ -248,6 +249,11 @@ async function save(forWatch = false) {
       }
       if (account !== owner() || generation !== loadGeneration || snapshot.id !== design.value.id) return
     }
+    if (!forWatch && !cloudDirty.value && (!result.packageSync || synced)) {
+      cloudSaving.value = false
+      await router.replace('/apple-watch/designs')
+      return
+    }
     await router.replace({ path: `/apple-watch/${snapshot.template}`, query: { id: snapshot.id } })
     if (forWatch && account === owner() && snapshot.id === design.value.id && !cloudDirty.value) {
       if (synced) {
@@ -410,8 +416,8 @@ async function addPhotos(event: Event) {
   }
 }
 function confirmLeave() {
-  if (cloudSaving.value) return window.confirm('正在保存，离开后请在列表确认保存结果。仍要离开吗？')
-  if (ready.value && cloudDirty.value) return window.confirm('修改尚未保存到账户，确定离开吗？本地草稿会保留在当前浏览器。')
+  if (cloudSaving.value) return appleConfirm('正在保存，离开后请在列表确认保存结果。仍要离开吗？', '离开编辑器', '离开', '继续编辑')
+  if (ready.value && cloudDirty.value) return appleConfirm('修改尚未保存到账户，确定离开吗？本地草稿会保留在当前浏览器。', '离开编辑器', '离开', '继续编辑')
 }
 onBeforeRouteLeave(confirmLeave)
 onBeforeRouteUpdate((to) => {
@@ -437,10 +443,15 @@ onBeforeUnmount(() => {
   <main class="modular-editor">
     <header class="editor-header">
       <div class="heading">
-        <RouterLink to="/apple-watch/templates" class="back" aria-label="返回表盘模板"><ChevronLeft :size="19" /></RouterLink>
+        <RouterLink to="/apple-watch/designs" class="back" aria-label="返回我的设计"><ChevronLeft :size="19" /></RouterLink>
         <div>
-          <p class="eyebrow">APPLE WATCH / STUDIO</p>
-          <h1>
+          <p class="eyebrow">APPLE WATCH / STUDIO<template v-if="design.template === 'photos'"> / {{ template.name }}</template></p>
+          <label v-if="design.template === 'photos'" class="header-name">
+            <input v-model="design.name" aria-label="顶部设计名称" placeholder="设计名称" maxlength="40"
+              :disabled="!ready || cloudSaving || cloudLoading" @keydown.enter="($event.target as HTMLInputElement).blur()" />
+            <Pencil :size="15" aria-hidden="true" />
+          </label>
+          <h1 v-else>
             {{ template.name }}
             <span>系统模板</span>
           </h1>
@@ -537,7 +548,7 @@ onBeforeUnmount(() => {
           <p class="section-label"><SlidersHorizontal :size="16" />属性 / PROPERTIES</p>
           <h2>{{ selectedLabel }}</h2>
           <label>
-            设计名称
+            应用名称
             <input v-model="design.name" maxlength="40" />
           </label>
           <div v-if="selected" class="source-tag">{{ slotName(selected) }}</div>
@@ -704,6 +715,26 @@ select:focus-visible {
 .heading {
   flex: none;
   gap: 12px;
+}
+.header-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #626f81;
+  cursor: text;
+}
+.header-name input {
+  width: min(200px, 55vw);
+  padding: 2px 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #182337;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  text-overflow: ellipsis;
+}
+.header-name:hover input, .header-name input:focus {
+  border-color: #28afe0;
 }
 .back {
   display: grid;

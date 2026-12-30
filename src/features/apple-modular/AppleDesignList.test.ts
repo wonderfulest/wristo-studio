@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+import { ElMessageBox } from 'element-plus'
 import { mount, flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+vi.mock('@/stores/message', () => ({ useMessageStore: () => ({ success: vi.fn(), error: vi.fn() }) }))
 vi.mock('@/i18n', () => ({ useI18n: () => ({ locale: { value: 'zh' } }) }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 const mocks = vi.hoisted(() => ({ progress: vi.fn(), withdraw: vi.fn(), list: vi.fn(), delete: vi.fn(), user: null as any }))
@@ -50,9 +52,10 @@ it('paginates and resets page when searching', async () => {
 })
 it('requires confirmation and deletes using the displayed version', async () => {
   await mountList()
-  vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+  vi.spyOn(ElMessageBox, 'confirm').mockRejectedValueOnce('cancel').mockResolvedValueOnce('confirm' as Awaited<ReturnType<typeof ElMessageBox.confirm>>)
   const remove = wrapper.findAll('button').find((b) => b.text() === '删除')!
   await remove.trigger('click')
+  await flushPromises()
   expect(mocks.delete).not.toHaveBeenCalled()
   await remove.trigger('click')
   await flushPromises()
@@ -122,13 +125,38 @@ it('shows unsynced drafts only for their owner and omits saved copies', async ()
   expect(wrapper.text()).toContain('Other')
 })
 
+it('keeps the submission pending when the Studio confirmation is cancelled', async () => {
+  mocks.user.userInfo.roles = [{ roleCode: 'ROLE_DESIGNER' }]
+  mocks.progress.mockResolvedValue([{ ...row, status: 'pending', submissionId: 'ticket' }])
+  const confirm = vi.spyOn(ElMessageBox, 'confirm').mockRejectedValueOnce('cancel')
+  await mountList()
+  await wrapper.get('.review button').trigger('click')
+  await flushPromises()
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining(row.name), '撤回审核',
+    expect.objectContaining({ confirmButtonText: '撤回审核', cancelButtonText: '取消', type: 'warning' }))
+  expect(mocks.withdraw).not.toHaveBeenCalled()
+  expect(wrapper.get('.review button').attributes('disabled')).toBeUndefined()
+})
+
 it('withdraws the exact pending version and retains the prior live version', async () => {
   mocks.user.userInfo.roles = [{ roleCode: 'ROLE_DESIGNER' }]
   mocks.progress.mockResolvedValue([{ ...row, status: 'pending', submissionId: 'ticket', liveVersion: 2 }])
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  vi.spyOn(ElMessageBox, 'confirm').mockResolvedValue('confirm' as Awaited<ReturnType<typeof ElMessageBox.confirm>>)
   await mountList()
   expect(wrapper.text()).toContain('线上版本 v2')
   await wrapper.get('.review button').trigger('click')
   await flushPromises()
   expect(mocks.withdraw).toHaveBeenCalledWith('ticket')
+})
+
+it('confirms the saved app name and public nickname without asking for text', async () => {
+  mocks.user.userInfo = { id: 7, nickname: 'Ocean', roles: [{ roleCode: 'ROLE_DESIGNER' }] }
+  mocks.progress.mockResolvedValue([{ ...row, status: 'draft' }])
+  const confirm = vi.spyOn(ElMessageBox, 'confirm').mockRejectedValue('close')
+  const prompt = vi.spyOn(window, 'prompt')
+  await mountList()
+  await wrapper.get('.review button').trigger('click')
+  expect(confirm.mock.calls[0][0]).toEqual(expect.stringContaining(row.name))
+  expect(confirm.mock.calls[0][0]).toEqual(expect.stringContaining('Ocean'))
+  expect(prompt).not.toHaveBeenCalled()
 })

@@ -1,3 +1,4 @@
+import { randomAppName } from '../../utils/randomAppName'
 import { photoComplications } from './photoAppearance'
 import type { PhotoAppearance } from './photoAppearance'
 import { systemComplication, supportsPosition, type SystemComplicationID } from './systemComplications'
@@ -39,7 +40,7 @@ export function createDesign(template: TemplateID = 'modular'): ModularDesign {
     ...(template === 'photos' ? { photos: [] } : {}),
     id: crypto.randomUUID(),
     revision: crypto.randomUUID(),
-    name: `我的 ${appleTemplate(template).name}`,
+    name: randomAppName(),
     showDate: appleTemplate(template).date,
     slots: appleTemplate(template).slots.map(({ position }) => ({
       position,

@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import { appleConfirm } from './appleConfirm'
+import { ElButton, ElInput, ElAlert } from 'element-plus'
+import 'element-plus/theme-chalk/el-button.css'
+import 'element-plus/theme-chalk/el-input.css'
+import 'element-plus/theme-chalk/el-alert.css'
+import { useMessageStore } from '@/stores/message'
 import { useI18n } from '@/i18n'
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useUserStore } from '@/stores/user'
@@ -7,6 +13,10 @@ import AppleLocalDesigns from './AppleLocalDesigns.vue'
 import { appleTemplate } from './appleTemplates'
 const { locale } = useI18n()
 const zh = computed(() => locale.value.startsWith('zh'))
+const messages = useMessageStore()
+function confirmAction(message: string, action: string) {
+  return appleConfirm(message, action, action, zh.value ? '取消' : 'Cancel')
+}
 const user = useUserStore()
 const rows = ref<AppleDesignSummary[]>([])
 const page = ref(1)
@@ -30,12 +40,15 @@ async function review(row: AppleDesignSummary) {
   error.value = ''
   try {
     if (item.status === 'pending' && item.submissionId) {
-      if (!window.confirm(zh.value ? '确定撤回审核？' : 'Withdraw this submission?')) return
+      if (!await confirmAction(zh.value ? `确定撤回「${row.name}」的审核申请吗？` : `Withdraw “${row.name}” from review?`,
+        zh.value ? '撤回审核' : 'Withdraw') || current !== generation) return
       await appleDesignApi.withdraw(item.submissionId)
     } else {
-      const name = window.prompt(zh.value ? '请填写公开署名（最多 64 字）。确认后将生成安装包并提交审核。' : 'Public creator name (max 64 characters). Confirm to submit for review.')?.trim()
-      if (!name) return
-      if (name.length > 64) throw new Error(zh.value ? '署名过长' : 'Name too long')
+      const displayName = user.userInfo?.nickname?.trim().slice(0, 64) || (zh.value ? '匿名创作者' : 'Anonymous creator')
+      if (!await confirmAction(zh.value
+        ? `确定生成安装包并提交「${row.name}」审核？\n公开署名：${displayName}`
+        : `Build and submit “${row.name}” for review?\nPublic creator name: ${displayName}`,
+        zh.value ? '提交审核' : 'Submit for review') || current !== generation) return
       const [{ buildModularWatchface }, { renderModularPreview }, detail] = await Promise.all([
         import('./nativeModularPackage'), import('./modularPreview'), appleDesignApi.get(row.uid)
       ])
@@ -44,11 +57,13 @@ async function review(row: AppleDesignSummary) {
       if (current !== generation) return
       if (!await appleDesignApi.syncPackage(row.uid, row.version, bytes)) throw new Error('安装包同步失败')
       if (current !== generation) return
-      await appleDesignApi.submitReview(row.uid, row.version, name)
+      await appleDesignApi.submitReview(row.uid, row.version, displayName)
     }
-    if (current === generation) await refresh()
+    if (current !== generation) return
+    messages.success(item.status === 'pending' ? (zh.value ? '已撤回审核' : 'Submission withdrawn') : (zh.value ? '已提交审核' : 'Submitted for review'))
+    await refresh()
   } catch (e) {
-    if (current === generation) error.value = String(e)
+    if (current === generation) messages.error(e instanceof Error ? e.message : String(e))
   } finally {
     working.value = ''
   }
@@ -108,13 +123,21 @@ function changePage(delta: number) {
   void refresh()
 }
 async function remove(row: AppleDesignSummary) {
-  if (!window.confirm(zh.value ? `删除「${row.name}」？` : `Delete “${row.name}”?`)) return
+  if (working.value) return
+  const current = generation
+  working.value = row.uid
   try {
+    if (!await confirmAction(zh.value ? `确定删除「${row.name}」吗？` : `Delete “${row.name}”?`,
+      zh.value ? '删除设计' : 'Delete design') || current !== generation) return
     await appleDesignApi.delete(row.uid, row.version)
+    if (current !== generation) return
+    messages.success(zh.value ? '设计已删除' : 'Design deleted')
     if (rows.value.length === 1 && page.value > 1) page.value--
     await refresh()
   } catch (e) {
-    error.value = e instanceof Error ? e.message : '删除失败'
+    if (current === generation) messages.error(e instanceof Error ? e.message : (zh.value ? '删除失败' : 'Delete failed'))
+  } finally {
+    working.value = ''
   }
 }
 watch(
@@ -140,11 +163,11 @@ onBeforeUnmount(() => {
       <AppleLocalDesigns :zh="zh" />
     </header>
     <form @submit.prevent="refresh(true)">
-      <input v-model="search" maxlength="40" :placeholder="zh ? '搜索设计名称' : 'Search designs'" :aria-label="zh ? '搜索设计名称' : 'Search designs'" />
-      <button :disabled="busy">{{ zh ? '搜索' : 'Search' }}</button>
-      <button type="button" :disabled="busy" @click="refresh()">{{ zh ? '刷新' : 'Refresh' }}</button>
+      <ElInput style="max-width: 280px" clearable v-model="search" maxlength="40" :placeholder="zh ? '搜索设计名称' : 'Search designs'" :aria-label="zh ? '搜索设计名称' : 'Search designs'" />
+      <ElButton native-type="submit" type="primary" :disabled="busy">{{ zh ? '搜索' : 'Search' }}</ElButton>
+      <ElButton :disabled="busy" @click="refresh()">{{ zh ? '刷新' : 'Refresh' }}</ElButton>
     </form>
-    <p v-if="error" role="alert">{{ error }}</p>
+    <ElAlert v-if="error" type="error" show-icon :closable="false" :title="error" />
     <p v-if="busy" role="status">{{ zh ? '正在加载…' : 'Loading…' }}</p>
     <p v-else-if="!error && !rows.length">
       {{ search ? (zh ? '没有匹配的设计' : 'No matching designs') : zh ? '还没有保存到此账户的 Apple Watch 设计。' : 'No Apple Watch designs saved to this account yet.' }}
@@ -161,27 +184,27 @@ onBeforeUnmount(() => {
           <span v-if="reviews[row.uid].liveVersion">{{ zh ? '线上版本' : 'Live' }} v{{ reviews[row.uid].liveVersion }} · #{{ reviews[row.uid].productId }}</span>
           <span v-if="reviews[row.uid].status === 'offline'">{{ zh ? '编辑并保存新版本后可重新提审' : 'Save a new version to resubmit.' }}</span>
           <span v-if="reviews[row.uid].reason">{{ reviews[row.uid].reason }}</span>
-          <button v-if="['draft', 'pending', 'rejected'].includes(reviews[row.uid].status)" :disabled="!!working" @click="review(row)">
+          <ElButton type="primary" v-if="['draft', 'pending', 'rejected'].includes(reviews[row.uid].status)" :disabled="!!working" @click="review(row)">
             {{ working === row.uid ? '…' : reviews[row.uid].status === 'pending' ? (zh ? '撤回审核' : 'Withdraw') : (zh ? '提交审核' : 'Submit for review') }}
-          </button>
+          </ElButton>
         </section>
         <time>{{ new Date(row.updatedAt).toLocaleString() }}</time>
         <footer>
           <RouterLink v-if="reviews[row.uid]?.status !== 'pending'" :to="{ path: `/apple-watch/${row.template}`, query: { id: row.uid } }">{{ zh ? '继续编辑' : 'Continue editing' }}</RouterLink>
-          <button v-if="!reviews[row.uid] || ['draft', 'rejected'].includes(reviews[row.uid].status)" :disabled="!!working" @click="remove(row)">{{ zh ? '删除' : 'Delete' }}</button>
+          <ElButton type="danger" plain v-if="!reviews[row.uid] || ['draft', 'rejected'].includes(reviews[row.uid].status)" :disabled="!!working" @click="remove(row)">{{ zh ? '删除' : 'Delete' }}</ElButton>
         </footer>
       </article>
     </div>
     <nav v-if="total > 20" aria-label="分页">
-      <button :disabled="busy || page === 1" @click="changePage(-1)">{{ zh ? '上一页' : 'Previous' }}</button>
+      <ElButton :disabled="busy || page === 1" @click="changePage(-1)">{{ zh ? '上一页' : 'Previous' }}</ElButton>
       <span>{{ page }} / {{ Math.max(1, Math.ceil(total / 20)) }}</span>
-      <button :disabled="busy || page * 20 >= total" @click="changePage(1)">{{ zh ? '下一页' : 'Next' }}</button>
+      <ElButton :disabled="busy || page * 20 >= total" @click="changePage(1)">{{ zh ? '下一页' : 'Next' }}</ElButton>
     </nav>
   </main>
 </template>
 <style scoped>
 .review { display: grid; gap: 6px; margin: 12px 0; overflow-wrap: anywhere; }
-.review button { background: #176854; color: white; }
+.review .el-button { width: 100%; }
 
 .apple-design-list {
   padding: 28px;
@@ -209,22 +232,7 @@ h1 {
 a {
   color: var(--studio-text, #20272c);
 }
-input,
-button {
-  padding: 8px 12px;
-  border: 1px solid var(--studio-border, #dce1e7);
-  border-radius: 6px;
-  background: var(--studio-surface-raised, #fff);
-  color: inherit;
-  font: inherit;
-}
-button {
-  cursor: pointer;
-}
-button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
+.el-button + .el-button { margin-left: 0; }
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -297,7 +305,9 @@ footer a::after {
   position: absolute;
   inset: 0;
 }
+.review button,
 footer button {
+  z-index: 1;
   position: relative;
 }
 .placeholder {

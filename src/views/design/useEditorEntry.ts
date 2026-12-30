@@ -1,6 +1,6 @@
 import { createdOnboardingDesign, onboarding, setOnboardingOwner } from '@/features/onboarding/progress'
 import { onScopeDispose, ref, watch } from 'vue'
-import { customAlphabet } from 'nanoid'
+import { randomAppName } from '@/utils/randomAppName'
 import type { LocationQuery, RouteLocationRaw } from 'vue-router'
 import { designApi } from '@/api/wristo/design'
 import type { UnsavedDesign } from '@/engine/services/unsavedDesigns'
@@ -20,7 +20,6 @@ export interface NewProjectOptions {
   useAi: boolean
 }
 
-const randomNameSuffix = customAlphabet('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', 6)
 
 export function useEditorEntry(options: {
   route: { path: string; query: LocationQuery }
@@ -102,7 +101,7 @@ export function useEditorEntry(options: {
         await options.replace('/designs')
         return
       }
-      const name = settings?.name.trim() || `App${randomNameSuffix()}`
+      const name = settings?.name.trim() || randomAppName()
       const response = retryProject
         ? { code: 0, data: { designUid: retryProject.id }, msg: '' }
         : settings?.templateUid

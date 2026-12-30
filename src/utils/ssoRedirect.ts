@@ -37,6 +37,11 @@ export function cancelPendingSsoRedirect() {
 }
 
 export function getSsoRedirectUri() {
+  const origin = new URL(window.location.origin)
+  // PKCE state is scoped to the origin that started the login.
+  if (import.meta.env.DEV && ['localhost', '127.0.0.1'].includes(origin.hostname)) {
+    return new URL('/auth/callback', origin).toString()
+  }
   return import.meta.env.VITE_WRISTO_STUDIO_SSO_REDIRECT_URI
     || new URL('/auth/callback', window.location.origin).toString()
 }
