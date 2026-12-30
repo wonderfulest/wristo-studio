@@ -27,9 +27,11 @@ it('preserves imported local bitmap font build files when repackaging for upload
       const zip = await JSZip.loadAsync(await output.arrayBuffer())
       const manifest = JSON.parse(await zip.file('manifest.json')!.async('string'))
       const font = manifest.fonts.find((entry: any) => entry.slug === slug)
+      expect(font.fontScope).toBe('embedded')
       expect(font.buildFiles).toHaveLength(2)
       expect(await zip.file(font.buildFiles.find((entry: any) => entry.path.endsWith('.fnt')).path)!.async('string')).toBe(await descriptor.text())
       const imported = await readWrtDesignPackage(output)
+      expect(packageFonts.get(slug)?.fontScope).toBe('embedded')
       output = await buildWrtDesignPackage(imported.config)
     }
   } finally { URL.revokeObjectURL(descriptorUrl); URL.revokeObjectURL(atlasUrl) }

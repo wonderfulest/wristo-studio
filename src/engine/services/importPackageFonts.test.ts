@@ -114,3 +114,25 @@ it('rejects incomplete server registrations even when the WRT has a local source
   vi.mocked(getFontBySlug).mockResolvedValue({ data: { slug: 'broken', bitmapPreviewDescriptorUrl: 'a.fnt' } } as any)
   await expect(importPackageFonts({})).rejects.toThrow('Font registration failed: broken')
 })
+
+it('keeps embedded fonts private and resolves public fonts by slug', async () => {
+  const local = { ...font('shared'), fontScope: 'embedded' }
+  packageFonts.set('shared', local)
+  packageFonts.set('catalog', { ...font('catalog'), fontScope: 'public' })
+  vi.mocked(getFontBySlug).mockResolvedValue({ data: { ...font('catalog'), id: 42 } } as any)
+  await importPackageFonts({ fontFamily: 'shared', iconFont: 'catalog' })
+  expect(getFontBySlug).toHaveBeenCalledTimes(1)
+  expect(getFontBySlug).toHaveBeenCalledWith('catalog', { allowMissing: true })
+  expect(packageFonts.get('shared')).toBe(local)
+  expect(packageFonts.get('catalog')).toMatchObject({ id: 42, fontScope: 'public' })
+  expect(uploadFontFile).not.toHaveBeenCalled()
+})
+
+it('keeps a missing public font as a bundled fallback without uploading', async () => {
+  const fallback = { ...font('missing'), fontScope: 'public' }
+  packageFonts.set('missing', fallback)
+  vi.mocked(getFontBySlug).mockResolvedValue({ data: null } as any)
+  await importPackageFonts({ fontFamily: 'missing' })
+  expect(packageFonts.get('missing')).toBe(fallback)
+  expect(uploadFontFile).not.toHaveBeenCalled()
+})

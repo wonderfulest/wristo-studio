@@ -13,14 +13,27 @@ export async function importPackageFonts(config: unknown, isCurrent = () => true
     // Older WRT archives used `icon`; the upload API accepts `icon_font`.
     const packaged = sourceFont.type === 'icon' ? { ...sourceFont, type: 'icon_font' } : sourceFont
     checkCurrent()
+    if (packaged.fontScope === 'embedded') {
+      replacements.set(slug, packaged)
+      continue
+    }
     let remote: DesignFontVO | undefined
     try {
       remote = (await getFontBySlug(slug, { allowMissing: true })).data
     } catch (error: any) {
       // Axios code is ERR_BAD_REQUEST for HTTP 404; the HTTP response takes precedence.
+      if (packaged.fontScope === 'public' && error?.request && !error.response) {
+        replacements.set(slug, packaged)
+        continue
+      }
       if (Number(error?.response?.status ?? error?.code) !== 404) throw error
     }
     checkCurrent()
+    if (!remote && packaged.fontScope === 'public') {
+      // Keep the bundled fallback without publishing a new library entry.
+      replacements.set(slug, packaged)
+      continue
+    }
     if (!remote) {
       const url = packaged.ttfFile?.url
       if (!url) throw new Error(`Missing source file for font: ${slug}`)
@@ -41,9 +54,13 @@ export async function importPackageFonts(config: unknown, isCurrent = () => true
     if (!remote?.slug || (!remote.ttfFile?.url && !hasBitmap)) {
       throw new Error(`Font registration failed: ${slug}`)
     }
+    if (packageFonts.get(canonicalFontSlug(remote.slug))?.fontScope === 'embedded') {
+      throw new Error(`Font registration conflicts with embedded font: ${remote.slug}`)
+    }
     replacements.set(slug, {
       ...packaged,
       ...remote,
+      fontScope: 'public',
       ttfFile: remote.ttfFile?.url ? remote.ttfFile : packaged.ttfFile,
     })
   }

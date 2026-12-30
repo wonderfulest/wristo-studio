@@ -91,6 +91,7 @@ type ManifestAsset = {
 }
 
 type ManifestFontAsset = {
+  fontScope?: import('@/types/font').FontScope
   sha256?: string
   buildPath?: string
   buildFiles?: Array<{ path: string; sha256: string }>
@@ -752,6 +753,7 @@ const addFontAssetToBundle = async (
   try {
     const cached = packageFonts.get(canonicalFontSlug(slug))
     const font = cached || (await getFontBySlug(slug)).data
+    const scope = font?.fontScope ?? (font?.status === 'local' || slug.startsWith('local-') ? 'embedded' : 'public')
     const source = font?.ttfFile?.url
     if (!font || (!source && !font.bitmapPreviewDescriptorUrl)) {
       throw new Error(`Missing font file: ${slug}`)
@@ -786,7 +788,7 @@ const addFontAssetToBundle = async (
     const buildPath = `fonts/bitmaps/${safeSlug}`
     const buildFiles: Array<{ path: string; sha256: string }> = []
     // Imported local bitmap fonts still need their build files when re-exported.
-    if (manifest.selfContained && (packageFontBuildFiles.has(slug) || !slug.startsWith('local-'))) {
+    if (manifest.selfContained && (packageFontBuildFiles.has(slug) || scope === 'public')) {
       let files = packageFontBuildFiles.get(slug)
       if (!files) {
         const fontZip = await JSZip.loadAsync(await (await fetchBlob(`https://cdn.wristo.io/font-bitmaps/${encodeURIComponent(slug)}/${encodeURIComponent(slug)}.zip`)).arrayBuffer())
@@ -808,7 +810,10 @@ const addFontAssetToBundle = async (
       throw sourceFetchError || new Error(`Missing font file: ${slug}`)
     }
 
+    const metadata = { ...font, ttfFile: undefined }
+    delete metadata.fontScope
     manifest.fonts?.push({
+      fontScope: scope,
       slug,
       path: blob ? path : undefined,
       buildPath: manifest.selfContained && buildFiles.length ? buildPath : undefined,
@@ -817,7 +822,7 @@ const addFontAssetToBundle = async (
       mimeType: blob ? blob.type || getMimeTypeForFormat(format!) : undefined,
       sourceUrl: source,
       sha256: blob ? await sha256Hex(blob) : undefined,
-      metadata: { ...font, ttfFile: undefined },
+      metadata,
     })
   } catch (error: any) {
     manifest.failures?.push({
@@ -1370,7 +1375,7 @@ export async function restoreDesignAssetBundleFromZip(
         restoredDesignAssetUrls.add(url)
         ttfFile = { url }
       }
-      const metadata = { ...font.metadata, slug: font.slug, ttfFile }
+      const metadata = { ...font.metadata, fontScope: font.fontScope, slug: font.slug, ttfFile }
       restoreElementAssetUrls(metadata)
       await restoreLegacyIconPreviews(zip, font, metadata)
       packageFonts.set(canonicalFontSlug(font.slug), metadata as any)
@@ -1507,6 +1512,14 @@ export async function readWrtDesignPackage(file: File, onProgress?: (progress: W
   const manifest = await parseManifest(zip)
   if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
     throw new WrtDesignPackageError('invalid-manifest', 'Missing or invalid manifest.json')
+  }
+  const seenFonts = new Set<string>()
+  for (const font of manifest.fonts || []) {
+    const key = canonicalFontSlug(font.slug)
+    if (seenFonts.has(key) || (font.fontScope !== undefined && !['embedded', 'public'].includes(font.fontScope))) {
+      throw new WrtDesignPackageError('invalid-manifest', `Invalid or duplicate font: ${font.slug}`)
+    }
+    seenFonts.add(key)
   }
   if (!manifest.design || typeof manifest.design !== 'object' || Array.isArray(manifest.design)) {
     throw new WrtDesignPackageError('invalid-manifest', 'Manifest is missing a valid design entry')

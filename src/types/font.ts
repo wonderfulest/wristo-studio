@@ -16,7 +16,10 @@ export interface FileVO {
 }
 
 // 字体 VO
+export type FontScope = 'embedded' | 'public'
+
 export interface DesignFontVO {
+  fontScope?: FontScope
   id: number
   fullName: string
   postscriptName: string

@@ -66,6 +66,8 @@ describe('Studio toolbar actions', () => {
   it('advances the guide and returns to designs', async () => {
     startOnboarding('existing'); onboarding.progress.step = 'save'
     const { wrapper, router } = await setup()
+    expect(wrapper.findAll('.studio-tools .save-button')).toHaveLength(1)
+    expect(wrapper.find('.studio-tools .install-button').exists()).toBe(false)
     await wrapper.get('.save-button').trigger('click'); await flushPromises()
     expect(onboarding.progress.step).toBe('detail')
     expect(router.currentRoute.value.fullPath).toBe('/designs')

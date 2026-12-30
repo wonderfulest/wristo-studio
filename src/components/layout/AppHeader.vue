@@ -31,18 +31,12 @@
     <div class="studio-tools">
       <DeviceDisplay ref="deviceDisplay" />
       <button type="button" data-onboarding="save" class="save-button" :disabled="busy || !editorReady" @click="confirmOpenDesignsList">{{ t('common.save') }}</button>
-      <button type="button" class="install-button" data-onboarding="open-install" :disabled="busy || !editorReady" :title="t('install.title')" @click="openInstall">
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="5" y="5" width="14" height="14" rx="4"/><path d="m8 5 1-3h6l1 3M8 19l1 3h6l1-3M12 8v7m-3-3 3 3 3-3"/>
-        </svg>
-        <span>{{ t(installPhase === 'waiting' ? 'install.building' : installPhase === 'ready' ? 'install.download' : 'install.title') }}</span>
-      </button>
       <div class="preferences"><ThemeSwitcher /><LanguageSwitcher /></div>
       <UserMenu />
     </div>
   </header>
   <InstallWatchDialog v-if="installMounted" v-model="installVisible" :design-uid="baseStore.id" :name="watchFaceName" :save="saveDesign"
-    @select-device="deviceDisplay?.openSelector()" @phase="installPhase = $event" />
+    @select-device="deviceDisplay?.openSelector()" />
   <el-dialog v-model="designerDialogVisible" :title="t('dialog.confirm')" width="min(440px, 92vw)" append-to-body>
     <p>{{ t('studioMenu.newConfirm') }}</p>
     <template #footer>
@@ -85,7 +79,6 @@ const InstallWatchDialog = defineAsyncComponent(() => import('@/features/prg-ins
 const deviceDisplay = ref()
 const installMounted = ref(false)
 const installVisible = ref(false)
-const installPhase = ref('')
 const openInstall = () => {
   if (!editorReady.value || busy.value) return
   installMounted.value = true
@@ -187,9 +180,7 @@ const openPrgInstallerGuide = () => {
 .document-name:focus-within { border-color: var(--studio-primary); }
 .document-name svg { width: 13px; height: 13px; color: var(--studio-text-subtle); flex-shrink: 0; }
 .studio-tools { gap: 8px; flex-shrink: 0; }
-.install-button, .save-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 5px; padding: 0 12px; height: 34px; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; white-space: nowrap; }
-.install-button { color: var(--studio-bg); background: var(--el-color-primary); border: 1px solid var(--el-color-primary); }
-.install-button:hover:not(:disabled) { background: var(--el-color-primary-dark-2); }
+.save-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 5px; padding: 0 12px; height: 34px; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; white-space: nowrap; }
 .save-button { color: var(--studio-text); background: transparent; border: 1px solid var(--studio-border); }
 button:disabled { opacity: 0.4; cursor: not-allowed; }
 button:focus-visible { outline: 2px solid var(--studio-primary); outline-offset: 2px; }
@@ -204,7 +195,6 @@ button:focus-visible { outline: 2px solid var(--studio-primary); outline-offset:
 .shortcut { margin-left: auto; padding-left: 30px; color: var(--studio-text-subtle); font-size: 12px; }
 .workspace-confirm-footer { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 @media (max-width: 1250px) { .studio-header { gap: 12px; padding: 0 10px; } .studio-leading { gap: 8px; } .brand span { display: none; } .studio-tools :deep(.device-name) { max-width: 100px; } }
-@media (max-width: 1060px) { .install-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .install-button { padding: 0 8px; } }
 @media (max-width: 1000px) { .studio-header { gap: 8px; } .history-actions, .preferences { display: none; } .studio-tools { gap: 5px; } .studio-tools :deep(.device-name) { display: none; } }
 @media (max-width: 720px) { .studio-header { overflow-x: auto; } .studio-document { min-width: 110px; } }
 </style>

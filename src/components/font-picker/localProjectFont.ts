@@ -12,6 +12,7 @@ export async function createLocalProjectFont(
   const hash = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('')
   const family = info.family || info.fullName || file.name.replace(/\.(ttf|otf)$/i, '')
   return {
+    fontScope: 'embedded',
     id: 0,
     slug: `local-${hash}`,
     fullName: info.fullName || family,
