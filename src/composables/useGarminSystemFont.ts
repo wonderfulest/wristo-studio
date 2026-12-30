@@ -1,3 +1,4 @@
+import { isFontCompatibleWithDateLanguage } from '@/utils/dateFontCompatibility'
 import { resolvePreviewFontFamily } from '@/utils/contentFontFallback'
 import { useFontStore } from '@/stores/fontStore'
 import { useCanvasStore } from '@/stores/canvasStore'
@@ -36,13 +37,13 @@ const requestPreviewRender = (object: any): void => {
 
 export const resolveCurrentElementPreviewFont = (config: TextFontPreviewConfig, content: unknown = ''): ResolvedTextPreviewFont => {
   const slug = String(config.fontFamily || 'sans-serif')
-  const base: ResolvedTextPreviewFont = {
-    fontFamily: resolvePreviewFontFamily(content, slug),
-    fontSize: config.fontSize
-  }
   // Design loading replaces package metadata with the current library font;
   // only references missing from the library retain embedded previews.
   const font = packageFonts.get(canonicalFontSlug(slug)) || useFontStore().serverFonts.get(canonicalFontSlug(slug))
+  const base: ResolvedTextPreviewFont = {
+    fontFamily: isFontCompatibleWithDateLanguage(font, 'zh') ? slug : resolvePreviewFontFamily(content, slug),
+    fontSize: config.fontSize
+  }
   const preview = recipeToFabricProps(font?.bitmapRecipe, config.fontSize, config.fill)
   const previewSize = Number(font?.bitmapPreviewSize)
   const legacyPreviewAssets = font?.bitmapPreviewDescriptorUrl

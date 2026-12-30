@@ -17,6 +17,16 @@ describe('resolveCurrentElementPreviewFont', () => {
     packageFonts.clear()
   })
 
+  it.each(['12月30日', '周三', '冬月廿二'])('uses a selected Chinese font for %s', (text) => {
+    const config = { fontFamily: 'west-cn', fontSize: 16 }
+    const font = { slug: 'west-cn', type: 'text_font', language: 'zh' } as any
+    packageFonts.set(font.slug, font)
+    expect(resolveCurrentElementPreviewFont(config, text)).toMatchObject(config)
+    packageFonts.clear()
+    useFontStore().serverFonts.set(font.slug, font)
+    expect(resolveCurrentElementPreviewFont(config, text)).toMatchObject(config)
+  })
+
   it('keeps packaged icon previews when the catalog returns only the registered source font', () => {
     const slug = 'asset-imported-icon'
     packageFonts.set(slug, {
