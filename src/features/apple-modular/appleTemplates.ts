@@ -26,6 +26,25 @@ const subdials = [
   s('subdialRight', 'subdial right', 'circular', [190, 149, 70, 70]),
   s('subdialBottom', 'subdial bottom', 'circular', [119, 220, 70, 70])
 ]
+// Meridian's light style follows the rounded display edge. Use the same
+// coordinates in the editor and the exported snapshot.
+export const meridianTicks = Array.from({ length: 72 }, (_, i) => {
+  const hour = i >= 60
+  const angle = ((hour ? (i - 60) * 5 : i) * Math.PI) / 30
+  const dx = Math.sin(angle)
+  const dy = -Math.cos(angle)
+  const u = Math.abs(dx)
+  const v = Math.abs(dy)
+  let edge = Math.min(150 / u, 180 / v)
+  // Use a 60 pt corner arc when the ray misses both straight edges.
+  if (edge * u > 90 && edge * v > 120) {
+    const projection = 90 * u + 120 * v
+    edge = projection + Math.sqrt(Math.max(0, projection ** 2 - 90 ** 2 - 120 ** 2 + 60 ** 2))
+  }
+  const start = hour ? edge - 17 : edge
+  const end = hour ? Math.max(121, edge - 40) : edge - 10
+  return { hour, x1: 154 + dx * start, y1: 184 + dy * start, x2: 154 + dx * end, y2: 184 + dy * end }
+})
 const corners = [
   s('topLeft', 'top left', 'corner', [17, 22, 62, 62]),
   s('topRight', 'top right', 'corner', [229, 22, 62, 62]),
@@ -98,8 +117,14 @@ export const appleTemplates: AppleTemplate[] = [
     compatibility: '设备支持情况以 Watch App 为准',
     clock: 'analog',
     date: false,
+    light: true,
     dial: [154, 184, 145],
-    slots: subdials
+    slots: [
+      s('subdialTop', 'subdial top', 'circular', [119, 67, 70, 70]),
+      s('subdialLeft', 'subdial left', 'circular', [37, 149, 70, 70]),
+      s('subdialRight', 'subdial right', 'circular', [201, 149, 70, 70]),
+      s('subdialBottom', 'subdial bottom', 'circular', [119, 231, 70, 70])
+    ]
   },
   {
     id: 'modular-duo',

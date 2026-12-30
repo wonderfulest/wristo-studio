@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 vi.mock('@/stores/message', () => ({ useMessageStore: () => ({ success: vi.fn(), error: vi.fn() }) }))
 vi.mock('@/i18n', () => ({ useI18n: () => ({ locale: { value: 'zh' } }) }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
-const mocks = vi.hoisted(() => ({ progress: vi.fn(), withdraw: vi.fn(), list: vi.fn(), delete: vi.fn(), user: null as any }))
+const mocks = vi.hoisted(() => ({ progress: vi.fn(), withdraw: vi.fn(), publish: vi.fn(), list: vi.fn(), delete: vi.fn(), user: null as any }))
 vi.mock('./appleDesignApi', () => ({ appleDesignApi: mocks }))
 vi.mock('@/stores/user', async () => {
   const { reactive } = await import('vue')
@@ -159,4 +159,47 @@ it('confirms the saved app name and public nickname without asking for text', as
   expect(confirm.mock.calls[0][0]).toEqual(expect.stringContaining(row.name))
   expect(confirm.mock.calls[0][0]).toEqual(expect.stringContaining('Ocean'))
   expect(prompt).not.toHaveBeenCalled()
+})
+
+it('publishes only the approved revision after confirmation and reads back the live offer', async () => {
+  mocks.user.userInfo.roles = [{ roleCode: 'ROLE_DESIGNER' }]
+  const approved = { ...row, status: 'approved', productId: '100001', reviewHash: 'a'.repeat(64), catalogVisible: true, accessType: 'FREE' }
+  mocks.progress.mockResolvedValueOnce([approved]).mockResolvedValue([{ ...approved, status: 'online', offerId: 57, liveVersion: 3 }])
+  mocks.publish.mockResolvedValue({ offerId: 57, catalogVisible: true })
+  const confirm = vi.spyOn(ElMessageBox, 'confirm').mockRejectedValueOnce('cancel')
+    .mockResolvedValueOnce('confirm' as Awaited<ReturnType<typeof ElMessageBox.confirm>>)
+  await mountList()
+  const button = wrapper.get('.review button')
+  expect(button.text()).toBe('发布上线')
+  await button.trigger('click')
+  await flushPromises()
+  expect(confirm.mock.calls[0][0]).toContain(row.name)
+  expect(mocks.publish).not.toHaveBeenCalled()
+  await button.trigger('click')
+  await flushPromises()
+  expect(mocks.publish).toHaveBeenCalledWith(row.uid, 3, '100001', 'a'.repeat(64))
+  expect(wrapper.text()).toContain('已上线')
+  expect(wrapper.text()).toContain('#57')
+  expect(wrapper.find('.review button').exists()).toBe(false)
+})
+
+it('distinguishes a release behind the closed Apple Watch entry from a visible one', async () => {
+  mocks.user.userInfo.roles = [{ roleCode: 'ROLE_DESIGNER' }]
+  mocks.progress.mockResolvedValue([{ ...row, status: 'online', productId: '100001', offerId: 57, liveVersion: 3, catalogVisible: false }])
+  await mountList()
+  expect(wrapper.text()).toContain('入口未开放')
+  expect(wrapper.text()).not.toContain('已上线')
+})
+
+it('refreshes after a stale review without replaying the publication', async () => {
+  mocks.user.userInfo.roles = [{ roleCode: 'ROLE_DESIGNER' }]
+  mocks.progress.mockResolvedValueOnce([{ ...row, status: 'approved', productId: '100001', reviewHash: 'a'.repeat(64) }])
+    .mockResolvedValue([{ ...row, status: 'testing' }])
+  mocks.publish.mockRejectedValueOnce(new Error('审核已变更'))
+  vi.spyOn(ElMessageBox, 'confirm').mockResolvedValueOnce('confirm' as Awaited<ReturnType<typeof ElMessageBox.confirm>>)
+  await mountList()
+  await wrapper.get('.review button').trigger('click')
+  await flushPromises()
+  expect(wrapper.text()).toContain('设备验收中')
+  expect(wrapper.find('.review button').exists()).toBe(false)
 })

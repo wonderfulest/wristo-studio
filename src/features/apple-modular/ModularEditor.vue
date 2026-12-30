@@ -306,9 +306,7 @@ async function download() {
     const bytes = await buildModularWatchface(exported, await renderModularPreview(exported))
     downloadBlob(new Blob([bytes as BlobPart], { type: 'application/vnd.apple.watchface' }), `${template.value.name}-${exported.id}.watchface`)
     message.value =
-      hasCustom.value && design.value.template !== 'modular'
-        ? '开发包已导出。当前 Wristo iPhone App 尚不支持这些新增模板的自定义组件同步，请保留设计文件；原生安装仍待验证。'
-        : hasCustom.value
+      hasCustom.value
           ? '已导出。请在 Wristo iPhone App 的 Studio Modular 中导入，等待手表同步后添加表盘。'
           : '已导出。请在 iPhone 上打开文件添加表盘。'
   } catch (e) {
@@ -518,7 +516,7 @@ onBeforeUnmount(() => {
               显示系统日期
             </label>
             <p class="muted">系统时间、布局和字体由 watchOS 管理。</p>
-            <p v-if="design.template !== 'modular'" class="muted">新增模板导出为开发包，原生安装待验证；当前 iPhone App 尚不支持新增模板的自定义组件同步。</p>
+            <p v-if="design.template === 'x-large'" class="muted">X-Large 请选择系统组件，或关闭此位置。</p>
           </div>
           <FileDropZone :disabled="importingDesign"><label class="import">
             <FileUp :size="16" /> 导入 .watchface
@@ -590,9 +588,7 @@ onBeforeUnmount(() => {
               {{
                 slot.kind === 'progress'
                   ? '手动设置的静态进度，不代表实时健康数据。'
-                  : design.template === 'modular'
-                    ? '自定义内容通过 Wristo App 同步到手表。'
-                    : '自定义内容可保存与回导；新增模板的 App 同步尚未支持。'
+                  : '自定义内容通过 Wristo App 同步到手表，需安装 Wristo 手表端。'
               }}
             </p>
           </template>
@@ -611,7 +607,7 @@ onBeforeUnmount(() => {
           <p v-else-if="selected" class="muted">导出后此位置保持空白。点击下方组件可重新添加。</p>
         </aside>
       </div>
-      <ComplicationPicker v-if="selected && slot" :label="selectedLabel" :family="selectedFamily" :selected="slot.source === 'system' ? slot.systemId! : slot.source === 'wristo' ? 'custom' : 'off'" :options="compatibleOptions" custom @choose="value => { if (value !== 'original') choose(value === 'custom' || value === 'off' ? value : systemComplication(value)!) }" />
+      <ComplicationPicker v-if="selected && slot" :label="selectedLabel" :family="selectedFamily" :selected="slot.source === 'system' ? slot.systemId! : slot.source === 'wristo' ? 'custom' : 'off'" :options="compatibleOptions" :custom="selectedFamily !== 'extraLarge'" @choose="value => { if (value !== 'original') choose(value === 'custom' || value === 'off' ? value : systemComplication(value)!) }" />
     </fieldset>
     <footer>
       <span class="status" role="status">{{ message || (cloudDirty ? '有未保存到账户的修改 · 本地草稿自动保存' : '已保存到账户') }}</span>

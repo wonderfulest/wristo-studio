@@ -32,6 +32,35 @@ const labels = {
   online: ['已上线', 'Live'], offline: ['已下线', 'Offline']
 }
 const working = ref('')
+async function publish(row: AppleDesignSummary) {
+  const item = reviews.value[row.uid]
+  if (working.value || !creator.value || item?.status !== 'approved' || item.version !== row.version ||
+    !item.productId || !item.reviewHash) return
+  const current = generation
+  working.value = row.uid
+  try {
+    const policy = item.accessType === 'PREMIUM' ? 'Wristo Premium' : zh.value ? '免费' : 'Free'
+    const action = zh.value ? '发布上线' : 'Publish'
+    const target = '“' + row.name + '” v' + row.version + ' · ' + policy
+    const prompt = zh.value ? `确认将 ${target} 发布到 Wristo 的 Apple Watch 目录？` : `Publish ${target} to the Wristo Apple Watch catalog?`
+    const visibility = item.catalogVisible === false
+      ? zh.value ? '入口尚未开放，开放后用户才能看到。' : 'Users will see it once the catalog opens.'
+      : ''
+    if (!await confirmAction(prompt + visibility, action) || current !== generation || !creator.value) return
+    try {
+      const result = await appleDesignApi.publish(row.uid, row.version, item.productId, item.reviewHash)
+      if (current !== generation) return
+      messages.success(result.catalogVisible
+        ? zh.value ? '已发布到 Apple Watch 目录' : 'Published to the Apple Watch catalog'
+        : zh.value ? '已发布，等待开放 Apple Watch 入口' : 'Published. Waiting for the Apple Watch catalog to open.')
+    } catch (error) {
+      if (current === generation) messages.error(error instanceof Error ? error.message : (zh.value ? '发布未确认，请核对最新状态' : 'Check the latest publication status.'))
+    }
+    if (current === generation) await refresh()
+  } finally {
+    working.value = ''
+  }
+}
 async function review(row: AppleDesignSummary) {
   const item = reviews.value[row.uid]
   const current = generation
@@ -180,8 +209,15 @@ onBeforeUnmount(() => {
         <h2>{{ row.name }}</h2>
         <p>{{ appleTemplate(row.template).name }}</p>
         <section v-if="reviews[row.uid]" class="review">
-          <strong>v{{ row.version }} · {{ labels[reviews[row.uid].status][zh ? 0 : 1] }}</strong>
-          <span v-if="reviews[row.uid].liveVersion">{{ zh ? '线上版本' : 'Live' }} v{{ reviews[row.uid].liveVersion }} · #{{ reviews[row.uid].productId }}</span>
+          <strong>v{{ row.version }} · {{ reviews[row.uid].status === 'online' && reviews[row.uid].catalogVisible === false
+            ? (zh ? '已发布，入口未开放' : 'Published · Catalog closed') : labels[reviews[row.uid].status][zh ? 0 : 1] }}</strong>
+          <span v-if="reviews[row.uid].liveVersion">{{ reviews[row.uid].catalogVisible === false ? (zh ? '已发布版本' : 'Published') : (zh ? '线上版本' : 'Live') }} v{{ reviews[row.uid].liveVersion }} · #{{ reviews[row.uid].offerId ?? reviews[row.uid].productId }}</span>
+          <template v-if="reviews[row.uid].status === 'approved'">
+            <ElButton v-if="reviews[row.uid].reviewHash && reviews[row.uid].productId" type="primary" :disabled="!!working" @click="publish(row)">
+              {{ working === row.uid ? '…' : (zh ? '发布上线' : 'Publish') }}
+            </ElButton>
+            <span v-else>{{ zh ? 'Apple Watch 发布暂不可用，请联系运营人员。' : 'Apple Watch publishing is unavailable. Contact the catalog team.' }}</span>
+          </template>
           <span v-if="reviews[row.uid].status === 'offline'">{{ zh ? '编辑并保存新版本后可重新提审' : 'Save a new version to resubmit.' }}</span>
           <span v-if="reviews[row.uid].reason">{{ reviews[row.uid].reason }}</span>
           <ElButton type="primary" v-if="['draft', 'pending', 'rejected'].includes(reviews[row.uid].status)" :disabled="!!working" @click="review(row)">

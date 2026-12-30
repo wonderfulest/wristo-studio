@@ -40,6 +40,10 @@ export interface ReviewProgress {
   submissionId?: string
   productId?: string
   liveVersion?: number
+  reviewHash?: string
+  offerId?: number
+  catalogVisible?: boolean
+  accessType?: 'FREE' | 'PREMIUM'
 }
 const reviews = '/iwatch/account/submissions'
 export const appleDesignApi = {
@@ -47,6 +51,11 @@ export const appleDesignApi = {
   submitReview: (uid: string, version: number, displayName: string) =>
     data<boolean>(instance.post(reviews, { uid, version, displayName })),
   withdraw: (id: string) => data<boolean>(instance.post(reviews + '/' + encodeURIComponent(id) + '/withdraw'), '审核状态已变更，请刷新'),
+  publish: (uid: string, version: number, productId: string, reviewHash: string) =>
+    data<{ offerId: number; catalogVisible: boolean }>(
+      instance.post(reviews + '/publish', { uid, version, productId, reviewHash }, { timeout: 120000 }),
+      '设计或审核已变更，请核对最新状态后再发布。'
+    ),
   list: (page = 1, name = '') => data<AppleDesignPage>(instance.get(path, { params: { page, size: 20, name } })),
   get: (uid: string) => data<AppleDesignDetail>(instance.get(`${path}/${encodeURIComponent(uid)}`)),
   save: (config: ModularDesign, expectedVersion: number, cover?: string) =>

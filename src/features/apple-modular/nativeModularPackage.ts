@@ -6,20 +6,21 @@ import { nativeSystemComplication } from './systemComplications'
 import { binaryPlist, PlistUID as UID } from './binaryPlist'
 import { labels, validateDesign, type ModularDesign, type Position } from './modularDesign'
 
-export const watchBundle = 'com.wristo.iwatch.watchkitapp'
-export const widgetExtension = watchBundle + '.countdown'
+export const watchBundle = 'io.wristo.garmin.watchkitapp'
+export const widgetExtension = watchBundle + '.widgets'
+const legacyBundle = 'com.wristo.iwatch.watchkitapp'
 export const nativePositions: Partial<Record<Position, string>> = { topLeft: 'top left', center: 'center', bottomLeft: 'bottom left', bottomCenter: 'bottom center', bottomRight: 'bottom right' }
 
 /** Schema sourced from a system share on iOS/watchOS 26.5 (2026-12-06).
  * Entity value shape is taken from WidgetKit's generated recommendations for ModularIntent.
  * This is a development export, not a claim of real-device compatibility.
  */
-export function modularIntent(design: ModularDesign, position: Position): Uint8Array {
+function modularIntent(design: ModularDesign, position: Position, bundle: string, extension: string): Uint8Array {
   const objects: any[] = [
     '$null',
     {},
-    watchBundle,
-    widgetExtension,
+    bundle,
+    extension,
     'ModularIntent',
     {},
     { $classname: 'NSDictionary', $classes: ['NSDictionary', 'NSObject'] },
@@ -49,7 +50,20 @@ export function modularIntent(design: ModularDesign, position: Position): Uint8A
 function base64(bytes: Uint8Array): string {
   return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''))
 }
+// Verified from native shares, including 图文 (0c9835cb51fd) and 模块
+// (959a3414fe9d). Never infer App Store IDs from a label or widget name.
+const systemAppItems: Record<string, number> = {
+  'com.apple.ActivityMonitorApp': 1208224953,
+  'com.apple.weather.watchapp': 1069513131,
+  'com.apple.NanoWorldClock': 1584215960,
+  'com.apple.NanoCalendar': 1108185179,
+  'com.apple.NanoReminders': 1108187841,
+  'com.apple.private.NanoTimer': 1459550020
+}
 export function nativeModularDocuments(design: ModularDesign) {
+  return documents(design, watchBundle, widgetExtension)
+}
+function documents(design: ModularDesign, bundle: string, extension: string, includeSystemItems = true) {
   design = validateDesign(design)
   const hasDate = design.template === 'modular' && design.showDate
   const complications: Record<string, unknown> = hasDate ? { date: { app: 'date', 'date style': 'weekday and day' } } : {}
@@ -64,16 +78,17 @@ export function nativeModularDocuments(design: ModularDesign) {
       complications[key] = item.binding
       bundleIDs[key.replace(/ /g, '-')] = item.bundleID
       names[key.replace(/ /g, '-')] = slot.systemId!
-      if (item.itemID) itemIDs[key.replace(/ /g, '-')] = item.itemID
+      const itemID = item.itemID ?? (includeSystemItems ? systemAppItems[item.bundleID] : undefined)
+      if (itemID) itemIDs[key.replace(/ /g, '-')] = itemID
       continue
     }
     complications[key] = {
-      app: watchBundle,
-      extension: watchBundle,
+      app: bundle,
+      extension: bundle,
       type: 56,
-      descriptor: { kind: 'WristoModular', containerBundleIdentifier: watchBundle, extensionBundleIdentifier: widgetExtension, intent: base64(modularIntent(design, position)) }
+      descriptor: { kind: 'WristoModular', containerBundleIdentifier: bundle, extensionBundleIdentifier: extension, intent: base64(modularIntent(design, position, bundle, extension)) }
     }
-    bundleIDs[key.replace(/ /g, '-')] = watchBundle
+    bundleIDs[key.replace(/ /g, '-')] = bundle
     names[key.replace(/ /g, '-')] = `Wristo Studio · ${labels[position]}`
   }
   if (design.template === 'photos') {
@@ -86,16 +101,19 @@ export function nativeModularDocuments(design: ModularDesign) {
       complications[key] = item.binding
       bundleIDs[key] = item.bundleID
       names[key] = id
-      if (item.itemID) itemIDs[key] = item.itemID
+      const itemID = item.itemID ?? (includeSystemItems ? systemAppItems[item.bundleID] : undefined)
+      if (itemID) itemIDs[key] = itemID
     }
   }
   return {
     face: { ...nativeTemplateFace(design.template), complications },
-    metadata: { device_size: 8, complications_bundle_ids: bundleIDs, complications_item_ids: itemIDs, complication_sample_templates: {}, complications_names: names, version: 2 }
+    metadata: { device_size: design.template === 'meridian' ? 5 : 8, complications_bundle_ids: bundleIDs, complications_item_ids: itemIDs, complication_sample_templates: {}, complications_names: names, version: 2 }
   }
 }
 export async function buildModularWatchface(design: ModularDesign, previewPNG: Uint8Array): Promise<Uint8Array> {
   design = validateDesign(design)
+  if (design.template === 'x-large' && design.slots.some(slot => slot.source === 'wristo'))
+    throw new Error('X-Large 不支持 Wristo 自定义组件，请改选系统组件或关闭此位置。')
   const { face, metadata } = nativeModularDocuments(design)
   if (previewPNG.length < 24 || previewPNG.length > 5_000_000 || ![137, 80, 78, 71, 13, 10, 26, 10].every((b, i) => previewPNG[i] === b)) throw new Error('表盘预览不是有效 PNG')
   const zip = new JSZip()
@@ -112,6 +130,7 @@ export async function buildModularWatchface(design: ModularDesign, previewPNG: U
       version: 2,
       design: 'Wristo/design.json',
       preview: 'local-render',
+      systemAppItems: 1,
       ...(design.template === 'photos' ? { photoComplications: 1 } : {}),
       validation: { structure: 'checked', systemImport: 'not_run', physicalWatch: 'not_run' },
       nativeTemplate: {
@@ -154,7 +173,12 @@ export async function readModularWatchface(bytes: ArrayBuffer): Promise<ModularD
   const legacyPhotos = design.template === 'photos' && manifest.photoComplications === undefined
   // Older Photos packages contained preview-only choices and no native complications.
   const nativeDesign = legacyPhotos ? { ...design, photoAppearance: { ...photoAppearance(design), top: 'none' as const, bottom: 'none' as const } } : design
-  const expected = nativeModularDocuments(nativeDesign).face
+  // Older exports remain editable. A new save always uses the unified watch target.
+  const legacy = Object.values(actual.complications ?? {}).some((slot: any) => slot?.app === legacyBundle)
+  if (manifest.systemAppItems !== undefined && manifest.systemAppItems !== 1) throw new Error('系统组件元数据版本不支持')
+  const { face: expected, metadata: expectedMetadata } = documents(
+    nativeDesign, legacy ? legacyBundle : watchBundle, legacy ? legacyBundle + '.countdown' : widgetExtension, manifest.systemAppItems === 1
+  )
   if (actual['face type'] !== expected['face type'] || actual.version !== 4) throw new Error('表盘模板不匹配')
   const same = (a: unknown, b: unknown): boolean => {
     if (a === b) return true
@@ -165,7 +189,6 @@ export async function readModularWatchface(bytes: ArrayBuffer): Promise<ModularD
   }
   if (!same(actual, expected)) throw new Error('表盘槽位绑定与设计不一致')
   const metadata = JSON.parse(await zip.file('metadata.json')!.async('string'))
-  const expectedMetadata = nativeModularDocuments(nativeDesign).metadata
   for (const key of ['complications_bundle_ids', 'complications_item_ids'] as const) {
     if (!same(metadata[key], expectedMetadata[key])) throw new Error('表盘应用元数据与绑定不一致')
   }

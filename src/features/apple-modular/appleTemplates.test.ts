@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { webcrypto } from 'node:crypto'
 import JSZip from 'jszip'
 import { spawnSync } from 'node:child_process'
-import { appleTemplates } from './appleTemplates'
+import { appleTemplate, appleTemplates, meridianTicks } from './appleTemplates'
 import { createDesign, decodeDesign, exportDesign, validateDesign } from './modularDesign'
 import { buildModularWatchface, nativeModularDocuments, readModularWatchface } from './nativeModularPackage'
 import { photoResources } from './nativeTemplateFaces'
@@ -19,6 +19,18 @@ it('offers exactly the eight requested layouts with distinct slot counts', () =>
       design.slots[0].position = 'lower'
       if (template.id !== 'modular-duo') expect(() => validateDesign(design)).toThrow()
     }
+  }
+})
+it('shows the full-screen light Meridian face and keeps all four subdials inside its hour markers', () => {
+  const face = appleTemplate('meridian')
+  expect(face.light).toBe(true)
+  expect(meridianTicks).toHaveLength(72)
+  expect(meridianTicks.filter(tick => tick.hour)).toHaveLength(12)
+  expect(meridianTicks[0].y1).toBeLessThan(10)
+  expect(meridianTicks[15].x1).toBeGreaterThan(298)
+  for (const { box: [x, y, w, h] } of face.slots) {
+    expect(w).toBe(h)
+    expect(Math.hypot(x + w / 2 - 154, y + h / 2 - 184)).toBeCloseTo(82)
   }
 })
 it('round trips all native template packages with the correct native slots', async () => {
@@ -41,6 +53,11 @@ it('validates families by template rather than assuming center always means rect
   design.slots[1].source = 'system'
   design.slots[1].systemId = 'weather'
   expect(validateDesign(design)).toEqual(design)
+})
+it('starts X-Large with an Apple complication instead of an unsupported custom family', () => {
+  const design = createDesign('x-large')
+  expect(design.slots[0].source).toBe('system')
+  expect(nativeModularDocuments(design).metadata.complications_bundle_ids.center).toMatch(/^com\.apple\./)
 })
 it('rejects obsolete Photos, wrong slot counts, foreign photo data and oversized photo lists', () => {
   expect(() => validateDesign({ ...createDesign(), template: 'photos-legacy' })).toThrow()

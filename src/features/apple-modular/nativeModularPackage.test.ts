@@ -7,6 +7,25 @@ import { buildModularWatchface, nativeModularDocuments, readModularWatchface } f
 Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true })
 const png = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZ1sAAAAASUVORK5CYII=', 'base64'))
 const arrayBuffer = (bytes: Uint8Array) => bytes.slice().buffer as ArrayBuffer
+it('includes the native Apple app IDs for Meridian and checks them on import', async () => {
+  const d = createDesign('meridian')
+  const ids = ['temperature', 'activity', 'sunrise'] as const
+  ids.forEach((id, i) => Object.assign(d.slots[i + 1], { source: 'system', systemId: id }))
+  const bytes = await buildModularWatchface(d, png)
+  const zip = await JSZip.loadAsync(bytes)
+  const meta = JSON.parse(await zip.file('metadata.json')!.async('string'))
+  expect(meta.complications_item_ids).toEqual({
+    'subdial-left': 1069513131, 'subdial-right': 1208224953, 'subdial-bottom': 1584215960
+  })
+  expect(await readModularWatchface(arrayBuffer(bytes))).toEqual(d)
+  meta.complications_item_ids = {}
+  zip.file('metadata.json', JSON.stringify(meta))
+  await expect(readModularWatchface(arrayBuffer(await zip.generateAsync({ type: 'uint8array' })))).rejects.toThrow('元数据')
+  const manifest = JSON.parse(await zip.file('Wristo/export.json')!.async('string'))
+  delete manifest.systemAppItems
+  zip.file('Wristo/export.json', JSON.stringify(manifest), { createFolders: false })
+  expect(await readModularWatchface(arrayBuffer(await zip.generateAsync({ type: 'uint8array' })))).toEqual(d)
+})
 it('exports a real ZIP with native documents and preserves all editable slots on reimport', async () => {
   const design = createDesign()
   design.slots[2].kind = 'progress'
@@ -41,6 +60,8 @@ for key,c in face['complications'].items():
   return value
  params=resolve(root['serializedParameters'])
  assert resolve(root['appIntentIdentifier'])=='ModularIntent'
+ assert resolve(root['launchId'])=='io.wristo.garmin.watchkitapp'
+ assert resolve(root['extensionBundleId'])=='io.wristo.garmin.watchkitapp.widgets'
  out.append(params['selection']['identifier'])
 print(json.dumps(out))
 `
@@ -73,7 +94,10 @@ it('round trips mixed native/custom/off slots and omits disabled metadata', asyn
   const docs = nativeModularDocuments(d)
   expect(docs.face.complications['top left']).toEqual({ app: 'battery' })
   expect((docs.face.complications.center as any).descriptor.kind).toBe('com.apple.weather.widget.conditions')
-  expect(docs.face.complications['bottom left']).toMatchObject({ app: 'com.wristo.iwatch.watchkitapp' })
+  expect(docs.face.complications['bottom left']).toMatchObject({
+    app: 'io.wristo.garmin.watchkitapp',
+    descriptor: { kind: 'WristoModular', extensionBundleIdentifier: 'io.wristo.garmin.watchkitapp.widgets' }
+  })
   expect(docs.face.complications).not.toHaveProperty('bottom center')
   expect(docs.face.complications).not.toHaveProperty('date')
   expect(docs.metadata.complications_bundle_ids).not.toHaveProperty('bottom-center')

@@ -2,7 +2,7 @@
 import '@fontsource/roboto-condensed/700.css'
 import { photoAppearance, photoFonts, photoSample } from './photoAppearance'
 import { computed } from 'vue'
-import { appleTemplate, labels, slotDefinition, type Position } from './appleTemplates'
+import { appleTemplate, labels, meridianTicks, slotDefinition, type Position } from './appleTemplates'
 import { symbolText, type ModularDesign } from './modularDesign'
 import { systemComplication } from './systemComplications'
 import ComplicationBadge from './ComplicationBadge.vue'
@@ -18,10 +18,14 @@ function style(position: Position) {
 }
 </script>
 <template>
-  <div class="apple-face" :class="{ light: template.light }">
+  <div class="apple-face" :class="{ light: template.light, meridian: template.id === 'meridian' }">
     <img v-if="photo" class="photo" :src="photo" alt="表盘照片" />
     <div v-else-if="template.clock === 'photos'" class="photo-placeholder"></div>
-    <svg v-if="template.dial" class="dial" viewBox="0 0 308 368" aria-hidden="true">
+    <svg v-if="template.id === 'meridian'" class="dial" viewBox="0 0 308 368" aria-hidden="true">
+      <line v-for="(tick, i) in meridianTicks" :key="i" :x1="tick.x1" :y1="tick.y1" :x2="tick.x2" :y2="tick.y2"
+        :stroke="tick.hour ? '#111' : '#99999e'" :stroke-width="tick.hour ? 5.5 : 1.5" stroke-linecap="round" />
+    </svg>
+    <svg v-else-if="template.dial" class="dial" viewBox="0 0 308 368" aria-hidden="true">
       <circle :cx="template.dial[0]" :cy="template.dial[1]" :r="template.dial[2]" :fill="template.light ? '#f1f0e9' : '#141416'" />
       <g v-for="i in 60" :key="i" :transform="`rotate(${i * 6} ${template.dial[0]} ${template.dial[1]})`">
         <line
@@ -47,7 +51,7 @@ function style(position: Position) {
       v-for="s in design.slots"
       :key="s.position"
       class="face-slot"
-      :class="{ selected: selected === s.position, rectangular: slotDefinition(design.template, s.position)?.family === 'rectangular', extraLarge: slotDefinition(design.template, s.position)?.family === 'extraLarge', schematic }"
+      :class="{ selected: selected === s.position, offSlot: s.source === 'off', rectangular: slotDefinition(design.template, s.position)?.family === 'rectangular', extraLarge: slotDefinition(design.template, s.position)?.family === 'extraLarge', schematic }"
       :style="{ ...style(s.position), color: s.color }"
       :aria-label="`编辑${labels[s.position]}`"
       @click="emit('select', s.position)">
@@ -66,7 +70,8 @@ function style(position: Position) {
       <g :transform="`translate(${template.dial[0]} ${template.dial[1]})`" :stroke="template.light ? '#161616' : 'white'" stroke-linecap="round">
         <line x1="0" y1="8" x2="0" :y2="-template.dial[2] * 0.5" transform="rotate(305)" stroke-width="7" />
         <line x1="0" y1="8" x2="0" :y2="-template.dial[2] * 0.75" transform="rotate(60)" stroke-width="5" />
-        <line :x1="-template.dial[2] * 0.86" y1="0" x2="18" y2="0" stroke="#fa5555" stroke-width="1.5" />
+        <line v-if="template.id === 'meridian'" x1="0" y1="-16" x2="0" y2="164" stroke="#ed4642" stroke-width="1.5" />
+        <line v-else :x1="-template.dial[2] * 0.86" y1="0" x2="18" y2="0" stroke="#fa5555" stroke-width="1.5" />
         <circle r="4" fill="#fa5555" stroke="none" />
       </g>
     </svg>
@@ -203,4 +208,12 @@ function style(position: Position) {
 .light .face-slot {
   background: #000;
 }
+.meridian {
+  border-radius: 64px;
+  background: #eeeef0;
+}
+.meridian .face-slot:not(.selected) { border-color: transparent; }
+.meridian .face-slot.offSlot { background: transparent; }
+.meridian .face-slot.offSlot:not(.selected) { border-color: #999; }
+.meridian .hands { filter: drop-shadow(0 0 1px white); }
 </style>

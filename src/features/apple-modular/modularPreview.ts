@@ -1,6 +1,6 @@
 import { complicationImageUrl, loadComplicationImage } from './complicationImages'
 import { photoAppearance, photoFonts, photoSample } from './photoAppearance'
-import { appleTemplate, slotDefinition } from './appleTemplates'
+import { appleTemplate, meridianTicks, slotDefinition } from './appleTemplates'
 import { systemComplication } from './systemComplications'
 import { symbolText, type ModularDesign } from './modularDesign'
 /** Local schematic. System fonts, actual sizes and accents remain owned by watchOS. */
@@ -20,7 +20,24 @@ export async function renderModularPreview(design: ModularDesign): Promise<Uint8
     await img.decode()
     ctx.drawImage(img, 0, 0, 308, 368)
   }
-  if (template.dial) {
+  const meridian = template.id === 'meridian'
+  if (meridian) {
+    ctx.save()
+    ctx.fillStyle = '#eeeef0'
+    ctx.beginPath()
+    ctx.roundRect(0, 0, 308, 368, 64)
+    ctx.fill()
+    for (const tick of meridianTicks) {
+      ctx.strokeStyle = tick.hour ? '#111' : '#99999e'
+      ctx.lineWidth = tick.hour ? 5.5 : 1.5
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      ctx.moveTo(tick.x1, tick.y1)
+      ctx.lineTo(tick.x2, tick.y2)
+      ctx.stroke()
+    }
+    ctx.restore()
+  } else if (template.dial) {
     const [x, y, r] = template.dial
     ctx.fillStyle = template.light ? '#f1f0e9' : '#141416'
     ctx.beginPath()
@@ -76,6 +93,12 @@ export async function renderModularPreview(design: ModularDesign): Promise<Uint8
     const slot = item ? { ...original, kind: 'text', title: item.name, text: item.value || item.detail, color: item.color } : original
     const def = slotDefinition(design.template, slot.position)!
     const [x, y, w, h] = def.box
+    if (meridian) {
+      ctx.fillStyle = '#000'
+      ctx.beginPath()
+      ctx.arc(x + w / 2, y + h / 2, w / 2, 0, 2 * Math.PI)
+      ctx.fill()
+    }
     const image = previewImages[design.slots.indexOf(original)]
     if (image) {
       const scale = Math.min(w / image.naturalWidth, h / image.naturalHeight)
@@ -98,9 +121,9 @@ export async function renderModularPreview(design: ModularDesign): Promise<Uint8
       ctx.fillText(symbolText[slot.symbol], tx, y + h / 2 + 16)
     } else {
       ctx.font = `${rectangular ? 21 : 13}px sans-serif`
-      ctx.fillText(fit(slot.title, w - 12), tx, y + 30)
+      ctx.fillText(fit(slot.title, w - 12), tx, y + (meridian ? 29 : 30))
       ctx.font = `600 ${rectangular ? 30 : 20}px sans-serif`
-      ctx.fillText(fit(slot.kind === 'progress' ? `${Math.round(slot.progress * 100)}%` : slot.text, w - 12), tx, y + 62)
+      ctx.fillText(fit(slot.kind === 'progress' ? `${Math.round(slot.progress * 100)}%` : slot.text, w - 12), tx, y + (meridian ? 51 : 62))
       if (slot.kind === 'progress') {
         ctx.globalAlpha = 0.25
         ctx.fillRect(x + 8, y + h - 20, w - 16, 5)
@@ -119,6 +142,15 @@ export async function renderModularPreview(design: ModularDesign): Promise<Uint8
       ctx.save()
       ctx.translate(x, y)
       ctx.rotate((angle * Math.PI) / 180)
+      if (meridian) {
+        ctx.strokeStyle = '#fff'
+        ctx.lineWidth = width + 3
+        ctx.lineCap = 'round'
+        ctx.beginPath()
+        ctx.moveTo(0, 8)
+        ctx.lineTo(0, -r * length)
+        ctx.stroke()
+      }
       ctx.strokeStyle = template.light ? '#161616' : '#fff'
       ctx.lineWidth = width
       ctx.lineCap = 'round'
@@ -131,9 +163,20 @@ export async function renderModularPreview(design: ModularDesign): Promise<Uint8
     ctx.strokeStyle = '#fa5555'
     ctx.lineWidth = 1.5
     ctx.beginPath()
-    ctx.moveTo(x - r * 0.86, y)
-    ctx.lineTo(x + 18, y)
+    if (meridian) {
+      ctx.moveTo(x, y - 16)
+      ctx.lineTo(x, y + 164)
+    } else {
+      ctx.moveTo(x - r * 0.86, y)
+      ctx.lineTo(x + 18, y)
+    }
     ctx.stroke()
+    if (meridian) {
+      ctx.fillStyle = '#ed4642'
+      ctx.beginPath()
+      ctx.arc(x, y, 4, 0, 2 * Math.PI)
+      ctx.fill()
+    }
   }
   const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('预览生成失败'))), 'image/png'))
   return new Uint8Array(await blob.arrayBuffer())

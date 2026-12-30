@@ -44,7 +44,7 @@ export function createDesign(template: TemplateID = 'modular'): ModularDesign {
     showDate: appleTemplate(template).date,
     slots: appleTemplate(template).slots.map(({ position }) => ({
       position,
-      source: 'wristo',
+      ...(template === 'x-large' ? { source: 'system' as const, systemId: 'activity' as const } : { source: 'wristo' as const }),
       kind: 'text',
       title: labels[position],
       text: position === 'center' ? '今天，专注一件事' : 'Wristo',
