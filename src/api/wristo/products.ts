@@ -83,7 +83,7 @@ export const productsApi = {
   },
 
   publish(data: GoToLiveDto): Promise<boolean> {
-    return instance.post('/dsn/products/publish', data)
+    return instance.post('/dsn/products/publish', data, { suppressBusinessErrorCodes: [40921] })
   },
 
   goLive(data: GoToLiveDto): Promise<boolean> {

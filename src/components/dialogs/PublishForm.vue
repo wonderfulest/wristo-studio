@@ -698,7 +698,7 @@ const downloadAllProductImages = async (mode: ProductImageDownloadMode) => {
 
 const messageStore = useMessageStore()
 const userStore = useUserStore()
-const emit = defineEmits(['success', 'section-change'])
+const emit = defineEmits(['success', 'section-change', 'package'])
 const canPublishPaid = computed(() => userStore.isMerchantUser)
 const availableBundles = computed(() => {
   const byId = new Map<number, Bundle>()
@@ -977,8 +977,25 @@ const handleConfirm = async (publish = true) => {
     if (form.productImages.length > 0) {
       data.productImages = toProductImageSelections(form.productImages)
     }
-    if (publish) await productsApi.publish(data)
-    else await productsApi.saveDetails(data)
+    if (publish) {
+      const design = currentDesign.value
+      try {
+        await productsApi.publish(data)
+      } catch (error) {
+        if ((error as { code?: number })?.code !== 40921) throw error
+        const action = await ElMessageBox.confirm(t('goLive.paymentPackageWarning'), t('goLive.paymentChanged'), {
+          type: 'warning',
+          confirmButtonText: t('goLive.packageFirst'),
+          cancelButtonText: t('goLive.publishWithoutPackage'),
+          distinguishCancelAndClose: true,
+          closeOnClickModal: false
+        }).catch(reason => reason)
+        if (currentDesign.value !== design) return
+        if (action === 'confirm') emit('package', design)
+        if (action !== 'cancel') return
+        await productsApi.publish({ ...data, publishWithoutRepackaging: true })
+      }
+    } else await productsApi.saveDetails(data)
     originalPoints = pointsSnapshot()
     messageStore.success(t('goLive.productUpdated'))
     emit('success')

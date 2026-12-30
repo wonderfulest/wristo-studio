@@ -125,7 +125,7 @@
     
     <!-- Publish 对话框 -->
     <Teleport :to="informationTarget.querySelector('.management-publishing') || informationTarget">
-      <PublishForm v-if="design?.product?.appId" ref="publishForm" :active-section="activeSection === 'overview' ? 'listing' : activeSection" @section-change="emit('select-section', $event)" @success="handleGoLiveSuccess" />
+      <PublishForm @package="submitDesign" v-if="design?.product?.appId" ref="publishForm" :active-section="activeSection === 'overview' ? 'listing' : activeSection" @section-change="emit('select-section', $event)" @success="handleGoLiveSuccess" />
     </Teleport>
 
 

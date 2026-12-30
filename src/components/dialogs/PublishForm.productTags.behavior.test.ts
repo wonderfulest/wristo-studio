@@ -481,6 +481,21 @@ describe('PublishForm product tag behavior', () => {
     expect(mocks.publish).toHaveBeenCalledWith(expect.objectContaining({ garminStoreUrl: '' }))
   })
 
+  it.each(['confirm', 'cancel', 'close'])('handles payment package choice %s', async action => {
+    const wrapper = mountDialog()
+    await showDialog(wrapper)
+    mocks.publish.mockRejectedValueOnce({ code: 40921 })
+    if (action === 'confirm') mocks.confirmCost.mockResolvedValueOnce(action)
+    else mocks.confirmCost.mockRejectedValueOnce(action)
+    await confirm(wrapper)
+    expect(mocks.publish).toHaveBeenCalledTimes(action === 'cancel' ? 2 : 1)
+    expect(wrapper.emitted('package')?.length ?? 0).toBe(action === 'confirm' ? 1 : 0)
+    expect(wrapper.emitted('success')?.length ?? 0).toBe(action === 'cancel' ? 1 : 0)
+    if (action === 'cancel') expect(mocks.publish).toHaveBeenLastCalledWith({
+      ...mocks.publish.mock.calls[0][0], publishWithoutRepackaging: true
+    })
+  })
+
   it('preserves website-hidden categories in drafts and allows them when publishing', async () => {
     const wrapper = mountDialog()
     const value = structuredClone(design) as unknown as Design
