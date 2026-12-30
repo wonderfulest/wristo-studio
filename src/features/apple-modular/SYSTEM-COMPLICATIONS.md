@@ -18,7 +18,7 @@ CLK family 对应：2 → inline、8 → corner、9 → circular、10 → bezel�
 
 ## iPhone 与手表
 
-本次配套 iOS 代码位于 `wristo-iwatch/ios`：
+配套 iOS 代码位于 `wristo-ios/AppleWatch/Studio`，使用 `WristoPlatforms` 方案，从 Apple Watch 首页打开 Watch Studio。
 
 - 在「更多 → Studio Modular」导入 `.watchface`，提取、校验并保存设计，同步到手表。
 - 只有 Wristo 槽位进入 WidgetKit 的自定义实体列表。
