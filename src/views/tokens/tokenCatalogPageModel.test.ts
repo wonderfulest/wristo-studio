@@ -22,8 +22,9 @@ describe('token catalog page model', () => {
 
   it('combines category and multilingual search filters', () => {
     const model = createTokenCatalogPageModel()
-    expect(model.filter({ category: 'weather', query: '温度' }).map(({ code }) => code))
-      .toEqual(['w03', 'w03u', 'w04', 'w04u', 'w05', 'w05u', 'w10', 'w10u', 'w10.1'])
+    const temperatures = model.filter({ category: 'weather', query: '温度' }).map(({ code }) => code)
+    expect(temperatures).toHaveLength(9 + 24 * 2 + 7 * 4)
+    expect(temperatures).toEqual(expect.arrayContaining(['w03', 'w10.1', 'wh10.24', 'wd04.1', 'wd05.6u']))
     expect(model.filter({ category: 'all', query: 'wr.' })).toHaveLength(12)
   })
 
@@ -52,7 +53,7 @@ describe('token catalog page model', () => {
     const model = createTokenCatalogPageModel()
 
     expect(model.filter({ category: 'system', query: 'ds3' }).map(({ code }) => code))
-      .toEqual(['ds3', 'ds3u', 'ds3.1', 'ds3.3', 'ds3.3u'])
+      .toEqual(['ds3', 'ds3u', 'ds3.1', 'ds3.2', 'ds3.2u', 'ds3.3', 'ds3.3u', 'ds334'])
     expect(model.filter({ category: 'system', query: 'ds3.1' })[0]?.enumValues).toEqual([
       { value: 0, label: 'Low (below 25%)', labelCn: '电量不足（原值 < 25%）' },
       { value: 1, label: 'Fair (25% to below 50%)', labelCn: '电量一般（原值 >= 25% 且 < 50%）' },
@@ -65,7 +66,7 @@ describe('token catalog page model', () => {
     const model = createTokenCatalogPageModel()
 
     expect(model.filter({ category: 'weather', query: 'w08' }).map(({ code }) => code))
-      .toEqual(['w08', 'w08u', 'w08.1'])
+      .toEqual(['w08', 'w08u', 'w08.1', 'w08.2', 'w08.2u', 'w08.3', 'w08.3u'])
     expect(model.filter({ category: 'weather', query: 'w08.1' })[0]?.enumValues).toEqual([
       { value: 0, label: 'No rain (below 30%)', labelCn: '无雨（原值 < 30%）' },
       { value: 1, label: 'Rain possible (30% to below 70%)', labelCn: '可能下雨（原值 >= 30% 且 < 70%）' },

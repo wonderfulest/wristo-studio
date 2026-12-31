@@ -1,3 +1,5 @@
+import { getActivePinia } from 'pinia'
+import { secondTimeZoneTime } from '@/utils/secondTimeZone'
 import { gpsPreview } from '@/engine/expression/gpsPosition'
 import { DateFormatConstants } from '@/config/elements/options/dateFormats'
 import { formatChineseCulturalDate, getChineseLunarDate } from '@/utils/chineseCalendar'
@@ -77,6 +79,7 @@ export function tokenValue(definition: ExpressionTokenDefinition, date: Date): u
     case 'date.weekdayLong': return new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(date)
     case 'time.dayOfYear':
     case 'date.dayOfYear': return Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(date.getFullYear(), 0, 0)) / 86400000)
+    case 'time.secondTimeZone': return secondTimeZoneTime(getActivePinia()?.state.value.propertiesStore?.secondTimeZone, date)
     case 'time.year': return date.getFullYear()
     case 'time.shortYear': return date.getFullYear() % 100
     case 'time.month': return date.getMonth() + 1

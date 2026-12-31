@@ -2,6 +2,19 @@ import { describe, expect, it } from 'vitest'
 import { resolveTokenTemplate, validateTokenTemplate } from './textTemplateTokens'
 
 describe('token text templates', () => {
+  it('renders observation, hourly and daily values and rejects missing slots', () => {
+    const template = '(w07) + " " + (wh10.3) + (wh10.3u) + " " + (wd00.1) + " " + (wd08.1) + (wd08.1u)'
+    expect(validateTokenTemplate(template)).toEqual([])
+    expect(resolveTokenTemplate(template)).toBe('13:45 25°C 06-19 35%')
+    for (const code of ['wh10.0', 'wh10.25', 'wd04.7', 'wd16.1']) {
+      expect(validateTokenTemplate(`(${code})`).length).toBeGreaterThan(0)
+    }
+  })
+
+  it('formats the default second time zone as UTC', () => {
+    expect(resolveTokenTemplate('(tm12)', new Date('2026-01-01T04:05:00Z'))).toBe('04:05')
+  })
+
   it('renders the current five-day period and seasonal sign', () => {
     const template = '(cn2.5) + " · " + (cn2.6)'
     expect(validateTokenTemplate(template)).toEqual([])

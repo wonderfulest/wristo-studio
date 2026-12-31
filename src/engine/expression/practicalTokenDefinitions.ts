@@ -71,6 +71,52 @@ const sensor = (id: string, code: string, label: string, labelCn: string, exampl
   providerKey: `sensorHistory.${id}`, nullable: true, requirement: `Sensor history support for ${label}`,
 })
 
+type ForecastField = [string, string, string, string, string | number, string?]
+const commonForecastFields: ForecastField[] = [
+  ['01', 'condition', 'Garmin condition code', '佳明原生天气代码', 2],
+  ['02', 'conditionText', 'Condition', '天气状况', 'Cloudy'],
+  ['08', 'precipitationChance', 'Precipitation chance', '降水概率', 35, '%'],
+]
+const hourlyFields: ForecastField[] = [
+  ['00', 'forecastTime', 'Local time', '预报时间', '14:00'],
+  ...commonForecastFields,
+  ['09', 'relativeHumidity', 'Humidity', '相对湿度', 63, '%'],
+  ['10', 'temperature', 'Temperature', '温度', 25, '°C'],
+  ['11', 'windBearing', 'Wind bearing', '风向角度', 135, '°'],
+  ['12', 'windSpeed', 'Wind speed', '风速', 4.2, 'm/s'],
+  ['13', 'cloudCover', 'Cloud cover', '云量', 40, '%'],
+  ['14', 'dewPoint', 'Dew point', '露点', 12, '°C'],
+  ['16', 'uvIndex', 'UV index', '紫外线指数', 3.5],
+]
+const dailyFields: ForecastField[] = [
+  ['00', 'forecastTime', 'Local date', '预报日期', '06-18'],
+  ...commonForecastFields,
+  ['04', 'highTemperature', 'High temperature', '最高温度', 31, '°C'],
+  ['05', 'lowTemperature', 'Low temperature', '最低温度', 23, '°C'],
+]
+
+function forecastTokens(period: 'hourly' | 'daily') {
+  const hourly = period === 'hourly'
+  return Array.from({ length: hourly ? 24 : 7 }, (_, i) => {
+    const offset = hourly ? i + 1 : i
+    const prefix = hourly ? '+' + offset + 'h' : i === 0 ? 'Today' : '+' + i + 'd'
+    const prefixCn = hourly ? `未来第${offset}小时` : ['今天', '明天', '后天'][i] || `${i}天后`
+    return (hourly ? hourlyFields : dailyFields).map(([key, field, en, cn, sample, unit]) => token({
+      id: `weather.${period}.${offset}.${field}`,
+      code: `${hourly ? 'wh' : 'wd'}${key}.${offset}`,
+      label: prefix + ' ' + en, labelCn: prefixCn + cn,
+      category: 'weather', source: 'weather', providerKey: 'currentWeather',
+      nullable: true, updateFrequency: 'network', unit, wfbEquivalent: '',
+      valueType: typeof sample === 'string' ? 'string' : 'number',
+      exampleValue: key !== '00' ? sample : hourly
+        ? String((14 + i) % 24).padStart(2, '0') + ':00' : '06-' + (18 + i),
+      requirement: 'Garmin ' + period + ' forecast for this time slot',
+      description: prefix + ' ' + en + '. Missing forecasts display --.',
+      descriptionCn: prefixCn + cn + '，佳明未返回该时段时显示 --。',
+    }))
+  }).flat()
+}
+
 const weather = (id: string, code: string, label: string, labelCn: string, exampleValue: unknown, valueType: ScalarType = 'number', unit?: string) => token({
   id: `weather.current.${id}`, code, label, labelCn, category: 'weather', exampleValue, valueType, unit,
   description: `Current Garmin weather: ${label}`,
@@ -332,6 +378,12 @@ const BASE_EXPRESSION_TOKEN_DEFINITIONS: readonly ExpressionTokenDefinition[] = 
     descriptionCn: '设备时间制状态：12 小时制返回上午或下午，24 小时制返回 24H。',
   }),
   time('dayOfYear', 'tm11', 'Day of Year', '年内天数', 227),
+  token({
+    id: 'time.secondTimeZone', code: 'tm12', label: 'Second Time Zone', labelCn: '第二时区时间',
+    category: 'date-time', source: 'time', providerKey: 'clock', nullable: true,
+    valueType: 'string', exampleValue: '14:35', wfbEquivalent: '',
+    description: 'Uses the configured second time zone', descriptionCn: '按表盘设置的第二时区显示', requirement: 'Uses the configured second time zone',
+  }),
   ...[
     ['latitude', 'gp1', 'Latitude (degrees and minutes)', '纬度（度分）'],
     ['longitude', 'gp2', 'Longitude (degrees and minutes)', '经度（度分）'],
@@ -418,6 +470,12 @@ const BASE_EXPRESSION_TOKEN_DEFINITIONS: readonly ExpressionTokenDefinition[] = 
   activity('activeMinutesToday', 'ai1', 'Active Minutes Today', '今日活跃分钟', 42, 'min'),
   activity('moderateMinutesToday', 'ai1.1', 'Moderate Minutes Today', '今日中等强度分钟', 24, 'min'),
   activity('vigorousMinutesToday', 'ai1.2', 'Vigorous Minutes Today', '今日高强度分钟', 9, 'min'),
+  token({
+    id: 'activity.weeklyActiveMinutes', code: 'ai2', label: 'Weekly Intensity Minutes', labelCn: '本周活跃分钟',
+    category: 'activity', source: 'activity', providerKey: 'activity', nullable: true,
+    valueType: 'number', exampleValue: 158, unit: 'min', wfbEquivalent: '',
+    description: 'Weekly intensity minutes from Activity Monitor', descriptionCn: '来自设备活动监测的本周强度分钟数', requirement: 'Weekly intensity minutes from Activity Monitor',
+  }),
   activity('caloriesToday', 'ai4', 'Total Calories', '今日总热量', 1680, 'kcal'),
   token({
     id: 'activity.activeCaloriesToday', code: 'ai4.1', label: 'Active Calories (Est.)', labelCn: '活动卡路里（估算）',
@@ -458,6 +516,12 @@ const BASE_EXPRESSION_TOKEN_DEFINITIONS: readonly ExpressionTokenDefinition[] = 
     descriptionCn: '电池电量阶段：原值低于 25% 返回 0；25%（含）至 50%（不含）返回 1；50%（含）至 75%（不含）返回 2；75% 及以上返回 3。',
   }),
   token({
+    id: 'system.battery.days', code: 'ds3.2', label: 'Battery Days Remaining', labelCn: '电池剩余天数',
+    category: 'system', source: 'system', providerKey: 'systemStats', nullable: true,
+    valueType: 'number', exampleValue: 8.4, unit: 'd', wfbEquivalent: '',
+    description: 'Estimated days remaining on supported watches', descriptionCn: '设备估算的剩余续航天数', requirement: 'Estimated days remaining on supported watches',
+  }),
+  token({
     id: 'system.battery.remainingSeconds', code: 'ds3.3', label: 'Remaining Battery Life', labelCn: '电池剩余时间',
     category: 'system', exampleValue: 725760, unit: 's', source: 'system', providerKey: 'systemStats', nullable: true,
     requirement: 'System.Stats.batteryInDays support (Connect IQ API level 3.3.0+ on supported devices)',
@@ -469,6 +533,18 @@ const BASE_EXPRESSION_TOKEN_DEFINITIONS: readonly ExpressionTokenDefinition[] = 
   token({ id: 'system.memory.used', code: 'ds7', label: 'Used Memory', labelCn: '已用内存', category: 'system', exampleValue: 196608, unit: 'bytes', source: 'system', providerKey: 'systemStats', nullable: true, requirement: 'Total and free memory exposed by the device' }),
   sensor('elevation', 'ds8', 'Elevation', '海拔', 32, 'm'),
   sensor('heartRate', 'ds9', 'Heart Rate', '心率', 72, 'bpm'),
+  token({
+    id: 'sensor.dailyMaxHeartRate', code: 'ds9.1', label: 'Daily Maximum Heart Rate', labelCn: '今日最高心率',
+    category: 'sensor', source: 'sensor', providerKey: 'sensorHistory', nullable: true,
+    valueType: 'number', exampleValue: 152, unit: 'bpm', wfbEquivalent: '',
+    description: 'Highest heart rate recorded today', descriptionCn: '今日已记录的最高心率', requirement: 'Highest heart rate recorded today',
+  }),
+  token({
+    id: 'sensor.dailyMinHeartRate', code: 'ds9.2', label: 'Daily Minimum Heart Rate', labelCn: '今日最低心率',
+    category: 'sensor', source: 'sensor', providerKey: 'sensorHistory', nullable: true,
+    valueType: 'number', exampleValue: 52, unit: 'bpm', wfbEquivalent: '',
+    description: 'Lowest heart rate recorded today', descriptionCn: '今日已记录的最低心率', requirement: 'Lowest heart rate recorded today',
+  }),
   sensor('oxygenSaturation', 'ds10', 'Oxygen Saturation', '血氧饱和度', 97, '%'),
   sensor('pressure', 'ds11', 'Pressure', '气压', 101325, 'Pa'),
   sensor('temperature', 'ds12', 'Temperature', '温度', 24, '°C'),
@@ -508,6 +584,18 @@ const BASE_EXPRESSION_TOKEN_DEFINITIONS: readonly ExpressionTokenDefinition[] = 
   }),
 
   token({
+    id: 'sensor.sleepScore', code: 'ds333', label: 'Sleep Score', labelCn: '睡眠评分',
+    category: 'sensor', source: 'sensor', providerKey: 'userProfile', nullable: true,
+    valueType: 'number', exampleValue: 86, wfbEquivalent: '',
+    description: 'Garmin sleep score on compatible watches (0–100)', descriptionCn: '支持睡眠评分的手表提供的分数（0–100）', requirement: 'Garmin sleep score on compatible watches (0–100)',
+  }),
+  token({
+    id: 'system.bedtime', code: 'ds334', label: 'Scheduled Bedtime', labelCn: '计划入睡时间',
+    category: 'system', source: 'system', providerKey: 'userProfile', nullable: true,
+    valueType: 'string', exampleValue: '22:30', wfbEquivalent: '',
+    description: 'Scheduled bedtime in the user profile', descriptionCn: '个人资料中设置的就寝时间', requirement: 'Scheduled bedtime in the user profile',
+  }),
+  token({
     id: 'weather.current.conditionCode', code: 'w01', label: 'Weather Code', labelCn: '天气代码',
     category: 'weather', exampleValue: 2, enumValues: WRISTO_WEATHER_CODE_VALUES, source: 'weather',
     description: 'Current weather normalized to the Wristo weather code.',
@@ -528,6 +616,18 @@ const BASE_EXPRESSION_TOKEN_DEFINITIONS: readonly ExpressionTokenDefinition[] = 
     requirement: 'Toybox.Weather current conditions and synced Garmin weather data',
     description: 'Precipitation stage: 0 below 30%; 1 from 30% to below 70%; 2 at or above 70%.',
     descriptionCn: '降水概率阶段：原值低于 30% 返回 0；30%（含）至 70%（不含）返回 1；70% 及以上返回 2。',
+  }),
+  token({
+    id: 'weather.today.precipitationChance', code: 'w08.2', label: 'Precipitation Chance Today', labelCn: '今日降水概率',
+    category: 'weather', source: 'weather', providerKey: 'currentWeather', nullable: true,
+    valueType: 'number', exampleValue: 55, unit: '%', wfbEquivalent: '',
+    description: 'From the daily weather forecast', descriptionCn: '来自今日天气预报', requirement: 'From the daily weather forecast',
+  }),
+  token({
+    id: 'weather.nextHour.precipitationChance', code: 'w08.3', label: 'Next Hour Precipitation Chance', labelCn: '下一小时降水概率',
+    category: 'weather', source: 'weather', providerKey: 'currentWeather', nullable: true,
+    valueType: 'number', exampleValue: 42, unit: '%', wfbEquivalent: '',
+    description: 'From the next hourly forecast', descriptionCn: '来自下一小时天气预报', requirement: 'From the next hourly forecast',
   }),
   weather('humidity', 'w09', 'Relative Humidity', '相对湿度', 63, 'number', '%'),
   token({
@@ -554,7 +654,19 @@ const BASE_EXPRESSION_TOKEN_DEFINITIONS: readonly ExpressionTokenDefinition[] = 
   weather('dewPoint', 'w14', 'Dew Point', '露点', 12, 'number', '°C'),
   weather('pressure', 'w15', 'Weather Pressure', '天气气压', 101325, 'number', 'Pa'),
   weather('uvIndex', 'w16', 'UV Index', '紫外线指数', 4.2, 'number'),
+  token({
+    id: 'weather.nextHour.uvIndex', code: 'w16.1', label: 'Next Hour UV Index', labelCn: '下一小时紫外线指数',
+    category: 'weather', source: 'weather', providerKey: 'currentWeather', nullable: true,
+    valueType: 'number', exampleValue: 3.5, wfbEquivalent: '',
+    description: 'UV index from the next hourly forecast', descriptionCn: '来自下一小时天气预报的紫外线指数', requirement: 'UV index from the next hourly forecast',
+  }),
   weather('visibility', 'w17', 'Visibility', '能见度', 10000, 'number', 'm'),
+  weather('observationTime', 'w07', 'Observation time', '观测时间', '13:45', 'string'),
+  weather('observationLatitude', 'w06.1', 'Observation latitude', '观测地点纬度', 31.2304, 'number', '°'),
+  weather('observationLongitude', 'w06.2', 'Observation longitude', '观测地点经度', 121.4737, 'number', '°'),
+  weather('condition', 'w01.1', 'Garmin condition code', '佳明原生天气代码', 2),
+  ...forecastTokens('hourly'),
+  ...forecastTokens('daily'),
   astronomy({
     id: 'astronomy.moonAge', code: 'as3', label: 'Moon Age', labelCn: '月龄',
     exampleValue: 14, enumValues: MOON_AGE_VALUES,
