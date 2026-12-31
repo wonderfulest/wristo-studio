@@ -503,7 +503,7 @@ const collectElementAssetRefs = (element: AnyElementConfig, index: number) => {
 export const collectVisualThemeAssetRefs = (visualThemes: VisualThemesConfig | undefined) => {
   if (!visualThemes) return []
   return visualThemes.themes.flatMap((theme) => [
-    ...(['background', 'hourHand', 'minuteHand', 'secondHand', 'centerCap'] as const)
+    ...(['background', 'hourHand', 'minuteHand', 'secondHand', 'fourthHand', 'centerCap'] as const)
       .flatMap((slot) => {
         const source = theme.assets[slot]?.imageUrl?.trim()
         if (!source) return []

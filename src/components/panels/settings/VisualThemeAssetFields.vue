@@ -56,7 +56,7 @@ const props = withDefaults(defineProps<{
   availableSlots?: VisualThemeAssetSlot[]
   baseCenterCap?: Record<string, any>
 }>(), {
-  availableSlots: () => ['background', 'hourHand', 'minuteHand', 'secondHand', 'centerCap'],
+  availableSlots: () => ['background', 'hourHand', 'minuteHand', 'secondHand', 'fourthHand', 'centerCap'],
 })
 const emit = defineEmits<{
   updateAsset: [slot: VisualThemeAssetSlot, asset: VisualThemeAssetRef | null]
@@ -68,6 +68,7 @@ const fields: Array<{ slot: VisualThemeAssetSlot; label: string; assetType: Anal
   { slot: 'hourHand', label: 'visualTheme.hourHand', assetType: 'hour' },
   { slot: 'minuteHand', label: 'visualTheme.minuteHand', assetType: 'minute' },
   { slot: 'secondHand', label: 'visualTheme.secondHand', assetType: 'second' },
+  { slot: 'fourthHand', label: 'visualTheme.fourthHand', assetType: 'hour' },
   { slot: 'centerCap', label: 'visualTheme.centerCap', assetType: 'center_cap' },
 ]
 const visibleFields = computed(() => fields.filter((field) => props.availableSlots.includes(field.slot)))

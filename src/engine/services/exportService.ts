@@ -128,7 +128,7 @@ export async function resolvePackageAssetUrls(config: RuntimeDesignConfig | null
     } as AnyElementConfig
   }))
 
-  const analogSlots: VisualThemeAssetSlot[] = ['hourHand', 'minuteHand', 'secondHand', 'centerCap']
+  const analogSlots: VisualThemeAssetSlot[] = ['hourHand', 'minuteHand', 'secondHand', 'fourthHand', 'centerCap']
   const visualThemes = config.visualThemes
     ? {
         ...config.visualThemes,
@@ -574,7 +574,7 @@ export function generateConfig(options: GenerateConfigOptions): RuntimeDesignCon
     // Only prune the serialized copy when both the store and canvas agree.
     // A hand can temporarily leave the canvas while its image is being replaced.
     if (config.visualThemes?.enabled && options.baseElements) {
-      for (const slot of ['hourHand', 'minuteHand', 'secondHand', 'centerCap'] as const) {
+      for (const slot of ['hourHand', 'minuteHand', 'secondHand', 'fourthHand', 'centerCap'] as const) {
         if (baseElements.some(element => element.eleType === slot)
           || objects.some(element => element.eleType === slot)
           || config.elements.some(element => element.eleType === slot)) continue

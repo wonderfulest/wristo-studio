@@ -161,3 +161,21 @@ describe('projectDefaultVisualThemeForLoad', () => {
     })
   })
 })
+
+it('projects the GMT asset independently and preserves its mode and offset', () => {
+  const config = createConfig()
+  Object.assign(config, {
+    elements: [
+      { eleType: 'fourthHand', imageUrl: 'gmt.png', fourthMode: 0, fourthOffset: 120 },
+      { eleType: 'hourHand', imageUrl: 'hour.png' },
+    ],
+    visualThemes: {
+      enabled: true, defaultThemeId: 'ice',
+      themes: [{ id: 'ice', assets: { fourthHand: { assetId: null, imageUrl: 'ice.png' } } }],
+    },
+  })
+  const result = projectDefaultVisualThemeForLoad(config)
+  expect(result.elements[0]).toMatchObject({ imageUrl: 'ice.png', fourthMode: 0, fourthOffset: 120 })
+  expect(result.elements[1]).toMatchObject({ imageUrl: 'hour.png' })
+  expect(config.elements[0]).toMatchObject({ imageUrl: 'gmt.png' })
+})

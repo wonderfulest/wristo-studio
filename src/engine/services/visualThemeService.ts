@@ -14,6 +14,7 @@ const ASSET_SLOTS: VisualThemeAssetSlot[] = [
   'hourHand',
   'minuteHand',
   'secondHand',
+  'fourthHand',
   'centerCap',
 ]
 

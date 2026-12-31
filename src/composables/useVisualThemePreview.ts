@@ -29,7 +29,7 @@ export function useVisualThemePreview() {
       candidate.id != null && element.id != null && String(candidate.id) === String(element.id)) as any
     if (!current) return
 
-    if (['hourHand', 'minuteHand', 'secondHand', 'centerCap'].includes(String(current.eleType))) {
+    if (['hourHand', 'minuteHand', 'secondHand', 'fourthHand', 'centerCap'].includes(String(current.eleType))) {
       if (patch.imageUrl === null) {
         current.set?.({ imageUrl: null, assetId: null, opacity: 0 })
         current.imageUrl = null

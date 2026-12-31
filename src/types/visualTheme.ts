@@ -9,6 +9,7 @@ export type VisualThemeAssetSlot =
   | 'hourHand'
   | 'minuteHand'
   | 'secondHand'
+  | 'fourthHand'
   | 'centerCap'
 
 export interface VisualThemeAssetRef {

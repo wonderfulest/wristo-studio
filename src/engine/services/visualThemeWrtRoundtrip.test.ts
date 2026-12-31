@@ -30,14 +30,14 @@ function createConfig(): RuntimeDesignConfig {
   return {
     name: 'Theme roundtrip', version: '1', designId: 'roundtrip', textCase: 0,
     bitmapMode: false, properties: { accent: { type: 'color', title: 'Color 1', value: '0xFFFFFF', sortOrder: 0 } }, orderIds: [],
-    elements: ['background', 'hourHand', 'minuteHand', 'secondHand', 'centerCap']
+    elements: ['background', 'hourHand', 'minuteHand', 'secondHand', 'fourthHand', 'centerCap']
       .map(eleType => ({ id: eleType, eleType, imageUrl })),
     visualThemes: {
       version: 1, enabled: true, selectionMode: 'user', defaultThemeId: 'lime',
       themes: [{
         id: 'lime', name: 'Lime Green', colors: { accent: '0x123ABC' }, assets: {
           background: { imageUrl }, hourHand: { imageUrl }, minuteHand: { imageUrl },
-          secondHand: { imageUrl }, centerCap: { imageUrl, targetSize: 75, left: 0, top: 123 },
+          secondHand: { imageUrl }, fourthHand: { imageUrl }, centerCap: { imageUrl, targetSize: 75, left: 0, top: 123 },
         },
       }],
     },
@@ -82,6 +82,7 @@ describe('WRT theme assets without database IDs', () => {
     const source = await buildWrtDesignPackage(createConfig())
     const { config } = await readWrtDesignPackage(source)
     const assets = config.visualThemes!.themes[0].assets
+    expect(assets.fourthHand?.imageUrl).toMatch(/^blob:/)
     for (const asset of Object.values(assets)) {
       expect(asset.imageUrl).toMatch(/^blob:/)
       expect(asset.assetId).toBeUndefined()

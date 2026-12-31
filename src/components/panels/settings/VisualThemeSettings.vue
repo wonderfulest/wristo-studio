@@ -218,7 +218,7 @@ const dynamicImageElements = computed(() => elementDataStore.elements.filter(ele
 const baseCenterCap = computed(() => elementDataStore.elements.find(element => element.eleType === 'centerCap')?.config)
 const availableAssetSlots = computed<VisualThemeAssetSlot[]>(() => {
   const elementTypes = new Set(elementDataStore.elements.map((snapshot) => snapshot.eleType))
-  return (['background', 'hourHand', 'minuteHand', 'secondHand', 'centerCap'] as VisualThemeAssetSlot[])
+  return (['background', 'hourHand', 'minuteHand', 'secondHand', 'fourthHand', 'centerCap'] as VisualThemeAssetSlot[])
     .filter((slot) => elementTypes.has(slot as any))
 })
 const colorAsHex = (color: string) => color.startsWith('0x') ? `#${color.slice(2)}` : color

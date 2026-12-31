@@ -5,6 +5,7 @@ export const VISUAL_THEME_ASSET_ELEMENT_TYPES: Record<VisualThemeAssetSlot, stri
   hourHand: 'hourHand',
   minuteHand: 'minuteHand',
   secondHand: 'secondHand',
+  fourthHand: 'fourthHand',
   centerCap: 'centerCap',
 }
 
@@ -35,10 +36,11 @@ export const VISUAL_THEME_ASSET_BASE_FIELDS: Partial<Record<VisualThemeAssetSlot
   hourHand: ['imageUrl', 'assetId'],
   minuteHand: ['imageUrl', 'assetId'],
   secondHand: ['imageUrl', 'assetId'],
+  fourthHand: ['imageUrl', 'assetId'],
   centerCap: ['imageUrl', 'assetId', 'targetSize', 'left', 'top'],
 }
 
 export function isAmbientOnlyTimeHand(element: Record<string, any>): boolean {
-  return ['hourHand', 'minuteHand', 'secondHand'].includes(element.eleType)
+  return ['hourHand', 'minuteHand', 'secondHand', 'fourthHand'].includes(element.eleType)
     && element.displayStates?.active === false && element.displayStates?.ambient === true
 }
