@@ -160,6 +160,7 @@ import { writeLocalProject, readLocalProject } from '@/engine/services/guestProj
 import { registerBeforeStudioLogin } from '@/utils/studioLoginPreparation'
 import { migrateStudioStorage } from '@/engine/services/migrateStudioStorage'
 import { localStorageError } from '@/engine/services/studioStorage'
+import { getDesignSaveVersion } from '@/engine/services/designSaveVersion'
 import { removeSavedProjectDraft, accessProjectDraft, captureProjectSnapshot, restoreProjectSnapshot } from '@/engine/services/localProjectSnapshot'
 import { packageFonts, packageFontBuildFiles, packageBitmapChars, packageArchiveExtras } from '@/engine/services/packageAssetRegistry'
 import { useFontStore } from '@/stores/fontStore'
@@ -283,6 +284,7 @@ const persistLocalDraft = (): void => {
   const key = buildLocalDesignDraftKey(id, getDraftDeviceKey())
   const savedAt = Math.max(Date.now(), latestDraftSavedAt + 1)
   latestDraftSavedAt = savedAt
+  const baseVersion = getDesignSaveVersion(id)
   const revision = crypto.randomUUID()
   latestDraftRevision = revision
   draftSaving.value += 1
@@ -298,7 +300,7 @@ const persistLocalDraft = (): void => {
   draftWriteQueue = draftWriteQueue.catch(() => undefined).then(async () => {
     const result = await captured
     if ('error' in result) throw result.error
-    await accessProjectDraft(key, 'write', { ...result.value, savedAt, revision, fontBuildFiles, archiveExtras })
+    await accessProjectDraft(key, 'write', { ...result.value, baseVersion, savedAt, revision, fontBuildFiles, archiveExtras })
     rememberDraft(id, name, savedAt, owner)
     draftStorageError.value = ''
   }).catch((error) => {
@@ -356,7 +358,7 @@ const confirmDraftRestore = async (): Promise<boolean> => {
     return true
   } catch (action) { return action !== 'cancel' }
 }
-const resolveLoadedDraft = async (designId: string, serverConfig: any): Promise<any> => {
+const resolveLoadedDraft = async (designId: string, serverConfig: any, setDraftVersion: (version?: number) => void): Promise<any> => {
   // A login snapshot is explicit and restored without the server-draft choice.
   const loginId = sessionStorage.getItem('studio-login-draft')
   if (loginId === designId) {
@@ -386,6 +388,7 @@ const resolveLoadedDraft = async (designId: string, serverConfig: any): Promise<
       packageArchiveExtras.preview = draft.archiveExtras?.preview
       packageBitmapChars.clear()
       restored.config.bitmapChars.forEach(([id, chars]: any) => packageBitmapChars.set(id, chars))
+      setDraftVersion(draft.baseVersion)
       return restored.config.config
     }
     if (await removeSavedProjectDraft(key, draft.savedAt, draft.revision)) {

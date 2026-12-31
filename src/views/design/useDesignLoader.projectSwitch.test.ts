@@ -55,7 +55,7 @@ describe('switching to a different cloud project', () => {
   })
 })
 
-it('does not authorize a restored local draft with the freshly fetched server version', async () => {
+it.each([undefined, 0, 19, 21])('restores only the draft’s own baseline %s', async (version) => {
   setActivePinia(createPinia())
   useBaseStore().canvas = { getObjects: () => [], discardActiveObject: vi.fn(), requestRenderAll: vi.fn() } as any
   vi.spyOn(useHistoryStore(), 'saveInitial').mockImplementation(() => {})
@@ -64,10 +64,13 @@ it('does not authorize a restored local draft with the freshly fetched server ve
   const onLoaded = vi.fn()
   const loader = useDesignLoader({ canvasRef: { value: null } as any, waitCanvasReady: async () => {},
     translate: key => key, redirectToDesigns: vi.fn(), onDesignLoaded: onLoaded,
-    resolveLoadedConfig: async () => ({ name: 'Old local draft' } as any) })
+    resolveLoadedConfig: async (_, __, setDraftVersion) => {
+      setDraftVersion(version)
+      return { name: 'Old local draft' } as any
+    } })
   await loader.loadDesign('draft-project')
   expect(onLoaded).toHaveBeenCalledWith('draft-project')
-  expect(getDesignSaveVersion('draft-project')).toBeUndefined()
+  expect(getDesignSaveVersion('draft-project')).toBe(version)
 })
 
 vi.mock('@/engine/registry/elementRegistry', () => ({

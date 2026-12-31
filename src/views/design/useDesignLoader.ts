@@ -65,7 +65,7 @@ export interface UseDesignLoaderOptions {
   waitCanvasReady: (timeout?: number) => Promise<void>
   translate: (key: string) => string
   redirectToDesigns: () => void
-  resolveLoadedConfig?: (designId: string, config: RuntimeDesignConfig) => Promise<RuntimeDesignConfig>
+  resolveLoadedConfig?: (designId: string, config: RuntimeDesignConfig, setDraftVersion: (version?: number) => void) => Promise<RuntimeDesignConfig>
   onDesignImported?: (designId: string) => void
   onDesignLoaded?: (designId: string) => void
 }
@@ -636,14 +636,15 @@ export function useDesignLoader(options: UseDesignLoaderOptions) {
         baseStore.isProductPublished = designData.product?.status === 1 && !!designData.product.lastGoLive
         importProgress.finalize('applying')
         const projectConfig = { ...restoredConfig, designId: designUid, name: designData.name }
+        let draftVersion: number | undefined
         const selectedConfig = options.resolveLoadedConfig
-          ? await options.resolveLoadedConfig(designUid, projectConfig)
+          ? await options.resolveLoadedConfig(designUid, projectConfig, version => { draftVersion = version })
           : projectConfig
         if (!isCurrentDesignLoad(generation)) return
         if (!(await prepareProjectCanvas(generation))) return
         if (await applyRuntimeDesignConfig(selectedConfig, generation)) {
           // A restored local draft did not originate from this server version.
-          rememberDesignSaveVersion(designUid, selectedConfig === projectConfig ? designData.version : undefined)
+          rememberDesignSaveVersion(designUid, selectedConfig === projectConfig ? designData.version : draftVersion)
           options.onDesignLoaded?.(designUid)
         }
       })

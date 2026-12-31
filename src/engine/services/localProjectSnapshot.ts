@@ -50,6 +50,7 @@ export function restoreProjectSnapshot<T, F>(snapshot: ProjectSnapshot<T, F>): {
 }
 
 export interface StoredProjectDraft extends ProjectSnapshot {
+  baseVersion?: number
   revision?: string
   savedAt: number
   fontBuildFiles?: Map<string, Map<string, Blob>>
