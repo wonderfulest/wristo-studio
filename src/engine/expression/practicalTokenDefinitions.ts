@@ -59,6 +59,13 @@ const activity = (id: string, code: string, label: string, labelCn: string, exam
   providerKey: 'activityInfo', nullable: true, requirement: 'Activity Monitor support and available activity data',
 })
 
+const sportDistance = (id: string, code: string, label: string, labelCn: string, exampleValue: number) => token({
+  id: `activity.${id}`, code, label, labelCn, category: 'activity', exampleValue, unit: 'km', source: 'activity',
+  providerKey: 'userProfile', nullable: true, requirement: 'Garmin activity history support',
+  description: `${label} from recorded activities by local start time, in km or mi. Weeks start on the device’s configured first day.`,
+  descriptionCn: `${labelCn}，按已记录活动的本地开始时间统计，单位随设备设置为 km 或 mi。每周起始日跟随设备设置。`,
+})
+
 const sensor = (id: string, code: string, label: string, labelCn: string, exampleValue: number, unit?: string) => token({
   id: `sensor.${id}`, code, label, labelCn, category: 'sensor', exampleValue, unit, source: 'sensor',
   providerKey: `sensorHistory.${id}`, nullable: true, requirement: `Sensor history support for ${label}`,
@@ -420,6 +427,14 @@ const BASE_EXPRESSION_TOKEN_DEFINITIONS: readonly ExpressionTokenDefinition[] = 
     requirement: 'Requires daily calories, weight, height, birth year and sex',
   }),
   activity('distanceToday', 'ai5', 'Distance Today', '今日距离', 6.5, 'km'),
+  sportDistance('dailyRunDistance', 'ai5.1', 'Daily Run Distance', '今日跑步距离', 5.2),
+  sportDistance('dailyCyclingDistance', 'ai5.2', 'Daily Cycling Distance', '今日骑行距离', 16.8),
+  sportDistance('dailySwimmingDistance', 'ai5.3', 'Daily Swimming Distance', '今日游泳距离', 1.2),
+  sportDistance('dailyWalkingDistance', 'ai5.4', 'Daily Walking Distance', '今日步行距离', 3.6),
+  sportDistance('weeklyRunDistance', 'ai5.5', 'Weekly Run Distance', '本周跑步距离', 21.5),
+  sportDistance('weeklyCyclingDistance', 'ai5.6', 'Weekly Cycling Distance', '本周骑行距离', 48.2),
+  sportDistance('weeklySwimmingDistance', 'ai5.7', 'Weekly Swimming Distance', '本周游泳距离', 3.1),
+  sportDistance('weeklyWalkingDistance', 'ai5.8', 'Weekly Walking Distance', '本周步行距离', 18.6),
   activity('floorsClimbedToday', 'ai6', 'Floors Climbed', '今日爬楼层数', 7, 'floors'),
   activity('floorsDescendedToday', 'ai8', 'Floors Descended', '今日下楼层数', 6, 'floors'),
   token({
