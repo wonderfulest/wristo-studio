@@ -10,7 +10,9 @@ export async function render(job) {
   try {
     const page = await browser.newPage({serviceWorkers:'block'})
     let skipped = false
+    let unknownElement = false
     page.on('console', message => {
+      if (message.text().includes('Unknown element type:')) unknownElement = true
       if (/已跳过加载失败的元素|Unknown element type:|Failed to apply BMFont/.test(message.text())) skipped = true
       if (process.env.DEBUG_PALETTE) console.log(message.text().slice(0,180))
     })
@@ -36,6 +38,7 @@ export async function render(job) {
     })
     await page.goto(origin+'/palette-worker/index.html')
     const data = await page.evaluate(input => window.renderPalette(input), job)
+    if (unknownElement) throw Object.assign(Error('Unsupported palette element'), {name:'UnsupportedElementError'})
     if (skipped) throw Error('Incomplete render')
     return data
   } finally {

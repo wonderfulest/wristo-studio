@@ -84,7 +84,11 @@ export function updateRadialText(
   if (patch.left != null) anyEl.set('left', patch.left)
   if (patch.top != null) anyEl.set('top', patch.top)
   if (patch.fontSize != null) anyEl.set('fontSize', patch.fontSize)
-  if (patch.fill != null) anyEl.set('fill', patch.fill)
+  if (patch.fill != null) {
+    anyEl.set('fill', patch.fill)
+    // Fabric groups do not propagate fill to the individual glyphs.
+    for (const glyph of anyEl.getObjects?.() ?? []) glyph.set('fill', patch.fill)
+  }
   if (patch.fontFamily != null) anyEl.set('fontFamily', patch.fontFamily)
   if ((patch as any).angle != null) anyEl.startAngle = (patch as any).angle
   if ((patch as any).radius != null) anyEl.radius = (patch as any).radius

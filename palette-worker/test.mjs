@@ -72,3 +72,18 @@ const builtIn = await render({config:{properties:config.properties,elements:[
 ]},keys:['a','b']})
 assert.ok(builtIn.layers.every(layer => layer.length > 0))
 console.log('Bound tick masks OK')
+
+const radial = await render({config:{
+  properties:{ink:{type:'color',value:'#ffffff'}},
+  elements:[{id:'arc',eleType:'radialText',left:227,top:227,originX:'center',originY:'center',
+    angle:225,radius:174,direction:'clockwise',fontSize:24,fontFamily:'sans-serif',
+    textTemplate:'"123"',fill:'#ffffff',fillProperty:'ink'}],
+},keys:['ink']})
+assert.ok(radial.layers[0].length > 0, 'radial glyphs must follow their bound fill')
+
+const fourth = await render({config:{properties:config.properties,elements:[
+  {...hand,id:'fourth',eleType:'fourthHand',fourthMode:0},
+]},keys:['a','b']})
+const face = Buffer.from(fourth.base,'base64')
+assert.ok(face.some((v,i)=>i%3===0 && v===255 && face[i+1]===0 && face[i+2]===0),
+  'the fourth hand must appear in the base image')
