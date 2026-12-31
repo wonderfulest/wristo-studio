@@ -74,7 +74,7 @@ export class FabricRadialText {
 
     // 起始角度：居中对齐
     const startRad = rad(this.startAngle)
-    let angle = startRad - (totalArcLength / this.radius) / 2
+    let angle = startRad - this.direction * (totalArcLength / this.radius) / 2
 
     // 2. 逐字放置
     for (let i = 0; i < chars.length; i++) {
@@ -88,7 +88,7 @@ export class FabricRadialText {
       const y = this.radius * Math.sin(angle)
       obj.set({ left: x, top: y } as any)
 
-      let rotateDeg = (angle * 180) / Math.PI + 90
+      let rotateDeg = (angle * 180) / Math.PI + 90 * this.direction
       if (this.inner) rotateDeg += 180
 
       obj.rotate(rotateDeg)
@@ -113,7 +113,7 @@ export class FabricRadialText {
       (sum, obj) => sum + (obj.width || 0) + this.charSpacing,
       0,
     )
-    let angleReset = startRadReset - (totalArcLengthReset / this.radius) / 2
+    let angleReset = startRadReset - this.direction * (totalArcLengthReset / this.radius) / 2
 
     items.forEach((obj) => {
       const w = (obj.width || 0) + this.charSpacing
@@ -153,7 +153,7 @@ export class FabricRadialText {
       const currentRadius = typeof g.radius === 'number' ? g.radius : m.radius
       // 使用自定义属性 startAngle，而不是 Fabric 的 angle
       const startAngleDeg = typeof g.startAngle === 'number' ? g.startAngle : m.startAngle
-      const directionFactor = m.direction || 1
+      const directionFactor = g.direction === 'counterClockwise' ? -1 : g.direction === 'clockwise' ? 1 : m.direction
       const spacing = m.charSpacing || 0
 
       const charsLocal = Array.isArray(g._objects) ? g._objects : []
@@ -164,7 +164,7 @@ export class FabricRadialText {
       }, 0)
 
       const startRadLocal = radLocal(startAngleDeg)
-      let angleLocal = startRadLocal - (totalArcLength / currentRadius) / 2
+      let angleLocal = startRadLocal - directionFactor * (totalArcLength / currentRadius) / 2
 
       charsLocal.forEach((obj: any) => {
         const w = obj.width || (typeof obj.getScaledWidth === 'function' ? obj.getScaledWidth() : 0)
@@ -176,7 +176,7 @@ export class FabricRadialText {
         const y = currentRadius * Math.sin(angleLocal)
         obj.set({ left: x, top: y } as any)
 
-        let rotateDeg = (angleLocal * 180) / Math.PI + 90
+        let rotateDeg = (angleLocal * 180) / Math.PI + 90 * directionFactor
         if (m.inner) rotateDeg += 180
 
         obj.rotate(rotateDeg)
