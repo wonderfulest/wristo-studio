@@ -11,7 +11,16 @@
       </el-form-item>
     </el-form>
     <el-form label-position="top">
-      <el-form-item :label="t('dynamicImage.driveMode')">
+      <el-form-item v-if="!goalMode" :label="t('dynamicImage.globe')">
+        <el-switch :model-value="!!model.gpsGlobe" @change="toggleGlobe" />
+      </el-form-item>
+      <template v-if="model.gpsGlobe">
+        <el-button @click="gpsStatus === 'active' || gpsStatus === 'waiting' ? stopGps() : startGps()">
+          {{ t('dynamicImage.gps.' + gpsStatus) }}
+        </el-button>
+        <p class="goal-help">{{ t('dynamicImage.gpsHint') }}</p>
+      </template>
+      <el-form-item v-else :label="t('dynamicImage.driveMode')">
         <el-radio-group class="drive-mode" :model-value="goalMode ? 'goalProgress' : 'expression'" @change="setDriveMode">
           <el-radio-button label="expression">{{ t('dynamicImage.expressionMode') }}</el-radio-button>
           <el-radio-button label="goalProgress">{{ t('dynamicImage.goalMode') }}</el-radio-button>
@@ -85,7 +94,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, toRaw } from 'vue'
+import { computed, ref, toRaw, onUnmounted, watch } from 'vue'
+import { gpsStatus, startGps, stopGps } from './globePreview'
 import GoalPropertyField from '@/elements/common/settings/GoalPropertyField.vue'
 import { usesGoalProgress, initializeGoalStages, nextGoalThreshold } from './dynamicImage.goal'
 import { validateDynamicImage } from './dynamicImage.validation'
@@ -112,6 +122,12 @@ import { useHistoryStore } from '@/stores/historyStore'
 
 const props = defineProps<{ config?: any; element?: any; applyPatch?: (patch: Record<string, any>) => Promise<void> | void }>()
 const { t } = useI18n()
+function toggleGlobe(value: boolean | number | string) {
+  stopGps()
+  void props.applyPatch?.({gpsGlobe:!!value})
+}
+watch(()=>props.config?.id ?? props.element?.id,stopGps)
+onUnmounted(stopGps)
 const expressionPreviewStore = useExpressionPreviewStore()
 const messageStore = useMessageStore()
 const historyStore = useHistoryStore()

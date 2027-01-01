@@ -1,3 +1,4 @@
+import { bindGlobe } from './globePreview'
 import type { FabricElement } from '@/types/element'
 import type { DynamicImageElementConfig } from '@/types/elements/dynamicImage'
 import type { ElementRenderContext } from '@/engine/runtime/elementRenderContext'
@@ -83,6 +84,10 @@ export async function createDynamicImage(config: DynamicImageElementConfig, rend
     ;(element as any).frameHeight = (element as any).getScaledHeight?.() ?? (element as any).frameHeight
     persistDynamicImage(element)
   })
+  if (config.gpsGlobe) {
+    Object.assign(element,{gpsGlobe:true})
+    bindGlobe(element)
+  }
   if (selection.kind !== 'none') applyFit(element)
   useElementDataStore().upsertElement(config)
   return element
@@ -93,6 +98,10 @@ export async function updateDynamicImage(
   patch: Partial<DynamicImageElementConfig>,
   context: ElementUpdateContext = {},
 ) {
+  if ('gpsGlobe' in patch) {
+    Object.assign(element,{gpsGlobe:patch.gpsGlobe})
+    if(patch.gpsGlobe) bindGlobe(element)
+  }
   if ('selectionMode' in patch) (element as any).selectionMode = patch.selectionMode
   if ('goalProperty' in patch) (element as any).goalProperty = patch.goalProperty
   if (patch.progress !== undefined) (element as any).progress = patch.progress

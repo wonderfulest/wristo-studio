@@ -12,6 +12,7 @@ export function encodeDynamicImage(element: FabricElement): DynamicImageElementC
     originX: value.originX ?? 'center', originY: value.originY ?? 'center',
     width: Math.max(1, Math.round(width)), height: Math.max(1, Math.round(height)),
     rotation: Number(value.angle ?? value.rotation ?? 0),
+    ...(typeof value.gpsGlobe === "boolean" ? { gpsGlobe: value.gpsGlobe } : {}),
     items: JSON.parse(JSON.stringify(value.items ?? [])),
     ...(value.selectionMode ? { selectionMode: value.selectionMode } : {}),
     ...(value.goalProperty || value.selectionMode === 'goalProgress' ? { goalProperty: value.goalProperty, progress: Number(value.progress ?? 0) } : {}),

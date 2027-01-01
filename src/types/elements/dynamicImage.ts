@@ -15,6 +15,7 @@ export interface DynamicImageItem extends DynamicImageAsset {
 
 export interface DynamicImageElementConfig extends BaseElementConfig {
   eleType: 'dynamicImage'
+  gpsGlobe?: boolean
   selectionMode?: 'expression' | 'goalProgress'
   goalProperty?: string
   /** Editor preview only; devices use the selected goal value and target. */
