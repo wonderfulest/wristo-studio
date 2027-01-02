@@ -16,6 +16,8 @@ export function evaluateExpression(node: ExpressionNode, values: ExpressionToken
       const value = first()
       return value == null ? evaluateExpression(node.arguments[1], values) : value
     }
+    if (node.name === 'radians') return (first() as number) * Math.PI / 180
+    if (node.name === 'sin' || node.name === 'cos') return Math[node.name](first() as number)
     if (node.name === 'round') return Math.round(first() as number)
     const left = first() as number
     const right = evaluateExpression(node.arguments[1], values) as number

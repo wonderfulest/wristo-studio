@@ -125,7 +125,7 @@ class ExpressionParser {
     if (opening.type !== 'punctuation' || opening.value !== '(') {
       throw new Error(`Unknown identifier: ${name}`)
     }
-    if (!['isnull', 'coalesce', 'min', 'max', 'round'].includes(name)) {
+    if (!['isnull', 'coalesce', 'min', 'max', 'round', 'sin', 'cos', 'radians'].includes(name)) {
       throw new Error(`Unknown function: ${name}`)
     }
     const args: ExpressionNode[] = []

@@ -8,7 +8,20 @@
       :rules="rules"
     >
       <section class="text-settings-card progress-arc-card">
-        <GoalPropertyField v-model="currentModel.goalProperty" @change="updateElement" />
+        <details>
+          <summary>圆弧与端点公式 / Arc formulas</summary>
+          <div v-for="key in formulaKeys" :key="key">
+            <label>{{ formulaLabels[key] }}</label>
+            <el-input v-model="draft[key]" />
+          </div>
+          <label>刻度数 / Ticks</label>
+          <el-input-number v-model="draft.ticks" :min="0" :max="120" />
+          <p>圆心偏移 / Offsets from center · (arcStart), (arcEnd), (arcRadius)</p>
+          <p v-if="formulaError" role="alert">{{ formulaError }}</p>
+          <el-button @click="saveFormula">应用 / Apply</el-button>
+          <el-button @click="applyUpdate({ arcFormula: null })">清除 / Clear</el-button>
+        </details>
+        <GoalPropertyField v-if="!activeFormula" v-model="currentModel.goalProperty" @change="updateElement" />
       </section>
 
       <section class="text-settings-card progress-arc-card">
@@ -151,7 +164,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watchEffect } from 'vue'
+import { parseArcFormula } from '@/engine/expression/arcFormula'
+import { ref, computed, watchEffect, watch } from 'vue'
 import * as elementManager from '@/engine/managers/elementManager'
 import ColorPicker from '@/components/color-picker/index.vue'
 import GoalPropertyField from '@/elements/common/settings/GoalPropertyField.vue'
@@ -181,6 +195,31 @@ const formRef = ref<any>(null)
 const currentModel = computed<any>(() => {
   return (props as any).config ?? props.element ?? {}
 })
+
+const formulaKeys = ['start', 'end', 'x', 'y'] as const
+const formulaLabels = { start: '起始角 / Start °', end: '结束角 / End °', x: '端点 X', y: '端点 Y' }
+const activeFormula = computed(() => (props.config ?? props.element?.__element?.config)?.arcFormula)
+const draft = ref({ start: '', end: '', x: '', y: '', ticks: 0 })
+const formulaError = ref('')
+watch([activeFormula, () => currentModel.value.id], ([formula]) => {
+  draft.value = {
+    start: formula?.start.source ?? String(currentModel.value.startAngle ?? 270),
+    end: formula?.end.source ?? '270 + (tm9) * 6',
+    x: formula?.x.source ?? '(arcRadius) * cos(radians((arcEnd)))',
+    y: formula?.y.source ?? '(arcRadius) * sin(radians((arcEnd)))',
+    ticks: formula?.ticks ?? 0,
+  }
+  formulaError.value = ''
+}, { immediate: true })
+function saveFormula() {
+  try {
+    const arcFormula = parseArcFormula(draft.value, draft.value.ticks)
+    formulaError.value = ''
+    void applyUpdate({ arcFormula })
+  } catch (error) {
+    formulaError.value = String(error)
+  }
+}
 
 // 获取主圆环和背景圆环
 const mainRing = computed(() =>

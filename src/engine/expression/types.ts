@@ -45,7 +45,7 @@ export type ExpressionNode =
       right: ExpressionNode
     }
   | { type: 'conditional'; condition: ExpressionNode; whenTrue: ExpressionNode; whenFalse: ExpressionNode }
-  | { type: 'call'; name: 'isnull' | 'coalesce' | 'min' | 'max' | 'round'; arguments: ExpressionNode[] }
+  | { type: 'call'; name: 'isnull' | 'coalesce' | 'min' | 'max' | 'round' | 'sin' | 'cos' | 'radians'; arguments: ExpressionNode[] }
 
 export interface TypedExpression {
   source: string

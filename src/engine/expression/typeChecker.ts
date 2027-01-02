@@ -60,9 +60,9 @@ function inferCallType(
     if (types.length !== 1) throw new Error('isnull expects 1 argument')
     return 'boolean'
   }
-  if (node.name === 'round') {
-    if (types.length !== 1) throw new Error('round expects 1 argument')
-    requireType(types[0], 'number', 'round')
+  if (['round', 'sin', 'cos', 'radians'].includes(node.name)) {
+    if (types.length !== 1) throw new Error(node.name + ' expects 1 argument')
+    requireType(types[0], 'number', node.name)
     return 'number'
   }
   if (node.name === 'min' || node.name === 'max') {

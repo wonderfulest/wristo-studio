@@ -1,3 +1,4 @@
+import { drawFormulaArc } from './arcFormula'
 import { Circle, Group } from 'fabric'
 import type { FabricElement } from '@/types/element'
 import type { GoalArcElementConfig } from '@/types/elements/goal'
@@ -126,6 +127,11 @@ function installGoalArcRenderer(group: Group) {
   anyGroup.__goalArcOriginalDrawObject = originalDrawObject
   anyGroup.__goalArcDrawObjectInstalled = true
   anyGroup.drawObject = (ctx: CanvasRenderingContext2D, forClipping?: boolean, context?: any) => {
+    const ring = getConfig(group)
+    if (ring?.arcFormula && !forClipping) {
+      drawFormulaArc(ctx, ring, anyGroup.arcValues ?? {})
+      return
+    }
     originalDrawObject?.(ctx, forClipping, context)
     const config = getConfig(group) as GoalArcElementConfig | undefined
     if (forClipping || !config) return

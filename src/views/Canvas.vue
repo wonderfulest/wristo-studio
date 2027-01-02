@@ -134,7 +134,21 @@ onMounted(() => {
   })
 
   const engine = getDataSimulatorEngine()
-  unsubscribeFrame = engine.onPreviewFrame(now => expressionPreview.syncFrame(now, designStore.appLanguage))
+  let lastClockSecond = -1
+  unsubscribeFrame = engine.onPreviewFrame(now => {
+    expressionPreview.syncFrame(now, designStore.appLanguage)
+    const second = Math.floor(now.getTime() / 1000)
+    if (second === lastClockSecond) return
+    lastClockSecond = second
+    const canvas = canvasStore.canvas
+    for (const obj of canvas?.getObjects() ?? []) {
+      const ring = obj as any
+      if (!ring.__element?.config?.arcFormula) continue
+      ring.arcValues = expressionPreview.tokenValues
+      ring.dirty = true
+      canvas?.requestRenderAll()
+    }
+  })
   engine.start({ intervalMs: 1000 })
   ;(window as any).__dataSimulatorEngine = engine
   emitter.on('canvas-eyedropper-start', startCanvasEyedropper)

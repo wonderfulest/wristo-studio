@@ -11,6 +11,7 @@ export interface GoalElementConfig extends BaseElementConfig {
 
 export interface GoalArcElementConfig extends GoalElementConfig {
   eleType: 'goalArc'
+  arcFormula?: import('@/engine/expression/arcFormula').ArcFormula
   startAngle: number
   endAngle: number
   radius: number
