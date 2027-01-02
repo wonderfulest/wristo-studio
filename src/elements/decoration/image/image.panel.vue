@@ -18,11 +18,20 @@
           @change="(value: number) => applyUpdate({ rotation: Number(value) })"
         />
       </el-form-item>
+      <details>
+        <summary>位置公式 / Position (454 × 454)</summary>
+        <el-input v-model="xSource" placeholder="X" />
+        <el-input v-model="ySource" placeholder="Y" />
+        <p v-if="positionError" role="alert">{{ positionError }}</p>
+        <el-button @click="savePosition">应用 / Apply</el-button>
+        <el-button @click="applyUpdate({ positionFormula: null })">清除 / Clear</el-button>
+      </details>
     </el-form>
   </div>
 </template>
 
 <script setup lang="ts">
+import { parseImagePosition } from '@/engine/expression/imagePosition'
 import { computed, onMounted, ref, watch } from 'vue'
 import * as elementManager from '@/engine/managers/elementManager'
 import type { FabricElement } from '@/types/element'
@@ -41,6 +50,25 @@ const { t } = useI18n()
 const currentModel = computed<any>(() => {
   return (props.config as any) ?? props.element ?? {}
 })
+
+const xSource = ref('')
+const ySource = ref('')
+const positionError = ref('')
+watch(() => [currentModel.value.id, currentModel.value.positionFormula], () => {
+  const { positionFormula, left, top } = currentModel.value
+  xSource.value = positionFormula?.x.source ?? String(left ?? 227)
+  ySource.value = positionFormula?.y.source ?? String(top ?? 227)
+  positionError.value = ''
+}, { immediate: true })
+
+function savePosition() {
+  try {
+    applyUpdate({ positionFormula: parseImagePosition(xSource.value, ySource.value) })
+    positionError.value = ''
+  } catch (error) {
+    positionError.value = String(error)
+  }
+}
 
 const imageUrl = ref<string>('')
 const assetId = ref<number | undefined>(undefined)

@@ -7,5 +7,6 @@ export interface ImageElementConfig extends BaseElementConfig {
   assetId?: number
   width: number
   height: number
+  positionFormula?: import('@/engine/expression/imagePosition').ImagePosition
   rotation?: number
 }

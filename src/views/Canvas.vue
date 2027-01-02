@@ -25,6 +25,7 @@
 </template>
 
 <script setup lang="ts">
+import { resolveImagePosition } from '@/engine/expression/imagePosition'
 import { showErrorOnce } from '@/utils/errorMessage'
 
 import { onMounted, ref, onUnmounted, computed, watch } from 'vue'
@@ -143,7 +144,14 @@ onMounted(() => {
     const canvas = canvasStore.canvas
     for (const obj of canvas?.getObjects() ?? []) {
       const ring = obj as any
-      if (!ring.__element?.config?.arcFormula) continue
+      const config = ring.__element?.config
+      if (config?.eleType === 'image' && config.positionFormula) {
+        const point = resolveImagePosition(config.positionFormula, expressionPreview.tokenValues)
+        ring.set(point ?? { left: config.left, top: config.top })
+        ring.setCoords()
+        canvas?.requestRenderAll()
+      }
+      if (!config?.arcFormula) continue
       ring.arcValues = expressionPreview.tokenValues
       ring.dirty = true
       canvas?.requestRenderAll()

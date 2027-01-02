@@ -7,7 +7,7 @@ export function drawFormulaArc(ctx: CanvasRenderingContext2D, ring: GoalArcEleme
   if (!formula) return
   const result = resolveArc(formula, ring.radius, values)
   if (!result) return
-  const { start, end, x, y } = result
+  const { start, end } = result
   const rad = Math.PI / 180
   const dot = (dx: number, dy: number, radius: number, color: string) => {
     ctx.beginPath()
@@ -28,7 +28,5 @@ export function drawFormulaArc(ctx: CanvasRenderingContext2D, ring: GoalArcEleme
     const angle = (start + 360 * i / formula.ticks) * rad
     dot(ring.radius * Math.cos(angle), ring.radius * Math.sin(angle), 3, '#F5D58A')
   }
-  dot(x, y, 4, ring.color)
-  dot(x, y, 2, '#FFFFFF')
   ctx.restore()
 }

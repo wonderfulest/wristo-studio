@@ -3,6 +3,8 @@ import type { ImageElementConfig } from '@/types/elements/image'
 import { nanoid } from 'nanoid'
 
 export function encodeImage(element: FabricElement): ImageElementConfig {
+  const config = (element as any).__element?.config
+  const positionFormula = config?.positionFormula ?? (element as any).positionFormula
   const scaledWidth = (element as unknown as { getScaledWidth?: () => number }).getScaledWidth?.()
   const scaledHeight = (element as unknown as { getScaledHeight?: () => number }).getScaledHeight?.()
 
@@ -18,8 +20,9 @@ export function encodeImage(element: FabricElement): ImageElementConfig {
     eleType: 'image',
     assetType: (element as any).assetType === 'mask' ? 'mask' : 'image',
     id: String((element as any).id ?? ''),
-    left: Number((element as any).left ?? 0),
-    top: Number((element as any).top ?? 0),
+    ...(positionFormula && { positionFormula }),
+    left: Number((positionFormula && config ? config : element).left ?? 0),
+    top: Number((positionFormula && config ? config : element).top ?? 0),
     originX: ((element as any).originX ?? 'center') as any,
     originY: ((element as any).originY ?? 'center') as any,
     imageUrl: (element as any).imageUrl,
@@ -35,6 +38,7 @@ export function decodeImage(config: ImageElementConfig): Partial<FabricElement> 
     eleType: 'image',
     assetType: config.assetType === 'mask' ? 'mask' : 'image',
     id: config.id ?? nanoid(),
+    ...(config.positionFormula && { positionFormula: config.positionFormula }),
     left: config.left,
     top: config.top,
     originX: config.originX,
