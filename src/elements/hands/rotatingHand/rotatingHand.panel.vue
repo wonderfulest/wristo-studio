@@ -150,7 +150,7 @@ const props = defineProps<{
 }>()
 
 import { useElementDataStore } from '@/stores/elementDataStore'
-import { numericExpression } from '@/engine/expression/arcFormula'
+import { numericExpression } from '@/engine/expression/numericExpression'
 import { DEFAULT_EXPRESSION_TOKEN_CATALOG } from '@/engine/expression/tokenCatalog'
 const { t, locale } = useI18n()
 const bounds = ['min', 'max'] as const

@@ -23,7 +23,6 @@ export function encodeGoalArc(element: Partial<FabricElement>): GoalArcElementCo
 
   const config: GoalArcElementConfig = {
     id: id,
-    ...(widgetConfig?.arcFormula && { arcFormula: widgetConfig.arcFormula }),
     eleType: 'goalArc',
     left: Math.round(Number(anyElement.left ?? widgetConfig?.left ?? 0)),
     top: Math.round(Number(anyElement.top ?? widgetConfig?.top ?? 0)),

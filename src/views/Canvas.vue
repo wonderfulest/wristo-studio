@@ -149,7 +149,7 @@ onMounted(() => {
       if (drive.kind === 'ring') {
         const arc: any = objects.find((obj: any) => obj.id === drive.ringId && obj.eleType === 'goalArc')
         const config = arc?.__element?.config ?? arc
-        if (config) pose = ringPose(drive, config, expressionPreview.tokenValues, arc.clockProgress)
+        if (config) pose = ringPose(drive, config, arc.clockProgress)
       } else {
         const angle = variableAngle(drive, hand, expressionPreview.tokenValues)
         if (angle != null) pose = { angle, ...getRotatedHandCenter(hand, angle) }
@@ -171,10 +171,6 @@ onMounted(() => {
         ring.setCoords()
         canvas?.requestRenderAll()
       }
-      if (!config?.arcFormula) continue
-      ring.arcValues = expressionPreview.tokenValues
-      ring.dirty = true
-      canvas?.requestRenderAll()
     }
   })
   engine.start({ intervalMs: 1000 })

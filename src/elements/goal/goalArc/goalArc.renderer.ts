@@ -1,4 +1,3 @@
-import { drawFormulaArc } from './arcFormula'
 import { Circle, Group } from 'fabric'
 import type { FabricElement } from '@/types/element'
 import type { GoalArcElementConfig } from '@/types/elements/goal'
@@ -128,10 +127,6 @@ function installGoalArcRenderer(group: Group) {
   anyGroup.__goalArcDrawObjectInstalled = true
   anyGroup.drawObject = (ctx: CanvasRenderingContext2D, forClipping?: boolean, context?: any) => {
     const ring = getConfig(group)
-    if (ring?.arcFormula && !forClipping) {
-      drawFormulaArc(ctx, ring, anyGroup.arcValues ?? {})
-      return
-    }
     originalDrawObject?.(ctx, forClipping, context)
     const config = ring && anyGroup.clockProgress != null ? { ...ring, progress: anyGroup.clockProgress } : ring
     if (forClipping || !config) return
@@ -513,7 +508,7 @@ export function createGoalArc(config: GoalArcElementConfig): FabricElement {
 // Update only the preview geometry. Never serialize the simulator clock.
 export function previewClockArc(group: Group, symbol: string | undefined, now: Date) {
   const config = getConfig(group)
-  if (!config || config.arcFormula) return false
+  if (!config) return false
   const progress = symbol === ':GOAL_TYPE_SHICHEN'
     ? (((now.getHours() + 1) % 2) * 60 + now.getMinutes()) / 120
     : symbol === ':GOAL_TYPE_SECOND_OF_MINUTE' ? now.getSeconds() / 60 : undefined

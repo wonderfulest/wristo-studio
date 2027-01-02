@@ -1,4 +1,4 @@
-import { numericExpression } from './arcFormula'
+import { numericExpression } from './numericExpression'
 import { evaluateExpression } from './evaluator'
 import type { ExpressionTokenValues, TypedExpression } from './types'
 
