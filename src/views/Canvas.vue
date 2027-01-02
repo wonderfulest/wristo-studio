@@ -40,6 +40,8 @@ import { initCanvasManager, disposeCanvasManager } from '@/engine/managers/canva
 import { attachZoomManager, type ZoomManagerHandle } from '@/engine/managers/zoomManager'
 import { attachGuidelineManager, type GuidelineManagerHandle } from '@/engine/managers/guidelineManager'
 import { createHistoryManager, type HistoryManagerHandle } from '@/engine/managers/historyManager'
+import { ringPose, variableAngle } from '@/elements/hands/rotatingHand/handDrive'
+import { getRotatedHandCenter } from '@/elements/hands/common/hand.geometry'
 import { useExpressionPreviewStore } from '@/stores/expressionPreviewStore'
 import { useDesignStore } from '@/stores/designStore'
 import { useElementDataStore } from '@/stores/elementDataStore'
@@ -139,6 +141,24 @@ onMounted(() => {
   unsubscribeFrame = engine.onPreviewFrame(now => {
     expressionPreview.syncFrame(now, designStore.appLanguage)
     const second = Math.floor(now.getTime() / 1000)
+    const objects = canvasStore.canvas?.getObjects() ?? []
+    for (const hand of objects as any[]) {
+      const drive = hand.handDrive
+      if (hand.eleType !== 'rotatingHand' || !drive) continue
+      let pose = null
+      if (drive.kind === 'ring') {
+        const arc: any = objects.find((obj: any) => obj.id === drive.ringId && obj.eleType === 'goalArc')
+        const config = arc?.__element?.config ?? arc
+        if (config) pose = ringPose(drive, config, expressionPreview.tokenValues, arc.clockProgress)
+      } else {
+        const angle = variableAngle(drive, hand, expressionPreview.tokenValues)
+        if (angle != null) pose = { angle, ...getRotatedHandCenter(hand, angle) }
+      }
+      if (pose) hand.set({ ...pose, opacity: 1 })
+      else hand.set({ opacity: 0 })
+      hand.setCoords()
+      canvasStore.canvas?.requestRenderAll()
+    }
     if (second === lastClockSecond) return
     lastClockSecond = second
     const canvas = canvasStore.canvas

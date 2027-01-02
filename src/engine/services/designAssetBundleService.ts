@@ -5,7 +5,7 @@ import { clearJsonProjectFiles, isJsonProject, restoreJsonProject, hydrateJsonPr
 import { hasBitmapFontColon } from './bitmapFontValidation'
 import { createPackageAssetReads, hashPackageBlob } from './packageAssetReads'
 import { validateComplicationConfig } from '@/elements/complication/complication.catalog'
-import { VISUAL_THEME_DYNAMIC_IMAGES_FEATURE, hasVisualThemeDynamicImages, BITMAP_DATA_FEATURE, hasBitmapData, GOAL_PROGRESS_IMAGES_FEATURE, hasGoalProgressImages, validateWrtCapabilities } from './wrtCapabilities'
+import { HAND_DRIVE_FEATURE, hasHandDrive, VISUAL_THEME_DYNAMIC_IMAGES_FEATURE, hasVisualThemeDynamicImages, BITMAP_DATA_FEATURE, hasBitmapData, GOAL_PROGRESS_IMAGES_FEATURE, hasGoalProgressImages, validateWrtCapabilities } from './wrtCapabilities'
 import { validateDynamicImage } from '@/elements/decoration/dynamicImage/dynamicImage.validation'
 import type { WrtImportProgress } from './wrtImportProgress'
 import { translate } from '@/i18n'
@@ -911,7 +911,7 @@ const buildDesignAssetArchive = async (
   const slug = slugifyDesignName(config.name, designUid || 'watchface')
   const manifest: DesignAssetManifest = {
     version: packageOptions.version || 2,
-    requiredFeatures: [...(hasImageSequence(config) ? [IMAGE_SEQUENCE_FEATURE] : []), ...(hasVisualThemeDynamicImages(config) ? [VISUAL_THEME_DYNAMIC_IMAGES_FEATURE] : []), ...(hasGoalProgressImages(config) ? [GOAL_PROGRESS_IMAGES_FEATURE] : []), ...(hasBitmapData(config) ? [BITMAP_DATA_FEATURE] : [])],
+    requiredFeatures: [...(hasHandDrive(config) ? [HAND_DRIVE_FEATURE] : []), ...(hasImageSequence(config) ? [IMAGE_SEQUENCE_FEATURE] : []), ...(hasVisualThemeDynamicImages(config) ? [VISUAL_THEME_DYNAMIC_IMAGES_FEATURE] : []), ...(hasGoalProgressImages(config) ? [GOAL_PROGRESS_IMAGES_FEATURE] : []), ...(hasBitmapData(config) ? [BITMAP_DATA_FEATURE] : [])],
     selfContained: packageOptions.format === WRT_FORMAT ? true : undefined,
     format: packageOptions.format,
     generatedAt: new Date().toISOString(),
@@ -1261,7 +1261,7 @@ export async function buildWrtDesignPackage(
   }
   return buildDesignAssetArchive(config, options, {
     format: WRT_FORMAT,
-    version: (hasImageSequence(config) || hasGoalProgressImages(config) || hasBitmapData(config) || hasVisualThemeDynamicImages(config)) ? 3 : WRT_VERSION,
+    version: (hasHandDrive(config) || hasImageSequence(config) || hasGoalProgressImages(config) || hasBitmapData(config) || hasVisualThemeDynamicImages(config)) ? 3 : WRT_VERSION,
     fileNameSuffix: '.wrt',
     mimeType: 'application/vnd.wristo.design-package+zip',
   })

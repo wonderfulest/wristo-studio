@@ -65,6 +65,14 @@ export function validateDataGoalBindings(
     const id = String((element as any).id ?? 'rotatingHand')
     const key = String((element as any).dialProperty ?? '').trim()
     const source = (element as any).calendarSource
+    const drive = (element as any).handDrive
+    if (drive) {
+      const valid = drive.kind === 'ring'
+        ? elements.some((e: any) => e.eleType === 'goalArc' && e.id === drive.ringId)
+        : drive.kind === 'variable' && drive.variable?.resultType === 'number' && drive.max > drive.min
+      if (!valid || source || key) errors.push(t('export.validation.dialModeMismatch', { id, key: drive.ringId || id }))
+      continue
+    }
     if (source) {
       if (key || !calendarSources.includes(source)) errors.push(t('export.validation.dialModeMismatch', { id, key }))
       continue

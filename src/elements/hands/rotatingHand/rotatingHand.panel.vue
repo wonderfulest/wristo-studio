@@ -5,12 +5,37 @@
       <section class="settings-card">
         <h4>{{ t('rotatingHand.data') }}</h4>
         <el-form-item :label="t('rotatingHand.source')">
-          <el-select :model-value="model.calendarSource || 'dial'" @change="changeSource">
-            <el-option v-for="source in ['dial', ...calendarSources]" :key="source"
+          <el-select :model-value="model.handDrive?.kind || model.calendarSource || 'dial'" @change="changeSource">
+            <el-option v-for="source in ['dial', 'ring', 'variable', ...calendarSources]" :key="source"
               :label="t('rotatingHand.' + source)" :value="source" />
           </el-select>
         </el-form-item>
-        <template v-if="!model.calendarSource">
+        <template v-if="model.handDrive?.kind === 'ring'">
+          <el-form-item :label="t('rotatingHand.ring')">
+            <el-select :model-value="model.handDrive.ringId" @change="updateDrive({ ringId: $event })">
+              <el-option v-for="ring in rings" :key="ring.id" :value="ring.id" :label="ring.layerName || ring.id" />
+            </el-select>
+          </el-form-item>
+          <el-form-item :label="t('rotatingHand.angleOffset')">
+            <el-input-number :model-value="model.handDrive.angleOffset" @change="updateDrive({ angleOffset: Number($event) })" />
+          </el-form-item>
+          <el-form-item :label="t('rotatingHand.radialOffset')">
+            <el-input-number :model-value="model.handDrive.radialOffset" @change="updateDrive({ radialOffset: Number($event) })" />
+          </el-form-item>
+          <el-form-item :label="t('rotatingHand.size')">
+            <el-input-number :model-value="model.scalePercent" :min="1" :max="500" @change="patch({ scalePercent: Number($event) })" />
+          </el-form-item>
+        </template>
+        <template v-else-if="model.handDrive?.kind === 'variable'">
+          <el-select filterable :model-value="model.handDrive.variable.source" @change="updateDrive({ variable: numericExpression($event) })">
+            <el-option v-for="token in numbers" :key="token.id" :value="'(' + token.code + ')'"
+              :label="token.code + ' · ' + (locale.startsWith('zh') ? token.labelCn : token.label)" />
+          </el-select>
+          <el-form-item v-for="key in bounds" :key="key" :label="t('rotatingHand.' + key)">
+            <el-input-number :model-value="model.handDrive[key]" @change="updateDrive({ [key]: Number($event) })" />
+          </el-form-item>
+        </template>
+        <template v-else-if="!model.calendarSource">
           <el-form-item :label="t('rotatingHand.progressMode')">
             <el-segmented
               :model-value="model.progressMode"
@@ -47,7 +72,7 @@
         </template>
       </section>
 
-      <section class="settings-card">
+      <section v-if="model.handDrive?.kind !== 'ring'" class="settings-card">
         <h4>{{ t('rotatingHand.rotation') }}</h4>
         <div class="settings-grid">
           <el-form-item v-if="model.progressMode === 'direction'">
@@ -93,7 +118,7 @@
         />
       </section>
 
-      <section class="settings-card">
+      <section v-if="model.handDrive?.kind !== 'ring'" class="settings-card">
         <h4>{{ t('rotatingHand.positionAndPivot') }}</h4>
         <HandGeometrySettings :model="model" @update="patch" />
       </section>
@@ -124,7 +149,17 @@ const props = defineProps<{
   applyPatch?: (patch: Record<string, any>) => void
 }>()
 
-const { t } = useI18n()
+import { useElementDataStore } from '@/stores/elementDataStore'
+import { numericExpression } from '@/engine/expression/arcFormula'
+import { DEFAULT_EXPRESSION_TOKEN_CATALOG } from '@/engine/expression/tokenCatalog'
+const { t, locale } = useI18n()
+const bounds = ['min', 'max'] as const
+const numbers = DEFAULT_EXPRESSION_TOKEN_CATALOG.definitions.filter(token => token.valueType === 'number')
+const rings = computed(() => useElementDataStore().elements.filter(e => e.eleType === 'goalArc')
+  .map(e => ({ id: e.id, layerName: (e.config as any).layerName })))
+function updateDrive(change: Record<string, unknown>) {
+  patch({ handDrive: { ...model.value.handDrive, ...change } })
+}
 const propertiesStore = usePropertiesStore()
 const model = computed(() => (props.config ?? props.element) as RotatingHandElementConfig)
 const progressOptions = computed(() => [
@@ -149,9 +184,16 @@ function patch(next: Record<string, any>): void {
   if (props.element) void elementManager.updateElement(props.element, next)
 }
 
-function changeSource(value: CalendarSource | 'dial') {
+function changeSource(value: CalendarSource | 'dial' | 'ring' | 'variable') {
+  if (value === 'ring' || value === 'variable') {
+    const handDrive = value === 'ring'
+      ? { kind: value, ringId: rings.value[0]?.id ?? '', angleOffset: 0, radialOffset: 0 }
+      : { kind: value, variable: numericExpression('(tm9)'), min: 0, max: 60 }
+    patch({ handDrive, calendarSource: '', dialProperty: '', progressMode: 'range', startAngle: 270, endAngle: 630 })
+    return
+  }
   const source = value === 'dial' ? '' : value
-  patch({ calendarSource: source, dialProperty: '', progressMode: 'range',
+  patch({ handDrive: null, calendarSource: source, dialProperty: '', progressMode: 'range',
     startAngle: source ? 270 : 150, endAngle: source ? 630 : 390 })
 }
 

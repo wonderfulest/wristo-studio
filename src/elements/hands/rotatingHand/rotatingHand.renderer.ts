@@ -63,6 +63,10 @@ function applyGeometry(hand: any, input: Partial<RotatingHandElementConfig> = {}
     scalePercent: input.scalePercent ?? hand.scalePercent ?? 100,
   }, scaleBase, imageWidth, imageHeight)
 
+  if (hand.handDrive?.kind === 'ring') {
+    geometry.scalePercent = Math.max(1, Math.min(500, Number(input.scalePercent ?? hand.scalePercent ?? 100)))
+    geometry.imageScale = scaleBase * geometry.scalePercent / 100 / Math.max(imageWidth, imageHeight)
+  }
   hand.set({
     ...geometry,
     scaleX: geometry.imageScale,
@@ -121,6 +125,7 @@ function syncCalendarClock(hand: any) {
 
 function snapshot(hand: any): Partial<RotatingHandElementConfig> & { angle: number } {
   return {
+    handDrive: hand.handDrive ?? null,
     calendarSource: hand.calendarSource || '',
     dialProperty: String(hand.dialProperty ?? ''),
     progressMode: hand.progressMode === 'goal' || hand.progressMode === 'direction' ? hand.progressMode : 'range',
@@ -237,6 +242,7 @@ export async function updateRotatingHand(
     useLayerStore().addLayer(hand)
   }
 
+  if (hand.handDrive && patch.handDrive === null) hand.set({ opacity: 1 })
   hand.set(patch)
   syncCalendarClock(hand)
   applyGeometry(hand, patch)

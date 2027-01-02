@@ -15,6 +15,7 @@ export function encodeRotatingHand(element: FabricElement): RotatingHandElementC
     originX: hand.originX ?? 'center',
     originY: hand.originY ?? 'center',
     ...(hand.calendarSource && { calendarSource: hand.calendarSource }),
+    ...(hand.handDrive && { handDrive: hand.handDrive }),
     dialProperty: String(hand.dialProperty ?? ''),
     progressMode: hand.progressMode === 'goal' || hand.progressMode === 'direction' ? hand.progressMode : 'range',
     previewProgress: Number(hand.previewProgress ?? 50),

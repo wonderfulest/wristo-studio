@@ -5,6 +5,7 @@ export type RotatingHandProgressMode = RotatingHandDialMode
 export type RotatingHandOutOfRangeBehavior = 'clamp' | 'hide'
 
 export interface RotatingHandElementConfig extends BaseElementConfig {
+  handDrive?: HandDrive | null
   eleType: 'rotatingHand'
   calendarSource?: 'weekday' | 'date' | 'month' | ''
   dialProperty: string
@@ -24,3 +25,7 @@ export interface RotatingHandElementConfig extends BaseElementConfig {
   pivotOffsetY: number
   scalePercent: number
 }
+
+export type HandDrive =
+  | { kind: 'ring'; ringId: string; angleOffset: number; radialOffset: number }
+  | { kind: 'variable'; variable: import('@/engine/expression/types').TypedExpression; min: number; max: number }

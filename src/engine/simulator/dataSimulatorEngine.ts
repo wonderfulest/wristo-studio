@@ -275,9 +275,8 @@ export class DataSimulatorEngine {
     const previewDevice = usePreviewDeviceContextStore()
 
     const now = getSimulatedNow()
-    this.previewListeners.forEach(listener => listener(now))
     const objects = (canvas.getObjects?.() || []) as any[]
-    if (!objects.length) return
+    if (!objects.length) return this.previewListeners.forEach(listener => listener(now))
 
     let changed = false
     const metricResults = new Map<string, ReturnType<typeof resolveMetricDisplayResult>>()
@@ -521,6 +520,8 @@ export class DataSimulatorEngine {
       }
     })
 
+    // Followers must see this frame’s clock progress.
+    this.previewListeners.forEach(listener => listener(now))
     if (changed) {
       reflowAllLayoutGroups({ persistPositions: false })
       canvas.requestRenderAll?.()
