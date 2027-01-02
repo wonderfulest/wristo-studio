@@ -1,3 +1,4 @@
+import { previewClockArc } from '@/elements/goal/goalArc/goalArc.renderer'
 import { getActivePinia } from 'pinia'
 import { useExpressionPreviewStore } from '@/stores/expressionPreviewStore'
 import { previewBatteryLevel } from '@/elements/status/battery/battery.renderer'
@@ -321,6 +322,13 @@ export class DataSimulatorEngine {
       if (eleType === 'complication') {
         obj.refreshPreview?.(propertiesStore.allProperties)
         changed = true
+        return
+      }
+
+      if (eleType === 'goalArc') {
+        const goalProperty = obj.__element?.config?.goalProperty
+        const metric = goalProperty ? propertiesStore.getMetricByOptions({ goalProperty }) : undefined
+        if (previewClockArc(obj, metric?.metricSymbol, now)) changed = true
         return
       }
 

@@ -49,7 +49,7 @@ vi.mock('@/stores/elementDataStore', () => ({
 vi.mock('@/utils/controlManager', () => ({ applyControlsToObject: vi.fn() }))
 
 import { Circle, Group } from 'fabric'
-import { updateGoalArc } from './goalArc.renderer'
+import { previewClockArc, updateGoalArc } from './goalArc.renderer'
 
 function createSelectedGoalArc() {
   const bgRing = new Circle({ id: 'goal-arc_bg', visible: true, opacity: 1 })
@@ -199,4 +199,20 @@ describe('full circle goal arcs', () => {
       for (const call of ctx.arc.mock.calls) expect(call[4] - call[3]).toBeCloseTo(sweep)
     })
   }
+})
+
+it('tracks eight ke across midnight and seconds without changing stored progress', () => {
+  const { group, config } = createSelectedGoalArc()
+  config.startAngle = config.endAngle = 270
+  const ring = group.__element.children.mainRing
+  for (let t = 0; t < 1440; t++) {
+    const now = new Date(2027, 0, 2, 23, t, t % 60)
+    previewClockArc(group, ':GOAL_TYPE_SHICHEN', now)
+    expect(ring.endAngle).toBeCloseTo(270 + (t % 120) * 3)
+    previewClockArc(group, ':GOAL_TYPE_SECOND_OF_MINUTE', now)
+    expect(ring.endAngle).toBeCloseTo(270 + (t % 60) * 6)
+  }
+  previewClockArc(group, ':GOAL_TYPE_STEPS', new Date())
+  expect(ring.endAngle).toBe(450)
+  expect(config.progress).toBe(0.5)
 })

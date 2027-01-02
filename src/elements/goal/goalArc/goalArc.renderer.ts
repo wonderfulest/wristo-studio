@@ -133,7 +133,7 @@ function installGoalArcRenderer(group: Group) {
       return
     }
     originalDrawObject?.(ctx, forClipping, context)
-    const config = getConfig(group) as GoalArcElementConfig | undefined
+    const config = ring && anyGroup.clockProgress != null ? { ...ring, progress: anyGroup.clockProgress } : ring
     if (forClipping || !config) return
     if (config.segmentMode) {
       drawSegmentedGoalArc(ctx, config)
@@ -510,6 +510,22 @@ export function createGoalArc(config: GoalArcElementConfig): FabricElement {
   return group as FabricElement
 }
 
+// Update only the preview geometry. Never serialize the simulator clock.
+export function previewClockArc(group: Group, symbol: string | undefined, now: Date) {
+  const config = getConfig(group)
+  if (!config || config.arcFormula) return false
+  const progress = symbol === ':GOAL_TYPE_SHICHEN'
+    ? (((now.getHours() + 1) % 2) * 60 + now.getMinutes()) / 120
+    : symbol === ':GOAL_TYPE_SECOND_OF_MINUTE' ? now.getSeconds() / 60 : undefined
+  const target = group as Group & { clockProgress?: number }
+  if (progress === target.clockProgress) return false
+  target.clockProgress = progress
+  const angle = getProgressAngle(config.startAngle, config.endAngle, config.counterClockwise, progress ?? config.progress)
+  getChild(group, 'mainRing')?.set({ endAngle: angle })
+  group.dirty = true
+  return true
+}
+
 function layoutGoalArc(group: Group) {
   const ensured = ensureWidget(group)
   if (!ensured) return
@@ -520,7 +536,7 @@ function layoutGoalArc(group: Group) {
   const endAngle = Number(config.endAngle)
   const counterClockwise = Boolean(config.counterClockwise)
   const progress = clampProgress(config.progress ?? 0)
-  const progressAngle = getProgressAngle(startAngle, endAngle, counterClockwise, progress)
+  const progressAngle = getProgressAngle(startAngle, endAngle, counterClockwise, (group as any).clockProgress ?? progress)
   const segmentMode = Boolean(config.segmentMode)
   const segments = Math.max(1, Math.floor(Number(config.segments ?? 12)))
   const gapAngle = Math.max(0, Number(config.gapAngle ?? 2))
